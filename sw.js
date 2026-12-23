@@ -1,26 +1,23 @@
-const CACHE = 'todo-app-v1';
-const FALLBACK = 'index.html';
+// Tryb offline. Sieć ma pierwszeństwo, a gdy jej brak (albo zwleka), gra bierze pliki z pamięci.
+const CACHE = 'drugie-zycie-1';
+const FILES = ['./', 'index.html', 'css/style.css', 'manifest.webmanifest', 'vendor/three.js',
+  ...['main', 'state', 'kit', 'render', 'workshop', 'tools3d', 'shop3d', 'particles', 'audio', 'data/items', 'data/customers', 'data/upgrades', 'models/kuchnia', 'models/dom', 'models/technika', 'models/skarby'].map(f => `js/${f}.js`),
+  ...['baloo-2-latin', 'baloo-2-latin-ext', 'nunito-latin', 'nunito-latin-ext'].map(f => `fonts/${f}-wght-normal.woff2`),
+  'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
-self.addEventListener('install', () => {
-  self.skipWaiting();
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
-});
-
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-
-  event.respondWith(
-    fetch(event.request)
-      .then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((cache) => cache.put(event.request, copy));
-        return res;
-      })
-      .catch(() =>
-        caches.match(event.request).then((cached) => cached || caches.match(FALLBACK))
-      )
-  );
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys()
+  // usuwamy tylko pamięć tej gry i dawnej listy zadań spod tego samego adresu
+  .then(k => Promise.all(k.filter(n => n !== CACHE && /^(drugie-zycie-|todo-app-)/.test(n)).map(n => caches.delete(n))))
+  .then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin || !u.href.startsWith(self.registration.scope)) return;
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE), hit = await cache.match(e.request, { ignoreSearch: true });
+    const net = fetch(e.request).then(r => { if (r.ok) cache.put(u.origin + u.pathname, r.clone()); return r; });
+    if (!hit) return net.catch(() => e.request.mode === 'navigate' ? cache.match('index.html') : Response.error());
+    net.catch(() => { });
+    return Promise.race([net.catch(() => hit), new Promise(r => setTimeout(r, 2500, hit))]);
+  })());
 });

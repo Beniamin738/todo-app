@@ -1,0 +1,255 @@
+// Zestaw do budowania modeli 3D z kodu: bryły, materiały i klasa Model.
+// Każdy wierzchołek modelu pamięta, ile zostało na nim brudu, rdzy, starej farby i zmatowienia,
+// dlatego powierzchnia czyści się dokładnie tam, gdzie dotknie jej narzędzie.
+import * as T from '../vendor/three.js';
+
+const D = .115; // odstęp siatki na dużych powierzchniach
+const V = (x, y, z) => new T.Vector3(x, y, z);
+export const H = Math.PI / 2, AX = [0, 0, -H], AZ = [H, 0, 0], AZb = [-H, 0, 0];
+
+/* ---------- bryły ---------- */
+function subdivide(pts, step) {
+  const o = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1], [bx, by] = pts[i], len = Math.hypot(bx - ax, by - ay); if (len < 1e-5) continue;
+    const e = Math.min(.02, len * .2), ts = [e / len], n = Math.max(1, Math.ceil((len - 2 * e) / step));
+    for (let k = 1; k < n; k++) ts.push((e + (len - 2 * e) * k / n) / len);
+    ts.push(1 - e / len, 1);
+    for (const t of ts) o.push([ax + (bx - ax) * t, ay + (by - ay) * t]);
+  }
+  return o;
+}
+// Bryła obrotowa wokół osi Y. Punkty [promień, wysokość] od dołu do góry po zewnętrznej stronie.
+export function lathe(pts, seg) {
+  const R = Math.max(...pts.map(p => p[0]));
+  seg ??= Math.round(Math.min(56, Math.max(R < .08 ? 8 : R < .2 ? 12 : 20, 2 * Math.PI * R / D)));
+  return new T.LatheGeometry(subdivide(pts, D).map(p => new T.Vector2(Math.max(p[0], 1e-4), p[1])), seg);
+}
+export const cyl = (r, h, r2 = r, seg) => lathe([[0, -h / 2], [r, -h / 2], [r2, h / 2], [0, h / 2]], seg);
+export const ring = (R, r, h) => lathe([[r, -h / 2], [R, -h / 2], [R, h / 2], [r, h / 2], [r, -h / 2]]);
+export const cup = (r, h, t = .08) => lathe([[0, h / 2 - t], [r - t, h / 2 - t], [r - t, -h / 2], [r, -h / 2], [r, h / 2], [0, h / 2]]); // otwarty od dołu
+export function dome(r, h, t = 0, r0 = 0) {
+  const o = []; for (let i = 0; i <= 10; i++) { const a = i / 10 * H; o.push([Math.max(r0, r * Math.cos(a)), h * Math.sin(a)]); }
+  return lathe(t ? [...o.map(p => [Math.max(0, p[0] - t), p[1] - t]).reverse(), ...o] : [[0, 0], ...o]);
+}
+export const sph = r => new T.SphereGeometry(r, Math.min(32, Math.max(10, Math.ceil(2 * Math.PI * r / D))), Math.min(20, Math.max(7, Math.ceil(Math.PI * r / D))));
+export const tor = (R, r, arc = Math.PI * 2) => new T.TorusGeometry(R, r, r < .05 ? 6 : 10, Math.max(12, Math.ceil(R * arc / D)), arc);
+export function tube(pts, r = .05, closed = false, seg = 7) {
+  const c = new T.CatmullRomCurve3(pts.map(p => V(...p)), closed, 'centripetal');
+  const g = new T.TubeGeometry(c, Math.max(4, Math.ceil(c.getLength() / Math.max(D, r))), r, seg, closed);
+  if (closed) return g;
+  return merge([g, sph(r).translate(...pts[0]), sph(r).translate(...pts.at(-1))]);
+}
+export const rod = (a, b, r = .04) => tube([a, a.map((v, i) => (v + b[i]) / 2), b], r);
+export function coil(R, r, h, turns) {
+  const p = []; for (let i = 0; i <= turns * 12; i++) { const a = i / 12 * 2 * Math.PI; p.push(V(R * Math.cos(a), h * (i / (turns * 12) - .5), R * Math.sin(a))); }
+  return new T.TubeGeometry(new T.CatmullRomCurve3(p), turns * 14, r, 5);
+}
+export function spiral(R0, R1, r, turns) {
+  const p = []; for (let i = 0; i <= turns * 14; i++) { const a = i / 14 * 2 * Math.PI, q = R0 + (R1 - R0) * i / (turns * 14); p.push(V(q * Math.cos(a), 0, q * Math.sin(a))); }
+  return new T.TubeGeometry(new T.CatmullRomCurve3(p), turns * 16, r, 5);
+}
+// Zaokrąglony prostopadłościan z siatką gęstą na ścianach.
+export function box(w, h, d, r = .05, step = D * 1.15) {
+  r = Math.min(r, w / 2.01, h / 2.01, d / 2.01);
+  const axis = L => { const a = L / 2, o = [-a, -a + r * .3, -a + r], n = Math.max(1, Math.ceil((L - 2 * r) / step)); for (let i = 1; i < n; i++) o.push(-a + r + (L - 2 * r) * i / n); return [...o, a - r, a - r * .3, a]; };
+  const S = [axis(w), axis(h), axis(d)], half = [w / 2 - r, h / 2 - r, d / 2 - r], pos = [], nor = [], idx = [];
+  for (const [u, v, n] of [[1, 2, 0], [2, 0, 1], [0, 1, 2]]) for (const s of [1, -1]) {
+    const base = pos.length / 3;
+    for (const a of S[u]) for (const b of S[v]) {
+      const p = [0, 0, 0]; p[u] = a; p[v] = b; p[n] = s * (half[n] + r);
+      const q = p.map((x, i) => Math.max(-half[i], Math.min(half[i], x))), k = V(...p.map((x, i) => x - q[i])).normalize();
+      pos.push(q[0] + k.x * r, q[1] + k.y * r, q[2] + k.z * r); nor.push(k.x, k.y, k.z);
+    }
+    const nu = S[u].length, nv = S[v].length;
+    for (let i = 0; i < nu - 1; i++) for (let j = 0; j < nv - 1; j++) { const a = base + i * nv + j, b = a + nv; s > 0 ? idx.push(a, b, a + 1, b, b + 1, a + 1) : idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setIndex(idx); return g;
+}
+export function shell(w, h, d, t, open = '', r = .05) {
+  const o = [], b = (W, Hh, Dd, x, y, z) => o.push(box(W, Hh, Dd, Math.min(r, t * .45)).translate(x, y, z));
+  if (!open.includes('t')) b(w, t, d, 0, h / 2 - t / 2, 0); if (!open.includes('d')) b(w, t, d, 0, -h / 2 + t / 2, 0);
+  if (!open.includes('l')) b(t, h, d, -w / 2 + t / 2, 0, 0); if (!open.includes('r')) b(t, h, d, w / 2 - t / 2, 0, 0);
+  if (!open.includes('f')) b(w, h, t, 0, 0, d / 2 - t / 2); if (!open.includes('b')) b(w, h, t, 0, 0, -d / 2 + t / 2);
+  return merge(o);
+}
+// Wyciągnięty profil. shape: tablica punktów albo funkcja rysująca na T.Shape; holes: [[x,y,r],…]
+export function extr(shape, depth, { bevel = .03, holes = [], fine = true, crease = .7 } = {}) {
+  const s = new T.Shape(); if (typeof shape === 'function') shape(s); else shape.forEach((p, i) => i ? s.lineTo(...p) : s.moveTo(...p)); s.closePath();
+  for (const [x, y, r] of holes) { const p = new T.Path(); p.absarc(x, y, r, 0, Math.PI * 2, true); s.holes.push(p); }
+  let g = new T.ExtrudeGeometry(s, { depth: Math.max(.001, depth - 2 * bevel), bevelSize: bevel, bevelThickness: bevel, bevelOffset: -bevel, bevelSegments: 2, steps: 1, curveSegments: 10 });
+  g.translate(0, 0, -depth / 2 + bevel); g.deleteAttribute('uv');
+  if (fine) { g.deleteAttribute('normal'); g = new T.TessellateModifier(D * 1.7, 5).modify(g); }
+  g = T.toCreasedNormals(g, crease); return T.mergeVertices(g, 1e-4);
+}
+export function gearGeo(R, teeth, th = .1, { hole = .06, spokes = 0 } = {}) {
+  const p = [], q = Math.min(.13, R * .2);
+  for (let i = 0; i < teeth; i++) for (const [t, r] of [[0, R - q], [.2, R - q], [.35, R], [.65, R], [.8, R - q]]) { const a = (i + t) / teeth * 2 * Math.PI; p.push([r * Math.cos(a), r * Math.sin(a)]); }
+  const holes = [[0, 0, hole]]; for (let i = 0; i < spokes; i++) { const a = i / spokes * 2 * Math.PI + .3; holes.push([(R - q) * .58 * Math.cos(a), (R - q) * .58 * Math.sin(a), (R - q) * .24]); }
+  return extr(p, th, { bevel: Math.min(.015, th * .2), holes, fine: false, crease: .5 });
+}
+const clean = g => { const o = new T.BufferGeometry(); o.setAttribute('position', g.attributes.position); o.setAttribute('normal', g.attributes.normal); o.setIndex(g.index ?? [...Array(g.attributes.position.count).keys()]); return o; };
+export const merge = gs => T.mergeGeometries(gs.map(clean));
+// Rozmieszcza kopie bryły dookoła osi Y
+export const around = (g, n, R, y = 0, a0 = 0) => merge([...Array(n)].map((_, i) => g.clone().translate(R, y, 0).rotateY(a0 + i / n * 2 * Math.PI)));
+
+/* ---------- materiały ---------- */
+// [kolor, metaliczność, szorstkość, czy rdzewieje]
+const M = {
+  steel: ['#c3c9cc', 1, .27, 1], chrome: ['#eef1f2', 1, .1, 1], iron: ['#585c63', .9, .42, 1], brass: ['#e3a93f', 1, .24, 1], copper: ['#d0713c', 1, .28, 1], gold: ['#f3bb45', 1, .17, 1],
+  wood: ['#a9663a', 0, .5], walnut: ['#6e3f26', 0, .45], rubber: ['#2a2829', 0, .85], black: ['#232428', .1, .28], cream: ['#f5e7c6', 0, .42], white: ['#fbf8f0', 0, .4], red: ['#cc382c', 0, .35], pink: ['#f0a3b1', 0, .55], skin: ['#f3c9a8', 0, .6],
+  hair: ['#4d2c1e', 0, .6], cloth: ['#c9a366', 0, .95], velvet: ['#8f2f42', 0, .95], leather: ['#3a3135', 0, .75], blue: ['#33528f', .4, .3], ceramic: ['#efe9dc', 0, .3], bread: ['#d99c55', 0, .9], coffee: ['#3a2015', 0, .95], ruby: ['#d1173f', .1, .1], board: ['#4d6b4a', 0, .6],
+  glass: ['#dff2f5', .1, .05], glow: ['#ffb14a', 0, .4], window: ['#23384a', .4, .08], paint: ['#ffffff', .05, .34],
+};
+export const metalNames = Object.keys(M).filter(k => M[k][3]).concat('fix');
+export const RAW = { steel: ['#a9afb2', .85, .5], wood: ['#d0a470', 0, .75] };
+
+let noise;
+function noiseTex() {
+  if (noise) return noise;
+  const n = 32, d = new Uint8Array(n ** 3 * 4); let s = 12345; for (let i = 0; i < d.length; i++) d[i] = (s = s * 1103515245 + 12345 & 0x7fffffff) >> 16 & 255;
+  noise = new T.Data3DTexture(d, n, n, n); noise.format = T.RGBAFormat; noise.minFilter = noise.magFilter = T.LinearFilter; noise.wrapS = noise.wrapT = noise.wrapR = T.RepeatWrapping; noise.needsUpdate = true; return noise;
+}
+function patch(mat, u) {
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, u, { uNoise: { value: noiseTex() } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aM; attribute float aN; varying vec4 vM; varying float vN; varying vec3 vP;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aM; vN=aN; vP=position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      precision highp sampler3D; uniform sampler3D uNoise; uniform vec3 uOld, uNew; uniform vec4 uHint; uniform float uHintN; varying vec4 vM; varying float vN; varying vec3 vP;
+      float mk(float v, float n){ return smoothstep(.4,.6, v*1.5-.25+(n-.5)*.5); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      vec4 n0=texture(uNoise,vP*.07), n1=texture(uNoise,vP*.31+.2), n2=texture(uNoise,vP*1.05+.4);
+      float nn=n1.r*.45+n2.r*.55;
+      float mD=mk(vM.x,nn), mR=mk(vM.y,n1.g*.6+n2.g*.4), mO=mk(vM.z,n1.b*.5+n2.b*.5), mW=smoothstep(.1,.9,vM.w), mN=mk(vN,nn);
+      mO*=1.-smoothstep(.6,.66,n0.g*.45+n1.a*.55)*.95;
+      diffuseColor.rgb=mix(diffuseColor.rgb,uNew,mN);
+      diffuseColor.rgb=mix(diffuseColor.rgb,mix(uOld,vec3(.3,.26,.2),.18)*(.55+.5*n1.r),mO);
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.6+vec3(.075,.065,.05),mW*(.55+.45*n1.a));
+      diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.085,.022,.008),vec3(.5,.17,.045),n2.g*.65+n1.r*.35),mR);
+      diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.045,.03,.016),vec3(.21,.165,.085),n0.r*.55+n1.a*.3+n2.a*.15)*(.7+.6*n0.g),mD*.94);
+      diffuseColor.a=mix(diffuseColor.a,1.,max(mD*.93,max(mR,max(mO,mN))));`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+      roughnessFactor=mix(roughnessFactor,.32,mN); metalnessFactor*=1.-mN;
+      roughnessFactor=mix(roughnessFactor,.8,mO); metalnessFactor*=1.-mO;
+      roughnessFactor=mix(roughnessFactor,max(roughnessFactor,.62+.2*n1.g),mW);
+      float cover=max(mR,mD); roughnessFactor=mix(roughnessFactor,.96,cover); metalnessFactor*=1.-cover;`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      totalEmissiveRadiance+=vec3(1.,.62,.12)*(dot(uHint,vec4(mD,mR,mO,mW))+uHintN*(1.-mN));`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      normal=normalize(normal+(texture(uNoise,vP*.8).rgb-.5)*(mD*.55+mR*1.+mO*.35+mW*.05));`);
+  };
+  mat.customProgramCacheKey = () => 'dz1';
+}
+
+/* ---------- elementy złączne ---------- */
+const tint = (g, c) => { const o = clean(g), n = o.attributes.position.count, k = new T.Color(c), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([k.r, k.g, k.b], i * 3); o.setAttribute('color', new T.BufferAttribute(a, 3)); return o; };
+let fixCache;
+export function fixGeo(kind) {
+  fixCache ??= {
+    screw: T.mergeGeometries([tint(lathe([[0, -.02], [.1, -.02], [.1, .025], [.075, .055], [0, .062]], 14), '#d5dadc'), tint(box(.15, .012, .03, .004, 1).translate(0, .062, 0), '#1c1d20'), tint(box(.03, .012, .15, .004, 1).translate(0, .062, 0), '#1c1d20'), tint(cyl(.04, .3, .045, 8).translate(0, -.17, 0), '#8d9499'), tint(coil(.045, .009, .24, 5).translate(0, -.17, 0), '#b9bfc2')]),
+    nut: T.mergeGeometries([tint(T.mergeVertices(T.toCreasedNormals(cyl(.14, .11, .14, 6), .4)).translate(0, .04, 0), '#dcb25a'), tint(cyl(.06, .16, .06, 10).translate(0, .06, 0), '#a8afb3'), tint(ring(.17, .05, .02).translate(0, -.015, 0), '#c5cbce')]),
+    peg: T.mergeGeometries([tint(lathe([[0, -.02], [.085, -.02], [.085, .03], [.05, .06], [0, .066]], 12), '#d49b55'), tint(cyl(.05, .3, .055, 8).translate(0, -.16, 0), '#b57c3d')]),
+  };
+  return fixCache[kind];
+}
+
+/* ---------- budowa szablonu ---------- */
+class Kit {
+  constructor() { this.parts = []; this.count = 0; this.decals = {}; }
+  // opts: name, at, in (wnętrze), broken (może być zepsuta), oil, spin:{axis,rate}, cover:{dir}, after:[id]
+  part(id, opts, f) { this.cur = { id, at: [0, 0, 0], ...opts, raw: {} }; this.parts.push(this.cur); f(); }
+  m(geo, mat, p = [0, 0, 0], r = [0, 0, 0], n = 1, s = 1) {
+    const g = mat.startsWith('decal') ? geo.clone() : clean(geo).clone(); if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]);
+    g.applyMatrix4(new T.Matrix4().compose(V(...p), new T.Quaternion().setFromEuler(new T.Euler(...r)), Array.isArray(s) ? V(...s) : V(s, s, s)));
+    (this.cur.raw[mat] ??= []).push(g); this.count += n;
+  }
+  decal(key, w, h, draw, p, r = [0, 0, 0], round = true) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const x = c.getContext('2d'); x.scale(c.width / 100, c.width / 100); x.textAlign = 'center'; x.textBaseline = 'middle'; draw(x, 100, 100 * h / w);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; this.decals['decal' + key] = t;
+    this.m(round ? new T.RingGeometry(.0001, w / 2, 40, Math.max(2, Math.ceil(w / 2 / D))) : new T.PlaneGeometry(w, h, Math.ceil(w / D), Math.ceil(h / D)), 'decal' + key, p, r);
+  }
+  fix(kind, of, p, dir, s = 1) { this.parts.push({ id: 'f' + this.parts.length, fix: kind, of, at: p, dir, s }); this.count++; }
+  // gotowe elementy mechanizmu
+  gear(id, name, at, R, teeth, { mat = 'brass', axis = 'z', th = .1, spokes = 4, rate = 1, pin = .06, ...o } = {}) {
+    const r = axis === 'y' ? [H, 0, 0] : axis === 'x' ? [0, H, 0] : [0, 0, 0], c = axis === 'y' ? [0, 0, 0] : axis === 'x' ? AX : AZ;
+    this.part(id, { name, at, in: 1, spin: { axis, rate }, oil: 1, seat: 1, ...o }, () => { this.m(gearGeo(R, teeth, th, { spokes: R > .25 ? spokes : 0, hole: pin }), mat, [0, 0, 0], r); this.m(cyl(pin * 1.7, th * 2.1), 'steel', [0, 0, 0], c); this.m(cyl(pin * .8, th * 3.4), 'iron', [0, 0, 0], c); });
+  }
+}
+const templates = new Map();
+export function template(def) {
+  let t = templates.get(def.id); if (t) return t;
+  const k = new Kit(); def.build(k);
+  for (const p of k.parts) {
+    if (p.fix) { p.meshes = [{ mat: 'fix', geo: fixGeo(p.fix) }]; continue; }
+    p.meshes = Object.entries(p.raw).map(([mat, gs]) => { const geo = gs.length > 1 ? T.mergeGeometries(gs) : gs[0]; return { mat, geo }; }); delete p.raw;
+    for (const q of p.meshes) { q.geo.computeBoundingSphere(); q.geo.computeBoundingBox(); }
+  }
+  const box3 = new T.Box3(); for (const p of k.parts) for (const q of p.meshes) { q.geo.boundingBox ?? q.geo.computeBoundingBox(); if (!p.fix) box3.union(q.geo.boundingBox.clone().translate(V(...p.at))); }
+  const s = box3.getBoundingSphere(new T.Sphere()); let r = 0; const v = V(0, 0, 0);
+  for (const p of k.parts) if (!p.fix) for (const q of p.meshes) { const a = q.geo.attributes.position; for (let i = 0; i < a.count; i += 3) r = Math.max(r, v.fromBufferAttribute(a, i).add(V(...p.at)).distanceTo(s.center)); }
+  t = { parts: k.parts, count: k.count, decals: k.decals, center: s.center, radius: r, byId: Object.fromEntries(k.parts.map(p => [p.id, p])) };
+  templates.set(def.id, t); return t;
+}
+// Pole powierzchni przypadające na wierzchołek
+function areas(geo) {
+  if (geo.userData.area) return geo.userData.area;
+  const p = geo.attributes.position, ix = geo.index.array, w = new Float32Array(p.count), a = V(), b = V(), c = V();
+  for (let i = 0; i < ix.length; i += 3) { a.fromBufferAttribute(p, ix[i]); b.fromBufferAttribute(p, ix[i + 1]).sub(a); c.fromBufferAttribute(p, ix[i + 2]).sub(a); const s = b.cross(c).length() / 6; w[ix[i]] += s; w[ix[i + 1]] += s; w[ix[i + 2]] += s; }
+  return geo.userData.area = w;
+}
+function vnoise(x, y, z) {
+  const h = (a, b, c) => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return s - Math.floor(s); }, i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = x - i, g = y - j, e = z - k, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), w = e * e * (3 - 2 * e), m = (a, b, t) => a + (b - a) * t;
+  return m(m(m(h(i, j, k), h(i + 1, j, k), u), m(h(i, j + 1, k), h(i + 1, j + 1, k), u), v), m(m(h(i, j, k + 1), h(i + 1, j, k + 1), u), m(h(i, j + 1, k + 1), h(i + 1, j + 1, k + 1), u), v), w);
+}
+export const CH = { wash: 0, rust: 1, strip: 2, polish: 3 };
+
+export class Model {
+  constructor(def, inst, at = 0, colors) {
+    this.def = def; this.inst = inst; this.t = template(def); this.root = new T.Group(); this.inner = new T.Group(); this.root.add(this.inner); this.inner.position.copy(this.t.center).negate();
+    this.parts = {}; this.meshes = []; this.mats = {}; this.colors = colors;
+    this.u = { uOld: { value: new T.Color(colors[inst.old].hex) }, uNew: { value: new T.Color(colors[inst.color ?? 0].hex) } };
+    this.hint = { value: new T.Vector4(0, 0, 0, 0) }; this.hintN = { value: 0 };
+    for (const p of this.t.parts) this.parts[p.id] = this.make(p, this.inner);
+    this.setStage(at);
+  }
+  mat(name) {
+    if (this.mats[name]) return this.mats[name];
+    let [color, metalness, roughness] = M[name] ?? ['#ffffff', 0, .55];
+    if (name === 'fix') [metalness, roughness] = [.9, .3];
+    if (name === 'paint') { if (this.inst.stages.includes('strip')) [color, metalness, roughness] = RAW[this.def.raw]; else color = this.colors[this.inst.old].hex; }
+    const m = new T.MeshStandardMaterial({ color, metalness, roughness });
+    if (name === 'glass') { m.transparent = true; m.opacity = .22; m.depthWrite = false; }
+    if (name === 'glow') { m.emissive = new T.Color('#ff8a1e'); m.emissiveIntensity = .15; }
+    if (name === 'fix') m.vertexColors = true;
+    if (name.startsWith('decal')) { m.map = this.t.decals[name]; m.transparent = true; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.side = T.DoubleSide; }
+    patch(m, { ...this.u, uHint: this.hint, uHintN: name === 'paint' ? this.hintN : { value: 0 } }); return this.mats[name] = m;
+  }
+  make(p, parent) {
+    const g = new T.Group(); g.position.set(...p.at); parent.add(g);
+    if (p.fix) { g.quaternion.setFromUnitVectors(V(0, 1, 0), V(...p.dir).normalize()); g.scale.setScalar(p.s); }
+    const o = { id: p.id, def: p, g, home: g.position.clone(), homeQ: g.quaternion.clone(), meshes: [], out: false };
+    for (const q of p.meshes) {
+      const geo = new T.BufferGeometry(); for (const k in q.geo.attributes) geo.setAttribute(k, q.geo.attributes[k]); geo.setIndex(q.geo.index); geo.boundingSphere = q.geo.boundingSphere; geo.boundingBox = q.geo.boundingBox;
+      const n = q.geo.attributes.position.count, aM = new T.BufferAttribute(new Float32Array(n * 4), 4), aN = new T.BufferAttribute(new Float32Array(n), 1); geo.setAttribute('aM', aM); geo.setAttribute('aN', aN);
+      const m = new T.Mesh(geo, this.mat(q.mat)); m.castShadow = q.mat !== 'glass' && !q.mat.startsWith('decal'); m.receiveShadow = true; if (q.mat === 'glass') m.renderOrder = 2;
+      m.userData = { part: o, mat: q.mat, src: q.geo }; g.add(m); o.meshes.push(m); if (parent === this.inner) this.meshes.push(m);
+    }
+    return o;
+  }
+  // Ustawia maski tak, jak wyglądają po ukończeniu etapów o indeksie < at
+  setStage(at) {
+    const s = this.inst.stages, left = k => s.indexOf(k) >= at, painted = s.includes('paint') && s.indexOf('paint') < at;
+    for (const m of this.meshes) this.fill(m, { wash: left('wash'), rust: left('rust') && metalNames.includes(m.userData.mat), strip: left('strip') && m.userData.mat === 'paint', polish: left('polish') }, painted && m.userData.mat === 'paint');
+  }
+  fill(m, on, neu) {
+    const a = m.geometry.attributes, p = a.position, P = m.userData.part.def.at, sd = this.inst.seed % 97;
+    for (let i = 0; i < p.count; i++) {
+      a.aM.array[i * 4] = on.wash ? 1 : 0; a.aM.array[i * 4 + 2] = on.strip ? 1 : 0; a.aM.array[i * 4 + 3] = on.polish ? 1 : 0; a.aN.array[i] = neu ? 1 : 0;
+      a.aM.array[i * 4 + 1] = on.rust && vnoise((p.getX(i) + P[0]) * 1.7 + sd, (p.getY(i) + P[1]) * 1.7, (p.getZ(i) + P[2]) * 1.7) > .34 ? 1 : 0;
+    }
+    a.aM.needsUpdate = a.aN.needsUpdate = true;
+  }
+  area(m) { return areas(m.userData.src); }
+  dispose() { this.root.removeFromParent(); for (const m of this.meshes) m.geometry.dispose(); for (const k in this.mats) this.mats[k].dispose(); }
+}

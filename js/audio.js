@@ -1,0 +1,52 @@
+// Wszystkie dźwięki powstają na żywo w Web Audio, bez plików.
+let ac, master, noise, tool = null; let on = true, buzz = true;
+export const setSound = v => { on = v; if (master) master.gain.setTargetAtTime(v ? .8 : 0, ac.currentTime, .05); }; export const setHaptic = v => buzz = v;
+export const haptic = p => { if (buzz) try { navigator.vibrate?.(p); } catch { /* brak wsparcia */ } };
+export function unlock() {
+  if (!ac) {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return; ac = new C(); master = ac.createGain(); master.gain.value = on ? .8 : 0;
+    const comp = ac.createDynamicsCompressor(); master.connect(comp); comp.connect(ac.destination);
+    noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ac.state !== 'running') ac.resume().catch(() => {});
+}
+export const suspend = () => { toolStop(); ac?.suspend?.().catch(() => {}); };
+const ok = () => ac && on && ac.state === 'running';
+export function tone(f, t = 0, dur = .3, vol = .15, type = 'sine', slide) {
+  if (!ok()) return; const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, s); if (slide) o.frequency.exponentialRampToValueAtTime(slide, s + dur);
+  g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(vol, s + .006); g.gain.exponentialRampToValueAtTime(.0004, s + dur); o.connect(g).connect(master); o.start(s); o.stop(s + dur + .02);
+}
+export function hiss(f, t = 0, dur = .08, vol = .2, q = 1, type = 'bandpass') {
+  if (!ok()) return; const s = ac.currentTime + t, n = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); n.buffer = noise; b.type = type; b.frequency.value = f; b.Q.value = q;
+  g.gain.setValueAtTime(vol, s); g.gain.exponentialRampToValueAtTime(.0004, s + dur); n.connect(b).connect(g).connect(master); n.start(s, Math.random() * 1.8, dur + .05);
+}
+const bell = (f, t = 0, v = .12, d = 1) => { tone(f, t, d, v); tone(f * 2.76, t, d * .5, v * .35); tone(f * 5.4, t, d * .25, v * .15); };
+// Dźwięk narzędzia, który podąża za prędkością palca
+const TOOL = { wash: [700, 1.2, .5, 1100], rust: [3200, .9, .42, 3400], strip: [1500, 2.5, .5, 1500], paint: [480, .8, .42, 420], polish: [1900, 3.5, .26, 1600], screw: [240, 3, .3, 160], power: [330, 5, .3, 500] };
+export function toolStart(kind) {
+  toolStop(); if (!ok() || !TOOL[kind]) return; const n = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); n.buffer = noise; n.loop = true; b.type = 'bandpass'; b.Q.value = TOOL[kind][1]; b.frequency.value = TOOL[kind][0]; g.gain.value = 0; n.connect(b).connect(g).connect(master); n.start(); tool = { kind, n, b, g, last: 0 };
+}
+export function toolMove(v) { // v: 0–1
+  if (!tool) return; const [f, , vol, k] = TOOL[tool.kind], t = ac.currentTime; tool.g.gain.setTargetAtTime(v < .02 ? 0 : vol * (.25 + .75 * v), t, .04); tool.b.frequency.setTargetAtTime(f + k * v, t, .05);
+  if (v > .08 && t > tool.last) { tool.last = t + .05 + Math.random() * .08;
+    if (tool.kind === 'wash') tone(500 + Math.random() * 900, 0, .05, .035, 'sine', 1200 + Math.random() * 900); if (tool.kind === 'rust') hiss(5500, 0, .03, .16, 2); if (tool.kind === 'strip') hiss(900 + Math.random() * 900, 0, .04, .22, 4);
+    if (tool.kind === 'polish' && Math.random() < .25) tone(1100 + v * 700, 0, .09, .018, 'triangle', 1500 + v * 700); if (tool.kind === 'screw') { tool.last = t + .07; hiss(2600, 0, .015, .3, 6); } }
+}
+export function toolStop() { if (!tool) return; const { n, g } = tool; g.gain.setTargetAtTime(0, ac.currentTime, .03); n.stop(ac.currentTime + .2); tool = null; }
+
+const melody = [[72, 0], [76, .3], [79, .6], [84, .9], [83, 1.2], [79, 1.5], [76, 1.8], [77, 2.1], [81, 2.4], [84, 2.7], [79, 3], [76, 3.3], [74, 3.6], [77, 3.9], [72, 4.2]], hz = n => 440 * 2 ** ((n - 69) / 12);
+export const fx = {
+  tap: () => { hiss(1800, 0, .025, .16, 3); tone(320, 0, .05, .05); }, pick: () => { hiss(2400, 0, .03, .2, 4); tone(520, 0, .07, .06, 'triangle'); }, no: () => tone(170, 0, .16, .1, 'triangle', 120),
+  part: n => bell(hz(76 + [0, 2, 4, 7, 9, 12, 14, 16][n % 8]), 0, .07, .6), stage: () => [72, 76, 79, 84].forEach((n, i) => bell(hz(n), i * .07, .1, .9)), done: () => [67, 72, 76, 79, 84, 88].forEach((n, i) => bell(hz(n), i * .1, .11, 1.4)),
+  pop: () => { hiss(1200, 0, .05, .3, 2); tone(210, 0, .12, .16, 'triangle', 420); }, snap: () => { hiss(3000, 0, .02, .4, 3); tone(180, 0, .1, .2, 'triangle', 90); bell(1500, .02, .04, .3); }, hammer: () => { hiss(900, 0, .05, .5, 1.5); tone(140, 0, .12, .3, 'triangle', 70); }, tight: () => { hiss(2000, 0, .03, .35, 5); tone(660, .01, .08, .07, 'triangle'); },
+  oil: () => { tone(300, 0, .09, .12, 'sine', 900); tone(420, .1, .08, .08, 'sine', 1100); }, coin: () => { for (let i = 0; i < 5; i++) { tone(1900 + i * 160, i * .055, .16, .05, 'square'); hiss(7000, i * .055, .03, .1, 4); } bell(1318, .28, .08, .7); }, door: () => { bell(1568, 0, .08, .9); bell(1976, .13, .07, .9); }, star: i => bell(hz(79 + i * 5), 0, .13, 1), buy: () => { tone(420, 0, .1, .1, 'triangle', 640); hiss(3000, .05, .05, .15, 2); }, sad: () => { tone(330, 0, .18, .08, 'triangle', 260); }, roll: () => hiss(700, 0, .18, .2, 1.5),
+};
+// Dźwięki uruchomionych przedmiotów
+export function play(kind) {
+  const tick = (n, d) => { for (let i = 0; i < n; i++) { hiss(i % 2 ? 3200 : 4200, i * d, .02, .35, 8); tone(i % 2 ? 900 : 1150, i * d, .03, .04, 'triangle'); } };
+  ({
+    grind: () => { for (let i = 0; i < 26; i++) hiss(600 + 500 * Math.random(), i * .11, .12, .22, 1.2); }, ding: () => bell(1760, .3, .16, 1.8), toast: () => { tick(8, .15); hiss(900, 1.2, .1, .5, 1.5); tone(200, 1.2, .2, .25, 'triangle', 500); bell(2093, 1.24, .12, 1.4); }, flame: () => { hiss(1400, 0, .5, .25, .7); for (let i = 0; i < 14; i++) hiss(500 + Math.random() * 500, .4 + i * .2, .15, .06, 1); },
+    fan: () => { for (let i = 0; i < 60; i++) hiss(380 + 120 * Math.sin(i), i * .065, .1, Math.min(.2, i * .008), 1); }, alarm: () => { for (let i = 0; i < 44; i++) { tone(i % 2 ? 2350 : 2090, i * .058, .12, .06, 'triangle'); } tick(8, .5); }, radio: () => { hiss(2500, 0, .9, .12, .6, 'highpass'); [60, 64, 67, 72, 71, 67, 64, 69, 72, 76, 74, 72].forEach((n, i) => { tone(hz(n), .9 + i * .24, .28, .08, 'sawtooth'); if (i % 2 === 0) tone(hz(n - 24), .9 + i * .24, .35, .12, 'triangle'); }); },
+    shutter: () => { for (const t of [0, 1.4, 2.8]) { hiss(3500, t, .03, .5, 3); hiss(1800, t + .06, .04, .4, 3); for (let i = 0; i < 7; i++) hiss(2600, t + .5 + i * .08, .02, .14, 7); } }, type: () => { for (let i = 0; i < 28; i++) if (i % 7 !== 6) { hiss(1700 + Math.random() * 800, i * .125, .03, .4, 3); tone(190, i * .125, .04, .08, 'triangle'); } bell(2637, 3.3, .1, 1.1); }, tick: () => tick(20, .2), musicbox: () => melody.forEach(([n, t]) => bell(hz(n + 7), t, .1, 1.5)), car: () => { for (let i = 0; i < 40; i++) hiss(1100 + 300 * Math.sin(i * .5), i * .09, .06, .16, 3); tone(523, .3, .16, .1, 'square'); tone(523, .55, .26, .1, 'square'); },
+  })[kind]?.();
+}
