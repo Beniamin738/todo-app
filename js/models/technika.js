@@ -3,7 +3,7 @@ import { INSIDE } from './wnetrza.js';
 
 export default [
   {
-    id: 'radio', cat: 'technika', name: 'Lampowe radio', rareName: 'Radio z prototypowni', value: 250, raw: 'wood', view: [-.45, .2], open: [Math.PI, .14], sound: 'radio',
+    id: 'radio', cat: 'technika', name: 'Lampowe radio', rareName: 'Radio z prototypowni', value: 250, raw: 'wood', view: [-.45, .2], open: [Math.PI, .14], sound: 'radio', lamp: [.98, .22, 1, '#ff9a35', 2, 2],
     build(k) {
       k.part('skrzynia', { name: 'Skrzynia' }, () => {
         k.m(shell(3.5, 2.1, 1.3, .13, 'b', .06), 'paint', [0, -.15, 0], [0, 0, 0], 5); k.m(box(3.66, .14, 1.42, .06), 'paint', [0, -1.24, 0]); k.m(box(3.62, .1, 1.38, .05), 'walnut', [0, .94, 0]); for (const x of [-1.4, 1.4]) for (const z of [-.45, .45]) k.m(cyl(.13, .12), 'rubber', [x, -1.36, z]);

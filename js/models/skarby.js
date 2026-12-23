@@ -51,7 +51,7 @@ export default [
     run() { },
   },
   {
-    id: 'samochodzik', cat: 'skarby', name: 'Blaszany samochodzik', rareName: 'Samochodzik z witryny Domu Towarowego', value: 420, raw: 'steel', view: [-.7, .32], open: [-.2, 1.15], sound: 'car',
+    id: 'samochodzik', cat: 'skarby', name: 'Blaszany samochodzik', rareName: 'Samochodzik z witryny Domu Towarowego', value: 420, raw: 'steel', view: [-.7, .32], open: [-.2, 1.15], sound: 'car', lamp: [2.15, -.16, .5, '#ffdf9a', 1.5, 1.5, [2.15, -.16, -.5]],
     build(k) {
       // przód auta to +x
       k.part('podwozie', { name: 'Podwozie' }, () => { k.m(box(3.9, .12, 1.5, .05), 'black', [0, -.72, 0]); for (const x of [-1, 1]) { k.m(box(.14, .16, 1.75, .06), 'chrome', [x * 2.02, -.62, 0]); for (const z of [-.45, .45]) k.m(box(.12, .28, .1, .04), 'chrome', [x * 2.06, -.6, z]); } for (const x of [-1.2, 1.2]) k.m(cyl(.05, 1.6), 'steel', [x, -.74, 0], AZ); for (const z of [-1, 1]) k.m(box(1.5, .09, .16, .04), 'chrome', [0, -.68, z * .84]); });

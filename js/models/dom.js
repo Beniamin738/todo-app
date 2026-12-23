@@ -8,7 +8,7 @@ export const clockFace = (roman, color = '#33241b') => g => {
 };
 export default [
   {
-    id: 'lampa', cat: 'dom', name: 'Lampa naftowa', rareName: 'Lampa latarnika', value: 175, raw: 'steel', view: [-.4, .22], open: [-.2, 1.15], sound: 'flame',
+    id: 'lampa', cat: 'dom', name: 'Lampa naftowa', rareName: 'Lampa latarnika', value: 175, raw: 'steel', view: [-.4, .22], open: [-.2, 1.15], sound: 'flame', lamp: [0, .05, 0, '#ff9230', 3.4, 3.4],
     build(k) {
       k.part('zbiornik', { name: 'Zbiornik' }, () => {
         k.m(lathe([[0, -1.95], [1.15, -1.95], [1.2, -1.85], [1.05, -1.72], [1.12, -1.5], [1.1, -1.2], [.95, -1.0], [.95, -.95], [.88, -.95], [.88, -1.1], [0, -1.1]]), 'paint'); k.m(tor(1.1, .05), 'brass', [0, -1.7, 0], AZ); k.m(tor(1.13, .035), 'brass', [0, -1.35, 0], AZ);

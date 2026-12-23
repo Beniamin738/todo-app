@@ -90,13 +90,13 @@ export const around = (g, n, R, y = 0, a0 = 0) => merge([...Array(n)].map((_, i)
 /* ---------- materiały ---------- */
 // [kolor, metaliczność, szorstkość, czy rdzewieje]
 const M = {
-  bronze: ['#8f6a35', 1, .38, 1], patina: ['#6f9a83', .55, .6, 1], stone: ['#c9bda4', 0, .85], clay: ['#5e3226', 0, .75], oak: ['#4a2f1e', 0, .6], water: ['#5fb4d6', .1, .08], rope: ['#c8a870', 0, .95],
-  carbon: ['#17181c', .35, .4], pcb: ['#1c4a46', .1, .5], alu: ['#d6dae0', .9, .34, 1], plast: ['#e9ecf2', 0, .35], neon: ['#ff2f8e', .1, .3], lime: ['#8fae3a', .05, .4],
+  bronze: ['#8f6a35', 1, .38, 1], patina: ['#4f7363', .55, .6, 1], stone: ['#c9bda4', 0, .85], clay: ['#5e3226', 0, .75], oak: ['#4a2f1e', 0, .6], water: ['#5fb4d6', .1, .08], rope: ['#c8a870', 0, .95],
+  carbon: ['#17181c', .35, .4], pcb: ['#173b36', .1, .5], alu: ['#d6dae0', .9, .34, 1], plast: ['#bfc0c0', 0, .35], neon: ['#9c2052', .1, .3], lime: ['#62792c', .05, .4],
   w_czerwony: ['#7f1d1c', 0, .5], w_niebieski: ['#223a66', 0, .5], w_żółty: ['#a47a22', 0, .5], w_zielony: ['#24523a', 0, .5],
   orange: ['#b04e1c', .05, .4], glowC: ['#35e6ff', 0, .35], glowM: ['#ff3fa4', 0, .35], holo: ['#5df0ff', 0, .3],
   steel: ['#c3c9cc', 1, .27, 1], chrome: ['#eef1f2', 1, .1, 1], iron: ['#585c63', .9, .42, 1], brass: ['#b98836', 1, .24, 1], copper: ['#d0713c', 1, .28, 1], gold: ['#c99a3c', 1, .17, 1],
-  wood: ['#6d3f25', 0, .5], walnut: ['#452718', 0, .45], rubber: ['#2a2829', 0, .85], black: ['#232428', .1, .28], cream: ['#d9c8a2', 0, .42], white: ['#fbf8f0', 0, .4], red: ['#7f1d1c', 0, .35], pink: ['#a8666c', 0, .55], skin: ['#f3c9a8', 0, .6],
-  hair: ['#4d2c1e', 0, .6], cloth: ['#c9a366', 0, .95], velvet: ['#8f2f42', 0, .95], leather: ['#3a3135', 0, .75], blue: ['#23365e', .4, .3], ceramic: ['#efe9dc', 0, .3], bread: ['#d99c55', 0, .9], coffee: ['#3a2015', 0, .95], ruby: ['#d1173f', .1, .1], board: ['#4d6b4a', 0, .6],
+  wood: ['#6d3f25', 0, .5], walnut: ['#452718', 0, .45], rubber: ['#2a2829', 0, .85], black: ['#232428', .1, .28], cream: ['#d9c8a2', 0, .42], white: ['#d8d1c0', 0, .4], red: ['#7f1d1c', 0, .35], pink: ['#a8666c', 0, .55], skin: ['#f3c9a8', 0, .6],
+  hair: ['#4d2c1e', 0, .6], cloth: ['#c9a366', 0, .95], velvet: ['#4f1826', 0, .95], leather: ['#3a3135', 0, .75], blue: ['#23365e', .4, .3], ceramic: ['#efe9dc', 0, .3], bread: ['#d99c55', 0, .9], coffee: ['#3a2015', 0, .95], ruby: ['#d1173f', .1, .1], board: ['#4d6b4a', 0, .6],
   glass: ['#dff2f5', .1, .05], glow: ['#ffb14a', 0, .4], window: ['#23384a', .4, .08], paint: ['#ffffff', .05, .34],
 };
 export const metalNames = Object.keys(M).filter(k => M[k][3]).concat('fix');
@@ -145,7 +145,7 @@ function patch(mat, u) {
       .replace('#include <opaque_fragment>', `
       { vec3 W=vec3(.3,.55,.15); float E=dot(outgoingLight,W)/(dot(diffuseColor.rgb,W)*.85+.1), q=dot(vP,vec3(.36,1.,-.36)), fw=max(1e-6,length(vec2(dFdx(q),dFdy(q)))), lv=log2(fw*uPitch), f=exp2(-floor(lv)), aa=min(.9,2.*fw*f);
         float pool=clamp(.86+.55*dot(-vViewPosition.xy/uSize,vec2(-.62,.78)),.36,1.3); E*=mix(1.,pool,uCut); q+=(n0.a-.5)*.16+(n2.g-.5)*.012; float v=smoothstep(.03,.7,E)+(n2.a-.5)*.2*smoothstep(0.,.2,E), c=mix(ln(q*f,v,aa),ln(q*f*.5,v,aa*.5),fract(lv)); c=max(c,smoothstep(.15,.6,dot(totalEmissiveRadiance,W)));
-        outgoingLight=mix(outgoingLight,mix(outgoingLight*.07,(outgoingLight*1.35+diffuseColor.rgb*.1)*mix(.8,1.1,min(1.,pool)),c),uCut); }
+        outgoingLight*=1.-uCut*.42*smoothstep(.35,.85,dot(diffuseColor.rgb,W))*(1.-metalnessFactor); outgoingLight=mix(outgoingLight,mix(outgoingLight*.07,(outgoingLight*1.35+diffuseColor.rgb*.1)*mix(.8,1.1,min(1.,pool)),c),uCut); }
       #include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => 'dz2';

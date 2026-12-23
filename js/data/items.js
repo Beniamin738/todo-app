@@ -22,6 +22,6 @@ export const CATEGORIES = [
 ];
 // Pierwsze pięć farb jest od początku, kolejne odblokowuje „Paleta farb”.
 export const COLORS = [
-  { name: 'bordowy', hex: '#701a1d' }, { name: 'butelkowy', hex: '#1f5c4b' }, { name: 'kość słoniowa', hex: '#d3c19a' }, { name: 'granatowy', hex: '#22325a' }, { name: 'mosiężny', hex: '#a3742a' },
+  { name: 'bordowy', hex: '#701a1d' }, { name: 'butelkowy', hex: '#1f5c4b' }, { name: 'kość słoniowa', hex: '#b8a47c' }, { name: 'granatowy', hex: '#22325a' }, { name: 'mosiężny', hex: '#74572c' },
   { name: 'brudny róż', hex: '#a3666a' }, { name: 'oliwkowy', hex: '#5a6138' }, { name: 'czarny lakier', hex: '#1b1b1f' }, { name: 'stalowy', hex: '#5d7a8c' }, { name: 'śliwkowy', hex: '#4a2546' }, { name: 'rdzawy', hex: '#a2461c' },
 ];

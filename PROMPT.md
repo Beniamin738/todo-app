@@ -1,4 +1,4 @@
-# Prompt: „Drugie Życie”, wersja 4: nocny lombard
+# Prompt: „Drugie Życie”, wersja 5: nocny lombard
 
 Zbuduj kompletną, grywalną grę mobilną „Drugie Życie” dla dorosłych: prowadzę nocny lombard z warsztatem na zapleczu. Trafiają do mnie zepsute rzeczy i ludzie, którzy je przynoszą. **Naprawiam mechanizmy** własnymi narzędziami, a potem sprzedaję je albo oddaję właścicielom. Gra ma być satysfakcjonująca i spokojna w tempie, ale z klimatem porządnej gry indie. Jeden przedmiot to 4–8 minut, a pracę mogę przerwać w dowolnej chwili. Cały interfejs po polsku.
 
@@ -58,6 +58,8 @@ Każdy ma losowe usterki, historię i rzadką odmianę (ok. 5%). Starożytności
 - Noc, deszcz, jedna lampa. Czarne tło, a światło jest wydrapane jasną kreską, która biegnie zgodnie z kształtem rzeczy i twarzy. To prawdziwe ilustracje z kompozycją i światłem, nie filtr nałożony na scenę 3D.
 - Miejsca: ulica z lombardem, lada, nocny targ, stół warsztatowy, ściana z narzędziami, kartoteka.
 - **Kolor mają tylko przedmioty do naprawy**, próbki farb i wskazówki przy naprawie.
+- Przedmioty też są noir: jedna lampa z lewej, prawa strona ginie w cieniu, a cienie są ryte kreskami, które trzymają się kształtu przy obracaniu. Farby przygaszone (bordo, butelkowa zieleń, granat, mosiądz, czarny lakier), przetarcia na krawędziach, blask od żaru, lamp i neonów. Przy otwartym mechanizmie światło jest jaśniejsze, a kresek mniej, żeby usterki były czytelne.
+- Na ladzie rzecz ma papierowy numerek na sznurku z inicjałami dawnego właściciela.
 - Interfejs: czerń i kolor kości, proste krawędzie, gotyckie tytuły jak na starym szyldzie, czytelny tekst. Bez zaokrąglonych kart, buziek i słodkich ikon.
 - Teksty krótkie, suche, z czarnym humorem i niedopowiedzeniem.
 
