@@ -29,7 +29,7 @@ export class Workshop {
   // cb: ui(), save(), hint(text), done(), stage(), pulse(id), info(part), panel(gest)
   constructor(cb) {
     this.cb = cb; this.scene = new T.Scene(); this.key = lights(this.scene); this.cam = new T.PerspectiveCamera(30, 1, .1, 80); this.ray = new T.Raycaster(); this.fxp = new Particles(); this.scene.add(this.fxp.obj); this.pen = new Pen(document.getElementById('ov'));
-    this.hand = new T.Group(); this.scene.add(this.hand); this.yaw = this.ty = -.5; this.pitch = this.tp = .3; this.zoom = this.uz = this.fz = 1; this.pan = V(); this.inset = [110, 210]; this.ptr = new Map(); this.anims = []; this.fade = new Set(); this.waves = []; this.t = 0;
+    this.hand = new T.Group(); this.scene.add(this.hand); this.yaw = this.ty = -.5; this.pitch = this.tp = .3; this.zoom = this.uz = this.fz = 1; this.pan = V(); this.inset = [110, 210]; this.ptr = new Map(); this.anims = []; this.fade = new Set(); this.waves = []; this.t = this.help = this.idle = 0;
     const mark = (c, o) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
     this.hi = mark('#ffa51c', .4); this.ghost = mark('#3b86e8', .35); this.bad = mark('#ff3524', .4); this.marks = []; this.flashes = [];
   }
@@ -41,7 +41,7 @@ export class Workshop {
     this.stop(); this.inst = inst; this.levels = levels; this.def = itemById[inst.type]; this.m = new Model(this.def, inst, inst.at, COLORS); this.scene.add(this.m.root); this.tool = null; this.mode = 'work'; this.uz = 1; this.order = flow(this.m.t.parts); this.cov = covering(this.m.t.parts);
     this.expose(); this.enter(); this.resize(); [this.yaw, this.pitch] = [this.ty + .9, this.tp + .2]; this.zoom = this.fz; this.pan.set(0, 0, 0);
   }
-  stop() { this.film?.cancel(); this.film = null; this.swing = null; this.leaveStand(); this.ptr.clear(); this.act = this.gest = this.tr = null; snd.toolStop(); this.anims = []; this.waves = []; this.fade.clear(); this.unmark(); this.m?.dispose(); this.m2?.dispose(); this.m = this.m2 = null; this.setTool(null); this.focus = null; this.pen.begin(0); }
+  stop() { this.help = 0; this.film?.cancel(); this.film = null; this.swing = null; this.leaveStand(); this.ptr.clear(); this.act = this.gest = this.tr = null; snd.toolStop(); this.anims = []; this.waves = []; this.fade.clear(); this.unmark(); this.m?.dispose(); this.m2?.dispose(); this.m = this.m2 = null; this.setTool(null); this.focus = null; this.pen.begin(0); }
 
   /* ---- które wierzchołki w ogóle da się dotknąć ---- */
   expose() {
@@ -93,7 +93,7 @@ export class Workshop {
   wiresOf(id) { return Object.values(this.m.parts).filter(p => p.def.wire?.of === id); }
   next(score) {
     if (this.busy) return; this.busy = true; const i = this.inst; if (score != null) i.scores.push(score); this.act = this.gest = null; snd.toolStop(); this.unmark(); this.focus = null; this.waves = [];
-    this.cb.left?.(this.s); if (this.s === 'wash' && i.hidden) { const h = i.hidden; i.hidden = null; setTimeout(() => this.cb.hint(h !== 'strip' ? 'Pod brudem wyszła rdza!' : 'Pod brudem jest stara farba do zdarcia!', 2600), 900); }
+    this.cb.left?.(this.s); if (this.s === 'wash') i.hidden = null;
     snd.fx.stage(); snd.haptic([20, 40, 30]); this.sparkle(20); i.at++; i.prog = null; this.cb.save(); this.cb.ui(); const end = i.at >= i.stages.length;
     this.after(end ? .5 : 1, () => { this.leaveStand(); if (!end) { this.busy = false; return this.enter(); } this.turn(...this.def.view); this.setTool(null); this.shine(() => { this.busy = false; this.m.setStage(99); for (const id in this.m.parts) { const p = this.m.parts[id]; p.g.visible = !inner(p.def, this.m.t) || !!p.def.peek; } this.mode = 'ready'; this.cb.done(); }); });
   }
@@ -180,7 +180,7 @@ export class Workshop {
     const pr = this.pr; if (pr.job) return this.cb.info(d, d.id === pr.job ? this.fault(d.id) : null); const f = this.fault(d.id); snd.fx.pick(); if (!f) { this.focus = d.kind ? d.id : null; this.flashPart(d.id, this.ghost, .7); return this.cb.info(d, null); }
     pr.known.push(d.id); pr.job = d.id; pr.step = 0; pr.sus = null; this.focus = d.id; snd.tone(520, 0, .14, .1, 'triangle'); snd.tone(390, .13, .2, .1, 'triangle'); this.cb.save(); this.cb.info(d, f); this.refresh();
   }
-  stepDone(q) { const pr = this.pr; if (q != null) pr.q.push(clamp(q, .5, 1)); pr.step++; this.gest = null; this.act = null; snd.toolStop(); this.flashPart(pr.job, this.ghost, .5); this.cb.save(); this.refresh(); }
+  stepDone(q) { const pr = this.pr; this.help = 0; if (q != null) pr.q.push(clamp(q, .5, 1)); pr.step++; this.gest = null; this.act = null; snd.toolStop(); this.flashPart(pr.job, this.ghost, .5); this.cb.save(); this.refresh(); }
   jobDone() { const pr = this.pr, id = pr.job; pr.fixed.push(id); pr.job = null; pr.step = 0; pr.sus = null; const w = this.world(id); w.z += .3; this.fxp.burst(9, 4, w, 1.1, { size: .3, life: .7, color: '#3a393d' }); snd.fx.part(pr.fixed.length * 2); snd.haptic([15, 30, 15]); this.cb.save(); this.after(.55, () => { if (!pr.job) this.focus = null; }); this.cb.fixed(id, pr.fixed.length === this.inst.faults.length); }
   repairScore() { const { q, wrong } = this.pr; return clamp((q.length ? q.reduce((a, b) => a + b, 0) / q.length : 1) - .04 * wrong, .6, 1); }
 
@@ -205,7 +205,7 @@ export class Workshop {
     const ws = this, p = this.m.parts[t.id], d = p.def, W = () => { const w = ws.world(t.id); w.z += .22; return w; }, at = (c, k = .3) => ws.point(c[0], c[1], ws.world(t.id).z + k), R = Math.random;
     return {
       get c() { return ws.scr(t.id); }, get R() { return ws.radius(p); }, get w() { return view.w; }, get top() { return ws.inset[0]; }, get bot() { return view.h - ws.inset[1]; }, lv: this.levels.polish + (this.levels.vise ? 1 : 0), rep: this.levels.repair, rnd: R,
-      done: q => { ws.gest = null; ws.list = []; ws.after(.12, () => ws.stepDone(q)); }, bad: s => { snd.fx.no(); snd.haptic(30); ws.cb.hint(s); }, say: s => ws.cb.hint(s, 1400), heal: () => ws.heal(p), bend: k => { p.bend = k; ws.rest(p); }, turn: a => { p.turn += a; ws.rest(p); }, wag: v => { ws.wagv = v; }, swing: () => { ws.swing = { id: t.id, t: 0 }; ws.fxp.burst(5, 2, W(), 1.2, { size: .07, life: .3, g: 4, color: '#3a393d' }); },
+      done: q => { ws.gest = null; ws.list = []; ws.after(.12, () => ws.stepDone(q)); }, get help() { return ws.help > 0; }, bad: () => { snd.fx.no(); snd.haptic(30); }, say: () => { snd.tone(150, 0, .12, .09, 'triangle'); snd.haptic(12); }, heal: () => ws.heal(p), bend: k => { p.bend = k; ws.rest(p); }, turn: a => { p.turn += a; ws.rest(p); }, wag: v => { ws.wagv = v; }, swing: () => { ws.swing = { id: t.id, t: 0 }; ws.fxp.burst(5, 2, W(), 1.2, { size: .07, life: .3, g: 4, color: '#3a393d' }); },
       drip: () => R() < .5 && ws.fxp.add(0, W(), { v: [(R() - .5) * .5, -.2, .1], g: 2, life: .5, size: .07, color: '#a87412' }), smoke: c => ws.fxp.add(0, at(c), { v: [(R() - .5) * .2, .5, .1], life: .9, size: .16, color: '#77747a', a: .4, grow: 1.6 }), steam: k => ws.fxp.add(0, W(), { v: [(R() - .3) * 1.6, .9 + R(), .2], life: .7, size: .14 + .1 * k, color: '#8d959b', a: .5, grow: 2 }), puff: c => ws.fxp.add(0, at(c), { v: [(R() - .5) * 1.6, (R() - .5) * 1.6, 0], life: .35, size: .1, color: '#9aa0a6', a: .35, grow: 2 }),
       joints: () => { const l = d.joints ?? [[-.7, -.3], [-.25, .25], [.2, -.2], [.65, .35]].map(([a, b]) => { const r = d.discs ? Math.max(...d.discs.map(q => q.r)) : d.R ?? .3; return [a * r, b * r, .1]; }); const q = l.map(v => ws.screen(V(...v).applyQuaternion(p.homeQ).add(p.home).applyMatrix4(ws.m.inner.matrixWorld)).slice(0, 2)), c = [0, 1].map(i => q.reduce((a, b) => a + b[i], 0) / q.length), e = Math.max(...q.map(b => Math.hypot(b[0] - c[0], b[1] - c[1]))), k = Math.max(1, 58 / Math.max(6, e)); return q.map(b => [c[0] + (b[0] - c[0]) * k, c[1] + (b[1] - c[1]) * k]); },
       wires: () => ws.wiresOf(t.id).map(w => ({ c: w.def.wire.c, a: () => ws.screen(w.home.clone().applyMatrix4(ws.m.inner.matrixWorld)), b: () => ws.screen(V(...w.def.wire.b).applyMatrix4(ws.m.inner.matrixWorld)), show: () => { w.g.visible = true; } })),
@@ -216,12 +216,13 @@ export class Workshop {
   turn(y, p) { const T2 = Math.PI * 2; y = y + Math.round((this.ty - y) / T2) * T2; this.ty = y; this.tp = clamp(p, -1.4, 1.4); }
   dirView(d) { return [-Math.atan2(d.x, d.z), Math.atan2(d.y, Math.hypot(d.x, d.z))]; }
   targetQ() { return new T.Quaternion().setFromEuler(new T.Euler(this.tp, this.ty, 0, 'XYZ')); }
-  show() { // „Pokaż”: obraca do miejsca, które zostało do zrobienia
-    this.uz = 1; if (this.surf) {
+  show() { // „Pokaż”: na chwilę włącza podpowiedzi i obraca do miejsca, które zostało do zrobienia
+    this.help = 6; if (this.sp) return this.cb.ui(); this.uz = 1; if (this.surf) {
       const best = [0, null], n = V(), dirs = []; for (let y = 0; y < 8; y++) for (const p of [-.8, .1, .85]) dirs.push(V(Math.sin(y * .785) * Math.cos(p), Math.sin(p), Math.cos(y * .785) * Math.cos(p))); const sum = dirs.map(() => 0);
       for (const s of this.stats) { if (s.done) continue; const w = this.m.area(s.m), q = s.m.geometry.attributes.normal, nm = new T.Matrix3().getNormalMatrix(new T.Matrix4().multiplyMatrices(this.m.root.matrixWorld.clone().invert(), s.m.matrixWorld)); for (let k = 0; k < s.on.length; k += 2) if (s.on[k] === 1) { n.fromBufferAttribute(q, k).applyMatrix3(nm).normalize(); dirs.forEach((d, i) => { const c = n.dot(d); if (c > .35) sum[i] += w[k] * c; }); } }
       sum.forEach((v, i) => { if (v > best[0]) { best[0] = v; best[1] = dirs[i]; } }); if (best[1]) this.turn(...this.dirView(best[1])); this.flash = 1.8;
-    } else if (this.s === 'repair') { this.turn(...this.def.open); this.flash = 1.8; if (this.pr.job) this.refresh(); else if (this.pr.sus) { this.focus = this.pr.sus; this.cb.pulse('lens'); } else this.cb.pulse('test'); } else if (this.s && !this.sp) { this.refresh(true); this.flash = 1.8; }
+    } else if (this.s === 'repair') { this.turn(...this.def.open); this.flash = 1.8; if (this.pr.job) this.refresh(); else if (this.pr.sus) this.focus = this.pr.sus; } else if (this.s) { this.refresh(true); this.flash = 1.8; }
+    this.cb.ui();
   }
   fit() {
     const [top, bot] = this.inset, w = view.w, h = view.h, fw = w - 16, fh = Math.max(150, h - top - bot), k = Math.tan(this.cam.fov / 2 * Math.PI / 180) * Math.min(fw, fh) / h, R = (this.m?.t.radius ?? 2.4) * .91; this.dist = R / Math.sin(Math.atan(k)); this.cam.aspect = w / h; this.cam.setViewOffset(w, h, 0, (bot - top) / 2, w, h); this.cam.updateProjectionMatrix();
@@ -250,12 +251,12 @@ export class Workshop {
       if (this.s === 'wash') { this.act = { k: 'brush', x, y, px: x, py: y, last: null, v: 0 }; snd.toolStart('wash'); this.stroke(x, y); }
       if (this.s === 'strip') { this.act = { k: 'heat', x, y, r: .2, P: h.point, n: h.n }; snd.toolStart('air'); }
       if (this.s === 'rust') { this.act = { k: 'none' }; if (this.waves.length < 6) { this.wave(h.point, .95 * L.size, .75 * L.power); snd.fx.oil(); snd.haptic(8); this.swing = { P: h.point.clone(), t: 0 }; } }
-      if (this.s === 'paint') { let p = h.object.userData.part; const todo = this.stats.filter(s => !s.done && s.m.userData.part.g.visible); if (!todo.some(s => s.m.userData.part === p)) { let b = 1e9; for (const s of todo) { const c = s.m.geometry.boundingSphere, d = c.center.clone().applyMatrix4(s.m.matrixWorld).distanceTo(h.point) - c.radius; if (d < b && d < .5) { b = d; p = s.m.userData.part; } } } this.act = { k: 'heat', spray: 1, x, y, r: 0, P: h.point, n: h.n }; if (!todo.some(s => s.m.userData.part === p)) this.cb.hint('To już pomalowane. Obróć przedmiot'); else this.wave(h.point, this.m.t.radius * 2.2, 2.1 * L.power, p); snd.toolStart('paint'); }
+      if (this.s === 'paint') { let p = h.object.userData.part; const todo = this.stats.filter(s => !s.done && s.m.userData.part.g.visible); if (!todo.some(s => s.m.userData.part === p)) { let b = 1e9; for (const s of todo) { const c = s.m.geometry.boundingSphere, d = c.center.clone().applyMatrix4(s.m.matrixWorld).distanceTo(h.point) - c.radius; if (d < b && d < .5) { b = d; p = s.m.userData.part; } } } this.act = { k: 'heat', spray: 1, x, y, r: 0, P: h.point, n: h.n }; if (!todo.some(s => s.m.userData.part === p)) snd.fx.no(); else this.wave(h.point, this.m.t.radius * 2.2, 2.1 * L.power, p); snd.toolStart('paint'); }
       return;
     }
     if (this.gest?.down(x, y)) { this.act = { k: 'gest', x, y }; return; }
     let h = this.pick(x, y); const mine = q => h && (q.id === h.object.userData.part.id), t = this.near(x, y, ['unfix', 'fix'], 42) ?? this.list.find(q => q.kind === 'pull' && mine(q)) ?? this.near(x, y, ['pull', 'gest'], 62);
-    if (!t || t.kind === 'gest') { this.act = orbit; if (t && t.tool && this.tool !== t.tool && this.tool !== 'lens') return this.wrongTool([t.tool]); if (h && !t && this.list.some(q => q.kind === 'put') && !this.need.length) this.cb.hint('Przeciągnij część z tacki na niebieski ślad'); return; }
+    if (!t || t.kind === 'gest') { this.act = orbit; if (t && t.tool && this.tool !== t.tool && this.tool !== 'lens') return this.wrongTool([t.tool]); return; }
     if (this.tool !== t.tool) { this.act = orbit; if (this.tool === 'lens') return; return this.wrongTool([t.tool]); } this.begin(t, x, y);
   }
   begin(t, x, y) {
@@ -265,7 +266,7 @@ export class Workshop {
     this.act = { k: 'none' }; this.swing = { id: t.id, t: 0 }; const h = this.hits ??= {}; h[t.id] = (h[t.id] ?? 0) + (this.levels.repair >= 2 ? 2 : 1); snd.fx.hammer(); snd.haptic(18); const w = this.world(t.id); w.z += .2; this.fxp.burst(5, 2, w, 1.4, { size: .08, life: .3, g: 4, color: '#3a393d' });
     p.g.visible = true; p.g.position.copy(p.home).addScaledVector(V(...p.def.dir).normalize(), .24 * Math.max(0, 1 - h[t.id] / 3)); if (h[t.id] >= 3) { delete h[t.id]; this.fixIn(t.id); }
   }
-  wrongTool(l) { snd.fx.no(); this.cb.hint(this.tool ? `Tu przyda się: ${toolName[l[0]].toLowerCase()}` : `Weź do ręki: ${toolName[l[0]].toLowerCase()}`); this.cb.pulse(l[0]); }
+  wrongTool() { snd.fx.no(); snd.haptic(20); this.cb.wrong(); }
   gap() { const [a, b] = [...this.ptr.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
   orbit(dx, dy) { const k = 1 / Math.sqrt(this.zoom); this.ty += dx * .0095 * k; this.tp = clamp(this.tp + dy * .0085 * k, -1.4, 1.4); }
   move(e) {
@@ -283,7 +284,7 @@ export class Workshop {
   up(e) {
     this.ptr.delete(e.pointerId); const a = this.act; if (a?.k === 'pinch') { this.act = this.ptr.size < 1 ? null : { k: 'none' }; return; } if (this.ptr.size) return;
     if (a?.k === 'sp') this.sp?.up(); if (a?.k === 'gest') this.gest?.up(e.clientX, e.clientY); if (a?.k === 'orbit' && a.d < 10 && this.s === 'repair' && this.mode === 'work' && !this.busy && !this.tr) { const d = this.mechAt(a.x, a.y); if (d) { if (this.tool === 'lens') this.look(d); else if (!this.pr.job && !this.tool) this.wrongTool(['lens']); } }
-    if (a?.k === 'pull') { const p = this.m.parts[a.t.id], s = p.g.position.clone(); this.anim(.18, t => p.g.position.lerpVectors(s, p.home, t)); this.cb.hint('Złap i pociągnij, żeby wyjąć'); } if (a?.k === 'carry') this.drop(e.clientX, e.clientY); else this.cancel(); this.act = null; snd.toolStop();
+    if (a?.k === 'pull') { const p = this.m.parts[a.t.id], s = p.g.position.clone(); this.anim(.18, t => p.g.position.lerpVectors(s, p.home, t)); } if (a?.k === 'carry') this.drop(e.clientX, e.clientY); else this.cancel(); this.act = null; snd.toolStop();
   }
   cancel() { const a = this.act; if (!a) return; if (a.k === 'turn') { const p = this.m.parts[a.t.id]; if (a.t.kind === 'fix') p.g.visible = false; this.rest(p); } if (a.k === 'carry') this.returnPart(); if (a.k === 'gest') { this.gest?.up(-999, -999); } if (a.k === 'sp') this.sp?.up(); this.act = null; snd.toolStop(); if (a.k === 'brush' || a.k === 'heat' || (a.k === 'none' && this.surf)) this.pack(); }
   pack() { // zapis masek bieżącego etapu
@@ -297,7 +298,7 @@ export class Workshop {
   carry(key, x, y, pid) { const e = this.trayIds?.find(q => q.key === key); if (!e || this.act || this.busy) return; const p = this.m.parts[e.id]; this.ptr.set(pid, { x, y }); this.act = { k: 'carry', e, id: e.id, x, y, sx: x, sy: y }; this.dummy = this.m.make(p.def, this.m.inner); this.dummy.meshes.forEach(m => m.geometry.attributes.aM.array.fill(0)); this.dummy.g.scale.setScalar((p.def.fix ? p.def.s : 1) * e.s); this.act.o = this.dummy; snd.fx.pick(); }
   drop(x, y) {
     const a = this.act, tap = Math.hypot(x - a.sx, y - a.sy) < 12, t = this.list.find(q => q.id === a.id), [sx, sy] = this.scr(a.id), ok = tap || Math.min(Math.hypot(sx - x, sy - y), Math.hypot(sx - x, sy - y + 40)) < Math.max(95, this.radius(this.m.parts[a.id]));
-    if (!ok) return this.returnPart(); if (a.e.s !== 1) { this.pr.wrong++; snd.fx.no(); snd.haptic(30); this.cb.hint(a.e.s < 1 ? 'Za mała. Porównaj z niebieskim śladem' : 'Za duża. Porównaj z niebieskim śladem'); return this.returnPart(); } this.place(t);
+    if (!ok) return this.returnPart(); if (a.e.s !== 1) { this.pr.wrong++; snd.fx.no(); snd.haptic(30); return this.returnPart(); } this.place(t);
   }
   returnPart() { this.dummy.g.removeFromParent(); this.dummy.meshes.forEach(m => m.geometry.dispose()); this.dummy = null; this.act = null; }
   place(t) { const id = t.id, p = this.m.parts[id], s = this.dummy.g.position.clone(); this.returnPart(); p.out = false; this.heal(p, true); p.g.visible = true; this.anim(.2, k => { if (!p.out) p.g.position.lerpVectors(s, p.home, k * k); }, () => { snd.fx.snap(); snd.haptic(20); }); if (t.main) return this.stepDone(null); this.restore(id); this.cb.save(); this.refresh(); }
@@ -325,7 +326,7 @@ export class Workshop {
   /* ---- klatka ---- */
   tick(dt) {
     { const k = this.mode === 'work' && ['open', 'repair', 'close'].includes(this.s) ? 0 : 1, c = this.key.userData.k; if (c !== k) mood(this.key, Math.abs(k - c) < .02 ? k : c + (k - c) * Math.min(1, dt * 5)); }
-    if (!this.m) return false; this.t += dt; this.idle += dt; tickBoil(this.t); const m = this.m, a = this.act, grab = a?.k === 'orbit' || a?.k === 'pinch', k = 1 - Math.exp(-dt * (grab ? 24 : 8));
+    if (!this.m) return false; this.t += dt; this.idle += dt; if (this.help > 0 && (this.help -= dt) <= 0) this.cb.ui(); tickBoil(this.t); const m = this.m, a = this.act, grab = a?.k === 'orbit' || a?.k === 'pinch', k = 1 - Math.exp(-dt * (grab ? 24 : 8));
     this.yaw += (this.ty - this.yaw) * k; this.pitch += (this.tp - this.pitch) * k; pose(m.root, this.yaw, this.pitch); m.root.updateMatrixWorld(true); this.fit(); const kz = 1 - Math.exp(-dt * 6); this.zoom += (this.fz * this.uz - this.zoom) * kz; this.pan.lerp(this.to ?? V(), kz); this.cam.position.set(this.pan.x, this.pan.y, this.dist / this.zoom + this.pan.z * (this.to ? 1 : 0)); this.cam.updateMatrixWorld(); this.fxp.mat.uniforms.px.value = view.h * view.dpr / 2;
     for (const n of [...this.anims]) { n.t += dt; n.f(Math.min(1, n.t / n.d)); if (n.t >= n.d) { const i = this.anims.indexOf(n); if (i >= 0) this.anims.splice(i, 1); n.end?.(); if (!this.m) return false; } }
     for (const q of this.fade) { let max = 0; const g = q.geometry.attributes, c = CH[this.lastSurf]; if (this.lastSurf === 'paint') { if (q.userData.mat === 'paint') for (let i = 0; i < g.aN.count; i++) { const v = 1 - (1 - g.aN.array[i]) * .8; g.aN.array[i] = v > .97 ? 1 : v; max = Math.max(max, 1 - g.aN.array[i]); } g.aN.needsUpdate = true; } else { for (let i = c; i < g.aM.array.length; i += 4) { const v = g.aM.array[i] * .8; g.aM.array[i] = v < .03 ? 0 : v; max = Math.max(max, g.aM.array[i]); } g.aM.needsUpdate = true; } if (max <= 0) this.fade.delete(q); }
@@ -335,7 +336,7 @@ export class Workshop {
     if (a?.k === 'turn' && this.act === a) { const p = m.parts[a.t.id], out = a.t.kind === 'unfix'; if (!a.nut) a.p += dt / (this.speed() * .95); const q = Math.min(1, a.p), e = out ? q : 1 - q; snd.toolMove(a.nut ? 0 : .6); p.g.position.copy(p.home).addScaledVector(V(...p.def.dir).normalize(), .3 * e * p.def.s); p.g.quaternion.copy(p.homeQ); p.g.rotateY((out ? 1 : -1) * q * 14); if (a.p >= 1) { const t = a.t; this.act = { k: 'none' }; snd.toolStop(); if (out) { p.out = true; this.pr.out.push(t.id); snd.fx.pop(); snd.haptic(10); this.fly(p); this.cb.save(); this.refresh(); } else this.fixIn(t.id); if (this.ptr.size && !this.busy) { const [f] = this.ptr.values(), n = this.near(f.x, f.y, [t.kind], this.levels.repair >= 3 ? 1e4 : 42); if (n && n.tool === t.tool) this.begin(n, f.x, f.y); } } }
     if (a?.k === 'carry' && this.act === a) { const c = this.scr(a.id); this.drag(a.o, a.x - c[0], a.y - c[1] - 40); }
     for (const f of [...this.flashes]) { f.t -= dt; f.k.material.opacity = f.o * Math.max(0, f.t / f.d) * (.6 + .4 * Math.cos(f.t * 14)); if (f.t <= 0) { f.k.removeFromParent(); f.k.material.dispose(); this.flashes.splice(this.flashes.indexOf(f), 1); } }
-    const pu = .5 + .5 * Math.sin(this.t * 5); this.hi.opacity = .2 + .3 * pu + (this.flash > 0 ? .3 : 0); this.ghost.opacity = .42 + .25 * pu; this.flash = Math.max(0, (this.flash ?? 0) - dt); const f = this.flash ? .45 * (.5 - .5 * Math.cos(this.flash * 10)) : 0; if (this.surf) { m.hint.value.set(0, 0, 0, 0); if (this.s === 'paint') m.hintN.value = f; else m.hint.value.setComponent(CH[this.s], f); }
+    const pu = .5 + .5 * Math.sin(this.t * 5); const lit = this.help > 0; this.hi.opacity = lit ? .3 + .4 * pu : 0; this.ghost.opacity = lit || a?.k === 'carry' ? .42 + .25 * pu : .2; this.flash = Math.max(0, (this.flash ?? 0) - dt); const f = this.flash ? .45 * (.5 - .5 * Math.cos(this.flash * 10)) : 0; if (this.surf) { m.hint.value.set(0, 0, 0, 0); if (this.s === 'paint') m.hintN.value = f; else m.hint.value.setComponent(CH[this.s], f); }
     if (this.mode === 'film') this.film?.tick(dt); if (!this.m) return false; if (this.mode === 'run') this.runTick(dt); if (this.mode === 'use' && this.sp) this.runTick(dt * this.sp.energy, true); this.moveHand(dt); this.fxp.tick(dt); this.sketch(); return true;
   }
   sketch() { // znaczniki kredką na wierzchu
@@ -343,7 +344,7 @@ export class Workshop {
     if (r && !r.back) { r.seq.slice(0, r.i + 1).forEach(id => { const age = r.t - r.on.get(id); for (const s of [].concat(m.t.byId[id].from ?? [])) { const a = this.scr(s), b = this.scr(id), k = Math.min(1, age / .22), e = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; o.path([a, [(a[0] + e[0]) / 2, (a[1] + e[1]) / 2], e], { c: CUE.amber, w: 5, a: Math.max(.35, 1 - age * .5) }); } }); if (r.stop && r.end) { const c = this.scr(r.stop), R = this.radius(m.parts[r.stop]); o.ring(...c, R + 6, { c: CUE.red, w: 5 }); o.text('?', c[0], c[1], 54, CUE.red); } return; }
     if (this.s !== 'repair') return; if (this.gest) { this.gest.draw(o); return; } const pr = this.pr;
     if (!pr.job) { if (pr.sus) { const c = this.scr(pr.sus), R = this.radius(m.parts[pr.sus]); o.ring(...c, R + 8 + bob, { c: CUE.red, w: 4 }); o.text('?', c[0], c[1] - R - 34 + bob, 46, CUE.red); } return; }
-    for (const t of this.list) { const c = this.scr(t.id); if (t.kind === 'gest') o.ring(...c, this.radius(m.parts[t.id]) + 6 + bob, { c: CUE.amber, w: 4 }); else if (t.kind === 'unfix' || t.kind === 'fix') o.ring(...c, 24 + bob, { c: t.kind === 'fix' ? CUE.blue : CUE.amber, w: 3.4 }); }
+    if (this.help > 0) for (const t of this.list) { const c = this.scr(t.id); if (t.kind === 'gest') o.ring(...c, this.radius(m.parts[t.id]) + 6 + bob, { c: CUE.amber, w: 4 }); else if (t.kind === 'unfix' || t.kind === 'fix') o.ring(...c, 24 + bob, { c: t.kind === 'fix' ? CUE.blue : CUE.amber, w: 3.4 }); }
   }
   moveHand(dt) {
     const h = this.hand, a = this.act; h.visible = !!this.tool && this.mode === 'work' && !this.busy && a?.k !== 'carry' && !this.tr && !this.gest?.panel; if (!h.visible) return; const u = V(), q = new T.Quaternion(), F = this.cam.position.z; let p, fast = 26, wob = Math.sin(this.t * 2) * .04;

@@ -172,7 +172,7 @@ function freshStock(cat) { let k = S.market.findIndex(i => i?.sold); if (k < 0) 
 
 /* ---------- zapis ---------- */
 function fresh() {
-  S = { v: 1, uid: 0, coins: 160, day: 1, worked: 0, market: [], stock: [], shelf: [], tools: Object.fromEntries(TOOLS.map(t => [t.id, 0])), shelves: 0, paints: 0, cats: ['kuchnia'], decor: [], album: {}, order: null, customer: null, recent: [], lastSold: [], lastWho: null, story: {}, sets: [], odds: [], letters: [], mail: [], parcel: null, night: null, heat: 0, vise: 0, tut: 0, seen: {}, set: { sound: true, haptic: true }, last: Date.now(), stats: { sold: 0, restored: 0, earned: 0, bought: 0, jobs: 0, found: 0, honest: 0, sent: 0, nights: 0 } };
+  S = { v: 1, uid: 0, coins: 160, day: 1, worked: 0, market: [], stock: [], shelf: [], tools: Object.fromEntries(TOOLS.map(t => [t.id, 0])), shelves: 0, paints: 0, cats: ['kuchnia'], decor: [], album: {}, order: null, customer: null, recent: [], lastSold: [], lastWho: null, story: {}, sets: [], odds: [], letters: [], mail: [], parcel: null, night: null, heat: 0, vise: 0, seen: {}, set: { sound: true, haptic: true }, last: Date.now(), stats: { sold: 0, restored: 0, earned: 0, bought: 0, jobs: 0, found: 0, honest: 0, sent: 0, nights: 0 } };
   newMarket(); S.stock.push(makeItem('mlynek', { tutorial: true })); S.stock[0].old = 1;
 }
 let store; try { store = globalThis.localStorage; store?.getItem(KEY); } catch { store = null; }

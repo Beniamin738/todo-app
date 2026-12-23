@@ -21,7 +21,7 @@ process.exit(bad ? 1 : 0);
 
 // Kod działający na stronie
 function player(level) {
-  const { ws, st, act, T, view } = window.dz, S = st.S, dt = 1 / 60, ev = (x, y) => ({ pointerId: 1, clientX: x, clientY: y }); let clock = 0, log = [], where = ''; window.requestAnimationFrame = () => 0; S.tut = 9; for (const k in S.tools) S.tools[k] = level;
+  const { ws, st, act, T, view } = window.dz, S = st.S, dt = 1 / 60, ev = (x, y) => ({ pointerId: 1, clientX: x, clientY: y }); let clock = 0, log = [], where = ''; window.requestAnimationFrame = () => 0; for (const k in S.tools) S.tools[k] = level;
   const step = n => { for (let i = 0; i < n; i++) { ws.tick(dt); clock += dt; } }, settle = () => { ws.yaw = ws.ty; ws.pitch = ws.tp; step(1); ws.zoom = ws.fz; ws.pan.copy(ws.to ?? new T.Vector3()); step(1); }, down = (x, y) => ws.down(ev(x, y)), move = (x, y) => ws.move(ev(x, y)), up = (x, y) => ws.up(ev(x, y));
   const inside = (x, y, what) => { if (x < 4 || x > view.w - 4 || y < ws.inset[0] - 6 || y > view.h - ws.inset[1] + 6) { const t = `poza ekranem: ${where} ${what} (${x | 0},${y | 0})`; if (!log.includes(t)) log.push(t); } };
   function gesture() { // jeden gest naprawy według jego własnej podpowiedzi

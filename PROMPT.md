@@ -1,4 +1,4 @@
-# Prompt: „Drugie Życie”, wersja 6: rzeczy z przeszłością
+# Prompt: „Drugie Życie”, wersja 7: bez prowadzenia za rękę
 
 Zbuduj kompletną, grywalną grę mobilną „Drugie Życie” dla dorosłych: prowadzę nocny lombard z warsztatem na zapleczu. Trafiają do mnie zepsute rzeczy i ludzie, którzy je przynoszą. **Naprawiam mechanizmy** własnymi narzędziami, a potem sprzedaję je albo oddaję właścicielom. Gra ma być satysfakcjonująca i spokojna w tempie, ale z klimatem porządnej gry indie. Jeden przedmiot to 4–8 minut, a pracę mogę przerwać w dowolnej chwili. Cały interfejs po polsku.
 
@@ -73,6 +73,12 @@ Każdy ma losowe usterki, historię i rzadką odmianę (ok. 5%). Starożytności
 - Interfejs: czerń i kolor kości, proste krawędzie, gotyckie tytuły jak na starym szyldzie, czytelny tekst. Bez zaokrąglonych kart, buziek i słodkich ikon.
 - Teksty krótkie, suche, z czarnym humorem i niedopowiedzeniem.
 
+## Gra nie prowadzi za rękę
+- Bez samouczka, instrukcji na ekranie, pochwał i podświetlania właściwego narzędzia. Sprawdzam sam, co działa.
+- O wyniku mówi sama rzecz: ruch, dźwięk, drgnięcie, wskaźnik. Złe narzędzie tylko wzdryga się w ręce.
+- Zostają wskaźniki, z których się gra: zielone pola, kręgi, fale, diagnoza spod lupy i schemat.
+- Przycisk „Pokaż” na kilka sekund włącza opis ruchu, strzałki i podświetlenie. Potem znów cisza.
+
 ## Główna pętla
 1. ZDOBĄDŹ: na nocnym targu są 4 rzeczy, każda innego rodzaju. Usterki mechanizmu wychodzą dopiero w środku. Gdy brakuje mi pieniędzy, mogę wziąć jedną rzecz na kreskę i zapłacić po sprzedaży.
 2. PRZYJMIJ: klienci przynoszą też własne rzeczy do naprawy. Nic nie kosztują, płacą przy odbiorze, a za 3 gwiazdki dają napiwek.
@@ -115,7 +121,7 @@ Nie da się zniszczyć przedmiotu ani przegrać. Dokładność podnosi gwiazdki 
 - Ekrany poza warsztatem to zwykłe obrazy, bez 3D w tle, żeby otwierały się od razu. Miniatury przedmiotów zapamiętują się w telefonie.
 - Cel: 60 kl./s na średnim telefonie. Gdy telefon nie nadąża, gra sama obniża jakość obrazu.
 - Automatyczny zapis, także w połowie naprawy. Postęp z poprzedniej wersji zostaje.
-- Samouczek w trakcie pierwszej naprawy, bez ścian tekstu. Ustawienia: dźwięk, wibracje, reset z potwierdzeniem.
+- Ustawienia: dźwięk, wibracje, reset z potwierdzeniem.
 
 ## Gotowe, gdy
 - Każdy z 30 przedmiotów da się przejść od zakupu do sprzedaży na ekranie 390×844 bez błędów w konsoli.
