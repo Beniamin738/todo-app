@@ -1,8 +1,8 @@
 # Drugie Życie
 
-Gra na telefon: prowadzisz nocny lombard z warsztatem na zapleczu. Kupujesz zepsute rzeczy na nocnym targu albo przyjmujesz je od ludzi, szukasz usterek w mechanizmie, naprawiasz i sprzedajesz. Świat jest czarno-białym drzeworytem, a kolor ma tylko 18 przedmiotów 3D: od zegara wodnego i mechanizmu z Antykithiry po cyberpunkową dłoń i drona.
+Gra na telefon: prowadzisz nocny lombard z warsztatem na zapleczu. Kupujesz zepsute rzeczy na nocnym targu albo przyjmujesz je od ludzi, szukasz usterek w mechanizmie, naprawiasz i sprzedajesz. Świat jest czarno-białym drzeworytem, a kolor ma tylko 30 przedmiotów 3D: od zegara wodnego i mechanizmu z Antykithiry, przez katanę i kłódkę bez klucza, po cyberpunkową dłoń i drona.
 
-Każdy mechanizm ma źródło energii i części, które przekazują ją dalej. „Próba” pokazuje, dokąd energia dochodzi, lupa rozpoznaje usterkę, a każdy z 11 rodzajów usterek naprawia się innym ruchem.
+Każdy mechanizm ma źródło energii i części, które przekazują ją dalej. „Próba” pokazuje, dokąd energia dochodzi, lupa rozpoznaje usterkę, a każdy z 12 rodzajów usterek naprawia się innym ruchem.
 
 ## Uruchomienie
 
@@ -23,6 +23,8 @@ Nie ma kroku budowania. Postęp zapisuje się w przeglądarce (localStorage).
 | `js/mech.js` | części mechanizmów, zazębianie kół, usterki i przepływ energii |
 | `js/models/wnetrza.js` | wnętrza wszystkich przedmiotów |
 | `js/gestures.js` | gesty napraw i łamigłówka z obwodem |
+| `js/stanowiska.js` | kąpiel z prądem, ostrzenie i próby w akcji |
+| `js/film.js` | film z renowacji |
 | `js/workshop.js` | etapy odnawiania, próba, diagnoza i sterowanie |
 | `js/sketch.js` | styl narzędzi, kontury i znaki rysowane na scenie |
 | `js/state.js` | ekonomia, zlecenia i zapis |

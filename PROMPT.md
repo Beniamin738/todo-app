@@ -1,4 +1,4 @@
-# Prompt: „Drugie Życie”, wersja 5: nocny lombard
+# Prompt: „Drugie Życie”, wersja 6: rzeczy z przeszłością
 
 Zbuduj kompletną, grywalną grę mobilną „Drugie Życie” dla dorosłych: prowadzę nocny lombard z warsztatem na zapleczu. Trafiają do mnie zepsute rzeczy i ludzie, którzy je przynoszą. **Naprawiam mechanizmy** własnymi narzędziami, a potem sprzedaję je albo oddaję właścicielom. Gra ma być satysfakcjonująca i spokojna w tempie, ale z klimatem porządnej gry indie. Jeden przedmiot to 4–8 minut, a pracę mogę przerwać w dowolnej chwili. Cały interfejs po polsku.
 
@@ -36,23 +36,33 @@ Pocieranie palcem zostaje tylko przy myciu. Reszta to różne ruchy:
 | Korbka | nakręcam sprężynę kółkami, ale nie za mocno |
 | Miernik | kręcę częścią, aż dwie fale na ekranie się pokryją |
 | Złącze | łączę obwód w układzie, obracając kafelki |
+| Pilnik | podglądam zapadki zamka i piłuję ząbki nowego klucza |
 | Gąbka | ścieram brud z obudowy |
 | Opalarka | trzymam w miejscu, a farba odchodzi coraz szerzej |
 | Odrdzewiacz | stawiam krople, które same zjadają rdzę |
 | Pistolet | jedno dotknięcie i kolor rozlewa się po elemencie |
 
+| Wanna z prądem | zanurzam rzecz i przytrzymaniem trzymam prąd w zielonym polu, a rdza schodzi w bąbelkach |
+| Kamień | ostrzę ostrze z obu stron, pilnując kąta, a na koniec tnę kartkę |
+
 Do tego nowe części dobieram z tacki według rozmiaru, a wymienione koło ustawiam tak, żeby znak na zębie trafił w strzałkę.
 
-## Przedmioty: 18 złożonych modeli 3D w 6 kategoriach
+## Przedmioty: 30 złożonych modeli 3D w 8 kategoriach
 Każdy ma minimum 60 elementów i 6–12 działających części w środku.
-- Kuchnia: młynek do kawy, waga kuchenna, toster
+- Kuchnia: młynek do kawy, waga kuchenna, toster, obieraczka do jabłek na korbkę, maszynka do lodów z lat 20.
 - **Starożytności:** zegar wodny z Aleksandrii, kalkulator nieba z wraku, zegar z wieży z ok. 1400 roku
 - **Neonowe zaułki (cyberpunk):** cybernetyczna dłoń, dron kurierski, holoprojektor
-- Dom: lampa naftowa, wentylator, budzik z dzwonkami
-- Technika: lampowe radio, aparat fotograficzny, maszyna do pisania
+- **Stal:** scyzoryk z wieloma ostrzami, bagnet z historią, katana
+- Dom: lampa naftowa, wentylator, budzik z dzwonkami, wrotki, blaszana wywrotka
+- Technika: lampowe radio, aparat fotograficzny, maszyna do pisania, mikrometr, imadło
+- **Tajemnice:** kłódka kolejowa bez klucza, zapalniczka z pozytywką, kasynowa maszynka do tasowania kart
 - Skarby: zegarek kieszonkowy, pozytywka z baletnicą, blaszany samochodzik
 
+Kłódka i zapalniczka mają po 4 odmiany. Naprawione imadło mogę przykręcić do stołu na stałe: od tej pory trafianie jest łatwiejsze, a śruby idą szybciej.
+
 Każdy ma losowe usterki, historię i rzadką odmianę (ok. 5%). Starożytności i cyberpunk da się odblokować już na początku gry. Po naprawie przedmiot naprawdę działa.
+
+**Próba w akcji:** na koniec używam każdej rzeczy tak, jak się jej używa. Mielę kawę, robię zdjęcie lombardu, szukam stacji w radiu, tasuję karty, otwieram kłódkę dorobionym kluczem.
 
 ## Wygląd: czarno-biały drzeworyt
 - Noc, deszcz, jedna lampa. Czarne tło, a światło jest wydrapane jasną kreską, która biegnie zgodnie z kształtem rzeczy i twarzy. To prawdziwe ilustracje z kompozycją i światłem, nie filtr nałożony na scenę 3D.
@@ -79,6 +89,16 @@ Nie da się zniszczyć przedmiotu ani przegrać. Dokładność podnosi gwiazdki 
 - To, co było ostatnio na stole, wraca rzadko, a to, czego jeszcze nie było, trafia się częściej. Wśród pierwszych 12 napraw jest co najmniej 8 różnych rzeczy.
 - Klienci dopłacają za coś, czego dawno nie było.
 
+## Rzeczy z przeszłością
+- **Czyje to było?** Pod brudem i w mechanizmie wychodzą trzy ślady: zapach, ręka, pismo. Na ich podstawie wskazuję właściciela z czterech osób. Trafienie to znaleźne, pudło nic nie kosztuje.
+- **Paczki od nieznajomych** z listem w środku. Po naprawie mogę je odesłać, a następnej nocy przychodzi odpowiedź.
+- **Dziwne znaleziska:** kupuję coś pod plandeką i nie wiem, co to jest, dopóki nie zadziała.
+- **Podejrzany towar:** oddaję właścicielowi, pytam Handlarza albo sprzedaję po cichu i ryzykuję wizytę z odznaką.
+- **Jak nowe czy z patyną:** po umyciu wybieram pełne odnowienie albo zostawiam ślady czasu. Różni klienci dopłacają za co innego.
+- **Zlecenie nocy:** jedna mocno zniszczona rzecz na dobę. Za pominięcie nie ma żadnej kary.
+- **Kolekcje:** zamki, zapalniczki, stal, dziwne znaleziska. Pełna kolekcja daje nagrodę i trochę lepsze oferty.
+- **Film:** gra składa z całej renowacji kilkunastosekundowy, pionowy film z dźwiękiem, który zapisuję w telefonie.
+
 ## Klienci i ekonomia
 - 6 postaci z własnym gustem: Kolekcjoner, Iga, Handlarz, Pani Zofia, Scenograf i Zero. Każda ma historię w 4 rozdziałach, opowiadaną zleceniami. Rozdziały zapisują się w kartotece.
 - Kartki z zamówieniami pod drzwiami.
@@ -98,7 +118,7 @@ Nie da się zniszczyć przedmiotu ani przegrać. Dokładność podnosi gwiazdki 
 - Samouczek w trakcie pierwszej naprawy, bez ścian tekstu. Ustawienia: dźwięk, wibracje, reset z potwierdzeniem.
 
 ## Gotowe, gdy
-- Każdy z 18 przedmiotów da się przejść od zakupu do sprzedaży na ekranie 390×844 bez błędów w konsoli.
+- Każdy z 30 przedmiotów da się przejść od zakupu do sprzedaży na ekranie 390×844 bez błędów w konsoli.
 - Każdy rodzaj usterki da się naprawić samymi gestami dotyku.
 - Test sprawdza, że wszystkie koła zazębiają się poprawnie i nie przenikają.
 - Po odświeżeniu postęp zostaje, także w połowie naprawy.
