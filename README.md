@@ -9,6 +9,8 @@ Każdy mechanizm ma źródło energii i części, które przekazują ją dalej. 
 - **Telefon:** otwórz adres gry w przeglądarce, a potem „Udostępnij → Do ekranu początkowego” (iPhone) albo „Dodaj do ekranu głównego” (Android). Po pierwszym uruchomieniu gra działa bez internetu.
 - **Komputer:** `node server.cjs` i <http://localhost:8080>.
 
+Po odnowieniu pierwszej rzeczy (na iPhonie od razu) gra sama podpowiada, jak dodać ją do ekranu głównego. Przycisk jest też w ustawieniach.
+
 Nie ma kroku budowania. Postęp zapisuje się w przeglądarce (localStorage).
 
 ## Gdzie co jest

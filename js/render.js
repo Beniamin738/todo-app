@@ -29,11 +29,11 @@ export { pose };
 
 let ts, tc; const thumbs = new Map(), queue = [];
 export { shot as shotForTest };
-function shot(root, radius, size, yaw, pitch, dark) {
+function shot(root, radius, size, yaw, pitch, dark, w = size > 200 ? 1.7 : 1.4) {
   if (!ts) { ts = new T.Scene(); lights(ts); tc = new T.PerspectiveCamera(26, 1, .1, 60); }
   ts.add(root); pose(root, yaw, pitch); tc.position.z = radius / Math.sin(13 * Math.PI / 180) * 1.02; tc.updateProjectionMatrix();
   if (dark) ts.overrideMaterial = new T.MeshBasicMaterial({ color: dark });
-  renderer.setPixelRatio(1); renderer.setSize(size, size, false); if (dark) renderer.render(ts, tc); else draw(ts, tc, size > 200 ? 1.7 : 1.4); ts.overrideMaterial = null;
+  renderer.setPixelRatio(1); renderer.setSize(size, size, false); if (dark) renderer.render(ts, tc); else draw(ts, tc, w); ts.overrideMaterial = null;
   const c = document.createElement('canvas'); c.width = c.height = size; c.getContext('2d').drawImage(canvas, 0, 0); ts.remove(root);
   renderer.setPixelRatio(view.dpr); renderer.setSize(view.w, view.h, false); return c;
 }

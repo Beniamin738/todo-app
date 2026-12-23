@@ -1,5 +1,5 @@
 // Tryb offline. Sieć ma pierwszeństwo, a gdy jej brak (albo zwleka), gra bierze pliki z pamięci.
-const CACHE = 'drugie-zycie-2';
+const CACHE = 'drugie-zycie-3';
 const FILES = ['./', 'index.html', 'css/style.css', 'manifest.webmanifest', 'vendor/three.js',
   ...['main', 'state', 'kit', 'mech', 'sketch', 'gestures', 'render', 'workshop', 'tools3d', 'shop3d', 'particles', 'audio', 'data/items', 'data/customers', 'data/upgrades', 'models/wnetrza', 'models/kuchnia', 'models/antyk', 'models/cyber', 'models/dom', 'models/technika', 'models/skarby'].map(f => `js/${f}.js`),
   ...['caveat-brush-latin', 'caveat-brush-latin-ext', 'patrick-hand-latin', 'patrick-hand-latin-ext'].map(f => `fonts/${f}-400-normal.woff2`),
