@@ -6,15 +6,19 @@ import dom from '../models/dom.js';
 import technika from '../models/technika.js';
 import skarby from '../models/skarby.js';
 
+import { STORIES } from './stories.js';
+
 export const ITEMS = [...kuchnia, ...antyk, ...cyber, ...dom, ...technika, ...skarby];
+for (const d of ITEMS) [d.stories, d.rareStory] = [STORIES[d.id].slice(0, 2), STORIES[d.id][2]];
 export const itemById = Object.fromEntries(ITEMS.map(d => [d.id, d]));
+// Nowe źródła towaru otwierają się po kolejnych naprawach, nie za pieniądze. at – ile rzeczy trzeba naprawić.
 export const CATEGORIES = [
-  { id: 'kuchnia', name: 'Kuchnia', cost: 0 },
-  { id: 'antyk', name: 'Starożytności', cost: 120 },
-  { id: 'cyber', name: 'Neonowe zaułki', cost: 260 },
-  { id: 'dom', name: 'Dom', cost: 450 },
-  { id: 'technika', name: 'Technika', cost: 900 },
-  { id: 'skarby', name: 'Skarby', cost: 1900 },
+  { id: 'kuchnia', name: 'Kuchnia', at: 0 },
+  { id: 'antyk', name: 'Starożytności', at: 1, by: 'Kolekcjoner zostawił adres swojego dostawcy.' },
+  { id: 'cyber', name: 'Neonowe zaułki', at: 2, by: 'Zero wpuszcza Cię na targ pod wiaduktem.' },
+  { id: 'dom', name: 'Dom', at: 4, by: 'Pani Zofia zna ludzi, którzy opróżniają mieszkania.' },
+  { id: 'technika', name: 'Technika', at: 6, by: 'Iga ma dostęp do magazynu na uczelni.' },
+  { id: 'skarby', name: 'Skarby', at: 9, by: 'Handlarz uznał, że można Ci zaufać.' },
 ];
 // Pierwsze pięć farb jest od początku, kolejne odblokowuje „Paleta farb”.
 export const COLORS = [

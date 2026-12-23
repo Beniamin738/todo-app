@@ -1,6 +1,6 @@
 // Gesty napraw: każda usterka ma własny ruch. Gest dostaje kontekst g:
 // c – środek części na ekranie, R – jej promień w pikselach, lv – poziom precyzji, done(jakość), bad(tekst), say(tekst).
-import { CRAYON as C } from './sketch.js';
+import { CUE as C } from './sketch.js';
 import * as snd from './audio.js';
 const PI2 = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), wrap = a => ((a + Math.PI) % PI2 + PI2) % PI2 - Math.PI;
 const keep = (g, x, y, mx = 60, my = 60) => [clamp(x, mx, g.w - mx), clamp(y, g.top + my, g.bot - my)];

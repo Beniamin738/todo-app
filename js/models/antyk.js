@@ -6,9 +6,7 @@ const ticks = (g, n, r0, r1, big, color) => { g.strokeStyle = color; for (let i 
 
 export default [
   {
-    id: 'klepsydra', cat: 'antyk', name: 'Zegar wodny', rareName: 'Zegar wodny z biblioteki w Aleksandrii', value: 120, raw: 'wood', view: [-.45, .2], open: [0, .1], sound: 'water', rock: 1,
-    stories: ['Odmierzał czas przemówień w sądzie. Pewien mówca dolewał wody, kiedy nikt nie patrzył.', 'Kapał dwa tysiące lat przed pierwszym budzikiem. I też nikt go nie lubił o świcie.'],
-    rareStory: 'Stał przy wejściu do czytelni. Bibliotekarze zamykali drzwi dokładnie wtedy, gdy zadzwonił gong.',
+    id: 'klepsydra', cat: 'antyk', name: 'Zegar wodny', rareName: 'Zegar wodny z biblioteki w Aleksandrii', value: 140, raw: 'wood', view: [-.45, .2], open: [0, .1], sound: 'water', rock: 1,
     build(k) {
       k.part('skrzynia', { name: 'Obudowa' }, () => {
         k.m(shell(2.3, 2.9, .95, .13, 'f', .05), 'paint', [0, 0, 0], [0, 0, 0], 5); k.m(box(2.7, .2, 1.3, .05), 'stone', [0, -1.56, 0]); k.m(box(3, .16, 1.55, .05), 'stone', [0, -1.74, 0]); k.m(box(2.6, .14, 1.2, .05), 'stone', [0, 1.52, 0]);
@@ -28,9 +26,7 @@ export default [
     }, run(p, t) { p.talerz.g.rotation.z = t % 1.6 < .3 ? .05 * Math.sin(t * 60) : 0; },
   },
   {
-    id: 'antykythera', cat: 'antyk', nopaint: 1, name: 'Kalkulator nieba z wraku', rareName: 'Mechanizm z Antykithiry', value: 260, raw: 'wood', view: [-.45, .15], open: [0, .06], sound: 'gears',
-    stories: ['Przeleżał na dnie morza dwa tysiące lat. Ośmiornica używała go jako komody.', 'Wystarczy pokręcić korbką, a pokaże, gdzie będzie Księżyc za sto lat. Pogody nie przewiduje.'],
-    rareStory: 'Najstarszy znany komputer świata. Na odwrocie grecki majster podpisał się jednym słowem: „działa”.',
+    id: 'antykythera', cat: 'antyk', nopaint: 1, name: 'Kalkulator nieba z wraku', rareName: 'Mechanizm z Antykithiry', value: 215, raw: 'wood', view: [-.45, .15], open: [0, .06], sound: 'gears',
     build(k) {
       k.part('skrzynia', { name: 'Skrzynka' }, () => { k.m(shell(2.62, 3.22, .95, .14, 'f', .05), 'oak', [0, 0, 0], [0, 0, 0], 5); for (const y of [-1.2, 1.2]) for (const x of [-1, 1]) k.m(box(.06, .12, .99, .02), 'patina', [x * 1.33, y, -.02]); k.m(box(2.9, .16, 1.25, .05), 'oak', [0, -1.7, 0]); for (const x of [-1, 1]) for (const y of [-1.2, 0, 1.2]) k.m(sph(.055), 'bronze', [x * 1.36, y, .2]); });
       k.part('korba', { name: 'Korba', at: [-1.36, .94, 0], spin: { axis: 'x', rate: 2.4 } }, () => { k.m(cyl(.16, .1), 'patina', [0, 0, 0], AX); k.m(cyl(.05, .3), 'bronze', [-.12, 0, 0], AX); k.m(box(.07, .56, .12, .03), 'bronze', [-.24, .2, 0]); k.m(cyl(.07, .3), 'oak', [-.4, .42, 0], AX); });
@@ -45,9 +41,7 @@ export default [
     }, run() { },
   },
   {
-    id: 'foliot', cat: 'antyk', name: 'Zegar z wieży', rareName: 'Zegar z wieży ratuszowej, rok 1402', value: 200, raw: 'wood', view: [-.45, .15], open: [0, .06], sound: 'tower',
-    stories: ['Miał tylko jedną wskazówkę. Minutami nikt się wtedy nie przejmował.', 'Strażnik wieży podciągał ciężary co rano. W dniu ślubu córki zapomniał i dzień trwał podwójnie.'],
-    rareStory: 'Bił na trwogę, na jarmark i na obiad. Miasto nauczyło się rozróżniać po rytmie.',
+    id: 'foliot', cat: 'antyk', name: 'Zegar z wieży', rareName: 'Zegar z wieży ratuszowej, rok 1402', value: 185, raw: 'wood', view: [-.45, .15], open: [0, .06], sound: 'tower',
     build(k) {
       k.part('skrzynia', { name: 'Obudowa' }, () => {
         k.m(shell(2.36, 2.8, .95, .14, 'f', .04), 'paint', [0, -.1, 0], [0, 0, 0], 5); k.m(box(2.7, .16, 1.25, .04), 'oak', [0, -1.56, 0]); k.m(box(2.6, .14, 1.15, .04), 'oak', [0, 1.36, 0]); for (const x of [-1, 1]) { k.m(box(.12, .74, .12, .03), 'oak', [x * .74, 1.76, -.3]); k.m(box(.12, .74, .12, .03), 'oak', [x * .74, 1.76, .3]); k.m(box(1.26, .1, 1.1, .03), 'clay', [x * .5, 2.34, 0], [0, 0, -x * .62]); for (let i = 0; i < 4; i++) k.m(box(.05, .07, 1.12, .015), 'clay', [x * (.12 + i * .27), 2.63 - i * .19, 0], [0, 0, -x * .62]); }

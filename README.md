@@ -1,6 +1,6 @@
 # Drugie Życie
 
-Gra na telefon: kupujesz zniszczone starocie na pchlim targu, zaglądasz do środka, szukasz usterek w mechanizmie, naprawiasz je i sprzedajesz w swoim sklepiku. Świat jest narysowany ołówkiem, a 18 przedmiotów 3D zostaje kolorowych: od zegara wodnego i mechanizmu z Antykithiry, przez młynek i radio, po cyberpunkową dłoń i drona.
+Gra na telefon: prowadzisz nocny lombard z warsztatem na zapleczu. Kupujesz zepsute rzeczy na nocnym targu albo przyjmujesz je od ludzi, szukasz usterek w mechanizmie, naprawiasz i sprzedajesz. Świat jest czarno-białym drzeworytem, a kolor ma tylko 18 przedmiotów 3D: od zegara wodnego i mechanizmu z Antykithiry po cyberpunkową dłoń i drona.
 
 Każdy mechanizm ma źródło energii i części, które przekazują ją dalej. „Próba” pokazuje, dokąd energia dochodzi, lupa rozpoznaje usterkę, a każdy z 11 rodzajów usterek naprawia się innym ruchem.
 
@@ -17,18 +17,34 @@ Nie ma kroku budowania. Postęp zapisuje się w przeglądarce (localStorage).
 
 | Plik | Zawartość |
 | --- | --- |
-| `js/models/` | modele 3D i historie przedmiotów |
-| `js/data/` | farby i kategorie, klienci, ulepszenia i ceny |
+| `js/models/` | modele 3D przedmiotów |
+| `js/data/` | kategorie i farby, historie przedmiotów, klienci i ich zlecenia, ulepszenia |
 | `js/kit.js` | bryły, materiały oraz ścieranie brudu, rdzy i farby |
 | `js/mech.js` | części mechanizmów, zazębianie kół, usterki i przepływ energii |
 | `js/models/wnetrza.js` | wnętrza wszystkich przedmiotów |
 | `js/gestures.js` | gesty napraw i łamigłówka z obwodem |
 | `js/workshop.js` | etapy odnawiania, próba, diagnoza i sterowanie |
-| `js/sketch.js` | ołówek: kreskowanie, kontury, papier |
-| `js/state.js` | ekonomia i zapis |
+| `js/sketch.js` | styl narzędzi, kontury i znaki rysowane na scenie |
+| `js/state.js` | ekonomia, zlecenia i zapis |
+| `art/` | gotowe ilustracje miejsc, postaci i ozdób |
+| `grafika/` | skrypty, które tworzą te ilustracje (Python i Blender, niepotrzebne do gry) |
 | `PROMPT.md` | prompt, według którego powstała gra |
 
 Nowy plik trzeba dopisać do listy w `sw.js`, inaczej nie zadziała offline.
+
+## Ilustracje
+
+Sceny i popiersia powstają w Blenderze, a `grafika/lib.py` zamienia render w drzeworyt. Kreski biegną zgodnie z kształtem, a ich grubość zależy od światła.
+
+```
+pip install bpy==5.3.1 scipy scikit-image pillow OpenImageIO   # Python 3.13
+ART_OUT=/tmp/art python grafika/people.py            # postacie
+ART_OUT=/tmp/art python grafika/scenes.py            # miejsca (jedno: scenes.py targ)
+ART_OUT=/tmp/art python grafika/scenes.py post       # samo rycie na gotowych renderach
+ART_OUT=/tmp/art python grafika/scenes.py ozdoby     # nakładki do lombardu i ich położenie
+```
+
+Gotyckie napisy na szyldach wymagają pliku TTF wskazanego w zmiennej `ART_FONT`.
 
 ## Testy
 
@@ -43,4 +59,4 @@ node tests/ui.mjs small       # różne ekrany (jeden: small 360)
 
 Testy `play` i `ui` wymagają globalnie zainstalowanego Playwrighta.
 
-Three.js jest na licencji MIT, czcionki Caveat Brush i Patrick Hand na OFL (pliki licencji obok).
+Three.js jest na licencji MIT, czcionki Grenze, Grenze Gotisch i Alegreya Sans na OFL (pliki licencji obok).

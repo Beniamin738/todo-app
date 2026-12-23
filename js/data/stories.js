@@ -1,0 +1,21 @@
+// Historie przedmiotów: dwie zwykłe i jedna dla rzadkiego okazu.
+export const STORIES = {
+  mlynek: ['Dziadek mielił w nim kawę, kiedy kawy nie było. Nikt nie pytał, co mieli.', 'W szufladce został paragon z 1987 roku i jeden ząb. Mleczny. Raczej.', 'Pod szufladką jest druga, płytsza. W środku kartka: „nie sprzedawać Markowi”.'],
+  waga: ['Trzydzieści lat oszukiwała o cztery gramy. Zawsze na korzyść sklepu.', 'Stała w cukierni, która nigdy nie sprzedała ani jednego ciastka. A kolejki były.', 'Jedyna uczciwa waga na Ząbkowskiej. Właściciel zbankrutował w pół roku.'],
+  toster: ['Prezent ślubny. Przetrwał małżeństwo o jedenaście lat.', 'Ma dwa ustawienia: surowy i dowód w sprawie.', 'Z pokoju 412 hotelu Bristol. Ten pokój wynajmuje się teraz tylko na godziny.'],
+  klepsydra: ['Mierzył czas przemówień w sądzie. Za łapówkę dolewano wody.', 'Kapie od dwóch tysięcy lat. Każdy poprzedni właściciel w końcu się wyprowadzał.', 'Ocalał z pożaru biblioteki. Ktoś wyniósł zegar i zostawił książki.'],
+  antykythera: ['Leżał na dnie obok trzydziestu marynarzy. Tylko on wiedział, która jest godzina.', 'Przewiduje zaćmienia. O reszcie milczy, choć wskazówka czasem drży.', 'Na odwrocie jest podpis majstra i dopisek inną ręką: „to nie powinno działać”.'],
+  foliot: ['Jedna wskazówka. Minuty wymyślono później, razem z nadgodzinami.', 'Strażnik wieży spóźnił się raz. Miasto do dziś obchodzi ten dzień.', 'Bił na trwogę siedem razy. Sześć alarmów było prawdziwych.'],
+  reka: ['Znaleziona w barze z makaronem. Wciąż trzymała rachunek.', 'Poprzedni właściciel przestał spłacać raty. Komornik był bardzo dokładny.', 'Pamięta dwieście nokturnów i jedno zeznanie.'],
+  dron: ['Trzy lata woził kolacje na sześćdziesiąte piętro. Nikt mu nie otworzył okna.', 'Ma w pamięci jedną niedoręczoną przesyłkę. Adres już nie istnieje.', 'Latał tylko między północą a świtem. W rejestrze figuruje jako złomowany. Dwa razy.'],
+  holo: ['Wyświetlał menu w barze pod wiaduktem. Dania były lepsze niż rzeczywistość. Ceny też.', 'Zaciął się na jednej twarzy. Nikt z dzielnicy jej nie rozpoznaje. Podobno.', 'Pokazał ostatni seans w mieście. Na sali było dwanaście osób. Wyszło jedenaście.'],
+  lampa: ['Stała w oknie przemytnika. Zapalona znaczyła: nie dziś.', 'Przy jej świetle powstało sto dwanaście listów. Żadnego nie wysłano.', 'Paliła się w latarni tej nocy, gdy prąd odcięto celowo.'],
+  wentylator: ['Chłodził pokój przesłuchań. Właśnie dlatego jest taki głośny.', 'Trzydzieści letnich nocy przy jednym łóżku. Potem dwie walizki i cisza.', 'Z biura prywatnego detektywa. W podstawce tkwi łuska i numer telefonu bez jednej cyfry.'],
+  budzik: ['Budził trzy pokolenia piekarzy. Czwarte rozbiło go o ścianę.', 'Nastawiony na 4:10. Nikt nie umie powiedzieć dlaczego. Nikt nie chce.', 'Należał do maszynisty nocnego pospiesznego. Tego, który się nie zatrzymał.'],
+  radio: ['Słuchano na nim stacji, której słuchać nie było wolno. Gałka sama wraca na to miejsce.', 'Między stacjami ktoś odlicza od dziewięciu. Zawsze kończy na trzech.', 'Powstały trzy sztuki. Na skali jest miasto, którego nie ma na mapie.'],
+  aparat: ['W środku był film. Dwadzieścia cztery zdjęcia tych samych drzwi.', 'Reporter nosił go pod płaszczem. Płaszcz ma dziurę, aparat nie.', 'Wrócił z ośmiu tysięcy metrów. Właściciel nie.'],
+  maszyna: ['Napisano na niej kryminał. Policja czytała go z zainteresowaniem.', 'Zacina się litera „L”. W trzech anonimach też jej brakowało.', 'Na wałku odbił się początek zdania: „Kiedy to czytasz, ja już”.'],
+  zegarek: ['Zatrzymał się o 23:52. Na kopercie jest wgniecenie wielkości palca.', 'Wygrany w karty. Potem przegrany. Potem znaleziony przy kimś, kto nie grał.', 'Według niego ruszały pociągi przez całą Europę. Jeden wagon nigdy nie dojechał.'],
+  pozytywka: ['Kołysanka trzech pokoleń. Czwarte prosiło, żeby przestać.', 'Pod baletnicą leży bilet do kina na dwie osoby. Skasowany raz.', 'Złoty medal, Wiedeń 1889. Jury odmówiło ponownego wysłuchania.'],
+  samochodzik: ['Mistrz dywanu 1956–1961. Potem było wojsko i już się nie ścigał.', 'Zza kaflowego pieca. Ktoś go tam schował, kiedy pakowali się w pośpiechu.', 'Jedyny egzemplarz z witryny Domu Towarowego. Szybę wybito, zginęła tylko ta zabawka.'],
+};

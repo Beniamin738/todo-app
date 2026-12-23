@@ -8,9 +8,7 @@ export const clockFace = (roman, color = '#33241b') => g => {
 };
 export default [
   {
-    id: 'lampa', cat: 'dom', name: 'Lampa naftowa', rareName: 'Lampa latarnika', value: 180, raw: 'steel', view: [-.4, .22], open: [-.2, 1.15], sound: 'flame',
-    stories: ['Przy jej świetle ktoś napisał sto dwanaście listów miłosnych. Odpowiedź przyszła na sto trzynasty.', 'Wisiała w stodole i pilnowała nocnych narodzin źrebaków.'],
-    rareStory: 'Świeciła na wieży, gdy zgasło wielkie światło. Trzy kutry trafiły dzięki niej do portu.',
+    id: 'lampa', cat: 'dom', name: 'Lampa naftowa', rareName: 'Lampa latarnika', value: 175, raw: 'steel', view: [-.4, .22], open: [-.2, 1.15], sound: 'flame',
     build(k) {
       k.part('zbiornik', { name: 'Zbiornik' }, () => {
         k.m(lathe([[0, -1.95], [1.15, -1.95], [1.2, -1.85], [1.05, -1.72], [1.12, -1.5], [1.1, -1.2], [.95, -1.0], [.95, -.95], [.88, -.95], [.88, -1.1], [0, -1.1]]), 'paint'); k.m(tor(1.1, .05), 'brass', [0, -1.7, 0], AZ); k.m(tor(1.13, .035), 'brass', [0, -1.35, 0], AZ);
@@ -31,9 +29,7 @@ export default [
     glow: 1, run(p, t) { p.plomien.g.scale.set(1 + .06 * Math.sin(t * 13), 1 + .12 * Math.sin(t * 9) * Math.sin(t * 5), 1); },
   },
   {
-    id: 'wentylator', cat: 'dom', name: 'Wentylator stołowy', rareName: 'Wentylator z gabinetu detektywa', value: 230, raw: 'steel', view: [-.45, .15], open: [Math.PI + .25, .12], sound: 'fan',
-    stories: ['Chłodził zakład krawiecki. Raz zdmuchnął wykrój i tak powstały pierwsze dzwony w mieście.', 'Szumiał przy łóżku przez trzydzieści letnich nocy. Bez niego nikt nie umiał zasnąć.'],
-    rareStory: 'Rozwiewał dym nad niejedną zagadką. Na podstawce został ślad po kubku i numer telefonu.',
+    id: 'wentylator', cat: 'dom', name: 'Wentylator stołowy', rareName: 'Wentylator z gabinetu detektywa', value: 200, raw: 'steel', view: [-.45, .15], open: [Math.PI + .25, .12], sound: 'fan',
     build(k) {
       const Z = .55;
       k.part('podstawa', { name: 'Podstawa' }, () => {
@@ -56,9 +52,7 @@ export default [
     },
   },
   {
-    id: 'budzik', cat: 'dom', name: 'Budzik z dzwonkami', rareName: 'Budzik maszynisty', value: 290, raw: 'steel', view: [-.4, .15], open: [Math.PI + .1, .08], sound: 'alarm',
-    stories: ['Obudził trzy pokolenia piekarzy. Czwarte wybrało studia dzienne.', 'Dzwonił tak skutecznie, że wstawał cały akademik, łącznie z portierem.'],
-    rareStory: 'Dzięki niemu nocny pospieszny ani razu nie spóźnił się z odjazdem.',
+    id: 'budzik', cat: 'dom', name: 'Budzik z dzwonkami', rareName: 'Budzik maszynisty', value: 230, raw: 'steel', view: [-.4, .15], open: [Math.PI + .1, .08], sound: 'alarm',
     build(k) {
       k.part('koperta', { name: 'Koperta' }, () => {
         k.m(cup(1.35, 1, .09), 'paint', [0, -.3, 0], AZ, 1, 1); k.m(tor(1.34, .09), 'chrome', [0, -.3, .5]); k.m(tor(1.36, .05), 'chrome', [0, -.3, -.42]);

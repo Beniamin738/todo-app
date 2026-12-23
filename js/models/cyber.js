@@ -4,8 +4,6 @@ import { INSIDE } from './wnetrza.js';
 export default [
   {
     id: 'reka', cat: 'cyber', name: 'Cybernetyczna dłoń', rareName: 'Prototyp dłoni pianistki', value: 170, raw: 'steel', view: [-.35, .55], open: [-.1, 1.2], sound: 'servo',
-    stories: ['Znaleziona w barze z makaronem. Do dziś odruchowo łapie za pałeczki.', 'Poprzedni właściciel wymienił ją na nowszy model. Dłoń pokazała mu, co o tym myśli.'],
-    rareStory: 'Zagrała sto dwa koncerty na dachach miasta. Pamięta każdy nokturn.',
     build(k) {
       k.part('przedramie', { name: 'Przedramię' }, () => {
         k.m(shell(2.66, .62, 1.4, .1, 'td', .04), 'paint', [-.95, -.27, 0], [0, 0, 0], 4); k.m(box(2.7, .12, 1.44, .05), 'carbon', [-.95, -.6, 0]); for (const z of [-.72, .72]) { k.m(box(2.2, .05, .04, .015), 'glowC', [-.95, -.3, z]); k.m(box(1.4, .18, .05, .02), 'carbon', [-1.1, -.12, z]); }
@@ -21,9 +19,7 @@ export default [
     }, glow: 1, run(p, t) { ['palec1', 'palec2', 'palec3', 'palec4'].forEach((id, i) => p[id].g.rotation.z = -.5 + .5 * Math.cos(Math.max(0, t * 3 - i * .55))); p.kciuk0.g.rotation.y = .25 * Math.sin(t * 2); },
   },
   {
-    id: 'dron', cat: 'cyber', name: 'Dron kurierski', rareName: 'Dron z nocnej poczty', value: 250, raw: 'steel', view: [-.55, .5], open: [0, 1.25], sound: 'drone',
-    stories: ['Przez trzy lata nosił pierogi na sześćdziesiąte piętro. Ani razu nie dowiózł ciepłych.', 'W pamięci ma jeden niedoręczony list. Adresat wciąż mieszka przy Neonowej 9.'],
-    rareStory: 'Latał tylko między północą a świtem. Mieszkańcy zostawiali mu na parapetach zapasowe śrubki.',
+    id: 'dron', cat: 'cyber', name: 'Dron kurierski', rareName: 'Dron z nocnej poczty', value: 210, raw: 'steel', view: [-.55, .5], open: [0, 1.25], sound: 'drone',
     build(k) {
       k.part('kadlub', { name: 'Kadłub' }, () => {
         k.m(lathe([[0, -.62], [.7, -.62], [1.1, -.46], [1.38, -.2], [1.38, .1], [1.28, .1], [1.26, -.12], [1.02, -.26], [0, -.28]]), 'paint'); k.m(tor(1.385, .03), 'glowC', [0, -.05, 0], AZ); k.m(tor(1.33, .045), 'carbon', [0, .1, 0], AZ); for (const x of [-1, 1]) { k.m(tube([[x * .5, -.55, .7], [x * .8, -1.05, .85], [x * .8, -1.1, 0], [x * .8, -1.05, -.85], [x * .5, -.55, -.7]], .05), 'carbon'); }
@@ -38,9 +34,7 @@ export default [
     }, glow: 1, run(p, t, m) { m.inner.position.y = -m.t.center.y + .16 * Math.min(1, t) + .05 * Math.sin(t * 2.6); m.inner.rotation.z = .05 * Math.sin(t * 1.7); p.kamera.g.rotation.y = .4 * Math.sin(t * 1.3); },
   },
   {
-    id: 'holo', cat: 'cyber', name: 'Holoprojektor', rareName: 'Holoprojektor z ostatniego kina', value: 320, raw: 'steel', view: [-.45, .38], open: [0, 1.25], sound: 'holo',
-    stories: ['Wyświetlał menu w barze pod wiaduktem. Zupa wyglądała lepiej niż w rzeczywistości.', 'Dzieci z bloku oglądały na nim planety. Jedna z nich nazywa się teraz „Dziadek”.'],
-    rareStory: 'Pokazał ostatni seans przed zgaszeniem kina. Na widowni siedziało dwanaście osób i jeden android.',
+    id: 'holo', cat: 'cyber', name: 'Holoprojektor', rareName: 'Holoprojektor z ostatniego kina', value: 240, raw: 'steel', view: [-.45, .38], open: [0, 1.25], sound: 'holo',
     build(k) {
       k.part('podstawa', { name: 'Podstawa' }, () => {
         k.m(lathe([[0, -1.95], [1.3, -1.95], [1.5, -1.8], [1.5, -1.62], [1.36, -1.5], [1.36, -.82], [1.24, -.82], [1.24, -1.32], [0, -1.32]]), 'paint'); k.m(tor(1.5, .035), 'glowM', [0, -1.71, 0], AZ); k.m(around(box(.08, .5, .16, .02), 18, 1.38, -1.16), 'carbon', [0, 0, 0], [0, 0, 0], 18);

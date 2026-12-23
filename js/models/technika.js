@@ -3,9 +3,7 @@ import { INSIDE } from './wnetrza.js';
 
 export default [
   {
-    id: 'radio', cat: 'technika', name: 'Lampowe radio', rareName: 'Radio z prototypowni', value: 340, raw: 'wood', view: [-.45, .2], open: [Math.PI, .14], sound: 'radio',
-    stories: ['W 1969 roku cała wieś słuchała przy nim lądowania na Księżycu.', 'Grało do tańca na pierwszej randce pewnej pary. Mają już czworo wnucząt.'],
-    rareStory: 'Powstały tylko trzy sztuki. Na skali zaznaczono stację, której nie ma na żadnej mapie.',
+    id: 'radio', cat: 'technika', name: 'Lampowe radio', rareName: 'Radio z prototypowni', value: 250, raw: 'wood', view: [-.45, .2], open: [Math.PI, .14], sound: 'radio',
     build(k) {
       k.part('skrzynia', { name: 'Skrzynia' }, () => {
         k.m(shell(3.5, 2.1, 1.3, .13, 'b', .06), 'paint', [0, -.15, 0], [0, 0, 0], 5); k.m(box(3.66, .14, 1.42, .06), 'paint', [0, -1.24, 0]); k.m(box(3.62, .1, 1.38, .05), 'walnut', [0, .94, 0]); for (const x of [-1.4, 1.4]) for (const z of [-.45, .45]) k.m(cyl(.13, .12), 'rubber', [x, -1.36, z]);
@@ -27,9 +25,7 @@ export default [
     glow: 1, run(p, t) { p.igla.g.rotation.z = 1.1 * Math.sin(t * .9) * Math.exp(-t * .15); },
   },
   {
-    id: 'aparat', cat: 'technika', name: 'Aparat fotograficzny', rareName: 'Aparat himalaisty', value: 420, raw: 'steel', view: [-.45, .3], open: [Math.PI, .12], sound: 'shutter',
-    stories: ['W środku był jeszcze film. Na wszystkich zdjęciach ten sam pies, za każdym razem szczęśliwy.', 'Fotoreporter nosił go pod płaszczem, żeby migawka nie zamarzła.'],
-    rareStory: 'Był na ośmiu tysiącach metrów. Rysa na spodzie to podobno ślad raka.',
+    id: 'aparat', cat: 'technika', name: 'Aparat fotograficzny', rareName: 'Aparat himalaisty', value: 280, raw: 'steel', view: [-.45, .3], open: [Math.PI, .12], sound: 'shutter',
     build(k) {
       k.part('korpus', { name: 'Korpus' }, () => {
         k.m(shell(3.4, 1.7, .95, .12, 'b', .05), 'paint', [0, -.2, 0], [0, 0, 0], 5); k.m(box(3.5, .22, 1.05, .08), 'chrome', [0, -1.1, 0]);
@@ -53,9 +49,7 @@ export default [
     run(p, t) { const c = t % 1.4; p.spust.g.position.y = p.spust.home.y - (c < .15 ? .05 : 0); p.naciag.g.rotation.y = c > .5 && c < 1.1 ? -1.3 * Math.sin((c - .5) / .6 * Math.PI) : 0; },
   },
   {
-    id: 'maszyna', cat: 'technika', name: 'Maszyna do pisania', rareName: 'Maszyna noblistki', value: 520, raw: 'steel', view: [-.45, .5], open: [-.15, 1.1], sound: 'type',
-    stories: ['Napisano na niej kryminał. Mordercą był ogrodnik, ale tylko dlatego, że zacinała się litera „L”.', 'Należała do sołtysa, który pisał podania w imieniu wszystkich, nawet kota.'],
-    rareStory: 'Na wałku odcisnął się początek zdania. Końca szukają literaturoznawcy.',
+    id: 'maszyna', cat: 'technika', name: 'Maszyna do pisania', rareName: 'Maszyna noblistki', value: 315, raw: 'steel', view: [-.45, .5], open: [-.15, 1.1], sound: 'type',
     build(k) {
       k.part('korpus', { name: 'Korpus' }, () => {
         k.m(box(3.3, .22, 3, .08), 'paint', [0, -1.15, .1]); for (const x of [-1, 1]) { k.m(extr([[-1.35, -1.05], [1.5, -1.05], [1.45, -.75], [.35, -.1], [-.2, .3], [-1.35, .3]], .2, { bevel: .05 }), 'paint', [x * 1.52, 0, .1], [0, -H, 0]); for (const z of [-1.1, 1.3]) k.m(cyl(.16, .14, .18), 'rubber', [x * 1.4, -1.3, z]); }

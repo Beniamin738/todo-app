@@ -1,6 +1,6 @@
-# Prompt: „Drugie Życie”, wersja 3: szkicownik i mechanizmy
+# Prompt: „Drugie Życie”, wersja 4: nocny lombard
 
-Zbuduj kompletną, grywalną grę mobilną „Drugie Życie”: prowadzę mały sklep, w którym kupuję stare, zepsute przedmioty, **naprawiam ich mechanizmy** własnymi narzędziami, a potem sprzedaję z zyskiem. Gra ma być relaksująca i satysfakcjonująca. Jeden przedmiot to 4–8 minut, a pracę mogę przerwać w dowolnej chwili. Cały interfejs po polsku.
+Zbuduj kompletną, grywalną grę mobilną „Drugie Życie” dla dorosłych: prowadzę nocny lombard z warsztatem na zapleczu. Trafiają do mnie zepsute rzeczy i ludzie, którzy je przynoszą. **Naprawiam mechanizmy** własnymi narzędziami, a potem sprzedaję je albo oddaję właścicielom. Gra ma być satysfakcjonująca i spokojna w tempie, ale z klimatem porządnej gry indie. Jeden przedmiot to 4–8 minut, a pracę mogę przerwać w dowolnej chwili. Cały interfejs po polsku.
 
 ## Najważniejsze: naprawa wnętrza
 Co najmniej dwie trzecie pracy nad przedmiotem dzieje się w środku. Czyszczenie obudowy to krótki wstęp, a nie główna zabawa.
@@ -54,35 +54,43 @@ Każdy ma minimum 60 elementów i 6–12 działających części w środku.
 
 Każdy ma losowe usterki, historię i rzadką odmianę (ok. 5%). Starożytności i cyberpunk da się odblokować już na początku gry. Po naprawie przedmiot naprawdę działa.
 
-## Wygląd: szkic ołówkiem
-- Cała gra wygląda jak szkicownik: papier z fakturą, drżące grafitowe linie, kreskowanie zamiast cieni, odręczne pismo z polskimi znakami.
-- Ołówkiem narysowane są ekrany, przyciski, ikony, narzędzia, sklep, klienci i ozdoby. Linie lekko „żyją”, jak w animacji rysunkowej.
-- **Kolorowe są tylko przedmioty do naprawy.** Mają prawdziwe materiały i cienki ołówkowy kontur, dzięki czemu wyskakują z kartki.
-- Kredkami zaznaczone są tylko wskazówki przy naprawie, na przykład zielone pole na wskaźniku.
-- Tekst zawsze czytelny: ciemny grafit na jasnym papierze.
+## Wygląd: czarno-biały drzeworyt
+- Noc, deszcz, jedna lampa. Czarne tło, a światło jest wydrapane jasną kreską, która biegnie zgodnie z kształtem rzeczy i twarzy. To prawdziwe ilustracje z kompozycją i światłem, nie filtr nałożony na scenę 3D.
+- Miejsca: ulica z lombardem, lada, nocny targ, stół warsztatowy, ściana z narzędziami, kartoteka.
+- **Kolor mają tylko przedmioty do naprawy**, próbki farb i wskazówki przy naprawie.
+- Interfejs: czerń i kolor kości, proste krawędzie, gotyckie tytuły jak na starym szyldzie, czytelny tekst. Bez zaokrąglonych kart, buziek i słodkich ikon.
+- Teksty krótkie, suche, z czarnym humorem i niedopowiedzeniem.
 
 ## Główna pętla
-1. ZDOBĄDŹ: na pchlim targu są codziennie 4 losowe przedmioty. Widzę cenę i stan z zewnątrz, usterki mechanizmu wychodzą w środku.
-2. ODNÓW: mycie, w razie potrzeby farba i rdza, rozkręcenie, naprawa mechanizmu, złożenie, malowanie.
-3. URUCHOM: przedmiot działa, dostaję 1–3 gwiazdki i porównuję „przed i po” suwakiem w 3D.
-4. SPRZEDAJ: klienci oglądają półki i składają oferty. Mogę przyjąć, odrzucić albo raz się potargować.
-5. ROZWIJAJ: lepsze narzędzia, półki, farby, wystrój i nowe kategorie.
+1. ZDOBĄDŹ: na nocnym targu są 4 rzeczy, każda innego rodzaju. Usterki mechanizmu wychodzą dopiero w środku. Gdy brakuje mi pieniędzy, mogę wziąć jedną rzecz na kreskę i zapłacić po sprzedaży.
+2. PRZYJMIJ: klienci przynoszą też własne rzeczy do naprawy. Nic nie kosztują, płacą przy odbiorze, a za 3 gwiazdki dają napiwek.
+3. NAPRAW: mycie, w razie potrzeby farba i rdza, rozkręcenie, naprawa mechanizmu, złożenie, malowanie.
+4. URUCHOM: przedmiot działa, dostaję 1–3 gwiazdki i porównuję „przed i po” suwakiem w 3D.
+5. SPRZEDAJ: klienci oglądają towar pod ladą. Mogę przyjąć ofertę, odmówić albo raz się potargować.
+6. ROZWIJAJ: lepsze narzędzia, skrytki, farby i wystrój.
 
 Nie da się zniszczyć przedmiotu ani przegrać. Dokładność podnosi gwiazdki i cenę.
 
+## Różnorodność zamiast zbierania na droższe
+- Nowe rodzaje rzeczy odblokowują się **liczbą napraw, nie pieniędzmi**: po 1, 2, 4, 6 i 9 naprawie.
+- Ceny kategorii są zbliżone, więc nie trzeba robić w kółko najtańszych.
+- To, co było ostatnio na stole, wraca rzadko, a to, czego jeszcze nie było, trafia się częściej. Wśród pierwszych 12 napraw jest co najmniej 8 różnych rzeczy.
+- Klienci dopłacają za coś, czego dawno nie było.
+
 ## Klienci i ekonomia
-- 5 typów klientów z różnymi gustami oraz zamówienia specjalne.
-- Album odnowionych przedmiotów z podglądem 3D.
-- Start: 100 monet i jeden darmowy przedmiot. Zawsze dostępny jest darmowy przedmiot ze śmietnika.
-- Odnowiony przedmiot zawsze przynosi zysk, średnio 60–150% ceny zakupu.
+- 6 postaci z własnym gustem: Kolekcjoner, Iga, Handlarz, Pani Zofia, Scenograf i Zero. Każda ma historię w 4 rozdziałach, opowiadaną zleceniami. Rozdziały zapisują się w kartotece.
+- Kartki z zamówieniami pod drzwiami.
+- Zawsze dostępna jest darmowa rzecz z zaułka.
+- Naprawiony przedmiot zawsze przynosi zysk.
 - Lepsze narzędzia realnie pomagają: są szybsze albo wybaczają więcej.
-- Pod moją nieobecność mogą sprzedać się maks. 3 rzeczy. Po powrocie widzę podsumowanie.
+- Pod moją nieobecność mogą sprzedać się maks. 3 rzeczy.
 - Bez reklam, mikropłatności, energii i odliczania czasu.
 
 ## Technologia
 - Gra w przeglądarce telefonu: HTML, CSS, JavaScript i Three.js. Bez backendu i bez płatnych zasobów. Modele, faktury i dźwięki powstają w kodzie.
 - PWA: da się dodać do ekranu głównego i działa offline.
 - Orientacja pionowa, obsługa jednym kciukiem, przyciski min. 48 px.
+- Ekrany poza warsztatem to zwykłe obrazy, bez 3D w tle, żeby otwierały się od razu. Miniatury przedmiotów zapamiętują się w telefonie.
 - Cel: 60 kl./s na średnim telefonie. Gdy telefon nie nadąża, gra sama obniża jakość obrazu.
 - Automatyczny zapis, także w połowie naprawy. Postęp z poprzedniej wersji zostaje.
 - Samouczek w trakcie pierwszej naprawy, bez ścian tekstu. Ustawienia: dźwięk, wibracje, reset z potwierdzeniem.

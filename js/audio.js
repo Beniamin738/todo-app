@@ -8,7 +8,7 @@ export function unlock() {
     const comp = ac.createDynamicsCompressor(); master.connect(comp); comp.connect(ac.destination);
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  if (ac.state !== 'running') ac.resume().catch(() => {});
+  if (!rain) weather(); if (ac.state !== 'running') ac.resume().catch(() => {});
 }
 export const suspend = () => { toolStop(); ac?.suspend?.().catch(() => {}); };
 const ok = () => ac && on && ac.state === 'running';
@@ -34,10 +34,16 @@ export function toolMove(v) { // v: 0–1
 }
 export function toolStop() { if (!tool) return; const { n, g } = tool; g.gain.setTargetAtTime(0, ac.currentTime, .03); n.stop(ac.currentTime + .2); tool = null; }
 
+// Deszcz za oknem lombardu: dwa pasma szumu, cichsze przy pracy
+let rain = null, wet = .5; export function weather(v = wet) {
+  wet = v; if (!ac) return; if (!rain) { rain = ac.createGain(); rain.gain.value = 0; rain.connect(master); for (const [f, type, g] of [[420, 'lowpass', .1], [5200, 'highpass', .012]]) { const n = ac.createBufferSource(), b = ac.createBiquadFilter(), k = ac.createGain(); n.buffer = noise; n.loop = true; b.type = type; b.frequency.value = f; k.gain.value = g; n.connect(b).connect(k).connect(rain); n.start(0, Math.random()); } }
+  rain.gain.setTargetAtTime(v, ac.currentTime, .8);
+}
+
 const melody = [[72, 0], [76, .3], [79, .6], [84, .9], [83, 1.2], [79, 1.5], [76, 1.8], [77, 2.1], [81, 2.4], [84, 2.7], [79, 3], [76, 3.3], [74, 3.6], [77, 3.9], [72, 4.2]], hz = n => 440 * 2 ** ((n - 69) / 12);
 export const fx = {
   tap: () => { hiss(1800, 0, .025, .16, 3); tone(320, 0, .05, .05); }, pick: () => { hiss(2400, 0, .03, .2, 4); tone(520, 0, .07, .06, 'triangle'); }, no: () => tone(170, 0, .16, .1, 'triangle', 120),
-  part: n => bell(hz(76 + [0, 2, 4, 7, 9, 12, 14, 16][n % 8]), 0, .07, .6), stage: () => [72, 76, 79, 84].forEach((n, i) => bell(hz(n), i * .07, .1, .9)), done: () => [67, 72, 76, 79, 84, 88].forEach((n, i) => bell(hz(n), i * .1, .11, 1.4)),
+  part: n => bell(hz(76 + [0, 2, 4, 7, 9, 12, 14, 16][n % 8]), 0, .07, .6), stage: () => [57, 64, 69].forEach((n, i) => bell(hz(n), i * .09, .1, 1.1)), done: () => [45, 57, 60, 64, 71].forEach((n, i) => bell(hz(n), i * .13, .12, 2)),
   pop: () => { hiss(1200, 0, .05, .3, 2); tone(210, 0, .12, .16, 'triangle', 420); }, snap: () => { hiss(3000, 0, .02, .4, 3); tone(180, 0, .1, .2, 'triangle', 90); bell(1500, .02, .04, .3); }, hammer: () => { hiss(900, 0, .05, .5, 1.5); tone(140, 0, .12, .3, 'triangle', 70); }, tight: () => { hiss(2000, 0, .03, .35, 5); tone(660, .01, .08, .07, 'triangle'); },
   oil: () => { tone(300, 0, .09, .12, 'sine', 900); tone(420, .1, .08, .08, 'sine', 1100); }, coin: () => { for (let i = 0; i < 5; i++) { tone(1900 + i * 160, i * .055, .16, .05, 'square'); hiss(7000, i * .055, .03, .1, 4); } bell(1318, .28, .08, .7); }, door: () => { bell(1568, 0, .08, .9); bell(1976, .13, .07, .9); }, star: i => bell(hz(79 + i * 5), 0, .13, 1), buy: () => { tone(420, 0, .1, .1, 'triangle', 640); hiss(3000, .05, .05, .15, 2); }, sad: () => { tone(330, 0, .18, .08, 'triangle', 260); }, roll: () => hiss(700, 0, .18, .2, 1.5),
 };

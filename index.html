@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Drugie Życie</title>
-<meta name="claude:search" content="Gra mobilna po polsku: prowadzisz mały sklep ze starociami narysowany ołówkiem. Kupujesz zepsute, kolorowe przedmioty 3D, od antycznej klepsydry po cyberpunkowego drona, zaglądasz do mechanizmu, szukasz usterek próbą i lupą, naprawiasz je różnymi narzędziami i sprzedajesz klientom. Symulator naprawiania zegarów, kół zębatych i elektroniki.">
+<meta name="claude:search" content="Mroczna gra mobilna po polsku w stylu czarno-białego drzeworytu: prowadzisz nocny lombard z warsztatem na zapleczu. Kupujesz zepsute, kolorowe przedmioty 3D, od antycznej klepsydry po cyberpunkowego drona, zaglądasz do mechanizmu, szukasz usterek próbą i lupą, naprawiasz je różnymi narzędziami i sprzedajesz albo oddajesz ludziom, z których każdy ma swoją historię. Symulator naprawiania zegarów, kół zębatych i elektroniki.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="description" content="Szkicownik pełen zepsutych rzeczy. Znajdź usterki w mechanizmach, napraw je i sprzedaj we własnym sklepiku.">
-<meta name="theme-color" content="#f6f1e4">
+<meta name="description" content="Nocny lombard, zepsute rzeczy i ludzie, którzy je przynoszą. Znajdź usterki w mechanizmach, napraw je i sprzedaj.">
+<meta name="theme-color" content="#0d0c0d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Drugie Życie">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -36,9 +36,9 @@
   <nav aria-label="Menu">
     <button data-a="nav" data-to="market"><svg viewBox="0 0 28 28"><path d="M3 11l2.5-7h17L25 11a3.7 3.7 0 0 1-7.3 0 3.7 3.7 0 0 1-7.4 0A3.7 3.7 0 0 1 3 11zM5 16v9h18v-9"/></svg>Targ</button>
     <button data-a="nav" data-to="workshop"><svg viewBox="0 0 28 28"><path d="M17 4a7 7 0 0 0-6.600 9.300L3.500 20a3 3 0 0 0 4.300 4.300l6.900-6.800A7 7 0 0 0 24 9l-4.500 4-4-1-1-4z"/></svg>Warsztat</button>
-    <button data-a="nav" data-to="shop"><svg viewBox="0 0 28 28"><path d="M4 9h20l-1.500 15h-17zM9.500 12V8a4.500 4.500 0 0 1 9 0v4"/></svg>Sklep</button>
-    <button data-a="nav" data-to="upgrades"><svg viewBox="0 0 28 28"><path d="M14 24V6M6.500 13L14 5l7.500 8M7 24h14"/></svg>Ulepszenia</button>
-    <button data-a="nav" data-to="album"><svg viewBox="0 0 28 28"><path d="M14 7c-3-2.500-7-2.500-11-2v17c4-.500 8-.500 11 2 3-2.500 7-2.500 11-2V5c-4-.500-8-.500-11 2zm0 0v17"/></svg>Album</button>
+    <button data-a="nav" data-to="shop"><svg viewBox="0 0 28 28"><path d="M4 9h20l-1.500 15h-17zM9.500 12V8a4.500 4.500 0 0 1 9 0v4"/></svg>Lombard</button>
+    <button data-a="nav" data-to="upgrades"><svg viewBox="0 0 28 28"><path d="M14 24V6M6.500 13L14 5l7.500 8M7 24h14"/></svg>Zaplecze</button>
+    <button data-a="nav" data-to="album"><svg viewBox="0 0 28 28"><path d="M14 7c-3-2.500-7-2.500-11-2v17c4-.500 8-.500 11 2 3-2.500 7-2.500 11-2V5c-4-.500-8-.500-11 2zm0 0v17"/></svg>Kartoteka</button>
   </nav>
   <canvas id="ov"></canvas>
   <div id="pad"></div>
@@ -51,7 +51,7 @@
   <section id="reveal" hidden aria-label="Efekt pracy"></section>
   <div id="sheet" hidden></div>
   <div id="toast" role="status"></div>
-  <div id="boot"><img src="icons/icon-192.png" alt="" width="132" height="132"><b>Drugie Życie</b><span>Ostrzę ołówki…</span></div>
+  <div id="boot"><b>Drugie Życie</b></div>
 </div>
 <script type="module" src="js/main.js"></script>
 </body>

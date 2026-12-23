@@ -3,9 +3,7 @@ import { INSIDE } from './wnetrza.js';
 
 export default [
   {
-    id: 'mlynek', cat: 'kuchnia', name: 'Młynek do kawy', rareName: 'Młynek z pierwszej palarni w mieście', value: 60, raw: 'wood', view: [-.55, .38], open: [-.2, 1.2], sound: 'grind',
-    stories: ['Dziadek mielił w nim kawę w każdą niedzielę o siódmej. Nikt w domu nie potrzebował budzika.', 'W szufladce wciąż pachnie kawą, choć ostatnie ziarna zmielono trzydzieści lat temu.'],
-    rareStory: 'Na dnie szufladki ktoś zapisał ołówkiem sekretną proporcję mieszanki.',
+    id: 'mlynek', cat: 'kuchnia', name: 'Młynek do kawy', rareName: 'Młynek z pierwszej palarni w mieście', value: 95, raw: 'wood', view: [-.55, .38], open: [-.2, 1.2], sound: 'grind',
     build(k) {
       k.part('skrzynka', { name: 'Skrzynka' }, () => {
         k.m(shell(2.2, 1.6, 2.2, .14, 'tf'), 'paint', [0, -.8, 0], [0, 0, 0], 4);
@@ -33,9 +31,7 @@ export default [
     run(p, t) { p.szuflada.g.position.z = p.szuflada.home.z + .9 * Math.min(1, Math.max(0, t - 1.5)); },
   },
   {
-    id: 'waga', cat: 'kuchnia', name: 'Waga kuchenna', rareName: 'Waga cukiernika królowej', value: 80, raw: 'steel', view: [-.5, .28], open: [Math.PI, .12], sound: 'ding', rock: 1,
-    stories: ['Odmierzyła mąkę na dwieście wesel. Raz się pomyliła i tak powstał rodzinny przepis na zakalec.', 'Stała w sklepie kolonialnym. Dzieci sprawdzały na niej, ile waży kot.'],
-    rareStory: 'Dokładna co do ziarenka cukru. Podobno królowa sprawdzała to osobiście.',
+    id: 'waga', cat: 'kuchnia', name: 'Waga kuchenna', rareName: 'Waga cukiernika królowej', value: 110, raw: 'steel', view: [-.5, .28], open: [Math.PI, .12], sound: 'ding', rock: 1,
     build(k) {
       k.part('obudowa', { name: 'Obudowa' }, () => {
         k.m(shell(2.3, 2.1, 1.3, .12, 'b'), 'paint', [0, -.6, 0], [0, 0, 0], 5); k.m(box(2.7, .16, 1.7, .06), 'paint', [0, -1.7, 0]); for (const x of [-1.1, 1.1]) for (const z of [-.6, .6]) k.m(cyl(.15, .14, .18), 'rubber', [x, -1.84, z]);
@@ -55,9 +51,7 @@ export default [
     run(p, t) { p.misa.g.position.y = p.misa.home.y - .08 * (1 - Math.exp(-t * 2) * Math.cos(t * 7)); p.wskazowka.g.rotation.z = -2.2 * (1 - Math.exp(-t * 1.4) * Math.cos(t * 6)); },
   },
   {
-    id: 'toster', cat: 'kuchnia', name: 'Toster', rareName: 'Toster z hotelu Bristol', value: 105, raw: 'steel', view: [-.6, .35], open: [Math.PI, .16], sound: 'toast',
-    stories: ['Miał tylko dwa ustawienia: blade i węgiel. Rodzina twierdzi, że to dodawało porankom charakteru.', 'Wygrany na loterii fantowej w remizie. Pierwsza grzanka wystrzeliła aż na szafę.'],
-    rareStory: 'Przygotowywał grzanki gwiazdom kina. Jedna z nich zostawiła odcisk szminki na instrukcji.',
+    id: 'toster', cat: 'kuchnia', name: 'Toster', rareName: 'Toster z hotelu Bristol', value: 130, raw: 'steel', view: [-.6, .35], open: [Math.PI, .16], sound: 'toast',
     build(k) {
       k.part('obudowa', { name: 'Obudowa' }, () => {
         k.m(box(2.6, .14, 1.7, .06), 'black', [0, -1.2, 0]); for (const x of [-1, 1]) for (const z of [-.6, .6]) k.m(cyl(.14, .16, .16), 'rubber', [x, -1.33, z]);

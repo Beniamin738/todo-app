@@ -1,8 +1,8 @@
-// Narzędzia narysowane ołówkiem. Końcówka robocza leży w punkcie (0,0,0), a oś Y wskazuje od powierzchni.
+// Narzędzia w stylu drzeworytu. Końcówka robocza leży w punkcie (0,0,0), a oś Y wskazuje od powierzchni.
 import * as T from '../vendor/three.js';
 import { box, cyl, lathe, ring, tube, tor, merge, around, extr, H, AX, AZ } from './kit.js';
-import { pencil } from './sketch.js';
-const L = pencil(1), M1 = pencil(.75), D = pencil(.35), W = pencil(.6);
+import { engraved } from './sketch.js';
+const L = engraved(1), M1 = engraved(.75), D = engraved(.35), W = engraved(.6);
 const group = l => { const g = new T.Group(); for (const [geo, m, p = [0, 0, 0], r = [0, 0, 0]] of l) { const k = new T.Mesh(geo, m); k.position.set(...p); k.rotation.set(...r); k.layers.enable(2); g.add(k); } return g; };
 const handle = (len, r = .1) => lathe([[0, 0], [r * .8, 0], [r, len * .15], [r * .85, len * .5], [r * 1.1, len * .85], [r * .8, len], [0, len]]);
 const M = {
@@ -10,7 +10,7 @@ const M = {
   strip: () => group([[cyl(.15, .24, .2), M1, [0, .3, 0]], [cyl(.24, .8), L, [0, .8, 0]], [cyl(.2, .1), D, [0, 1.24, 0]], [box(.2, .24, .8, .07), W, [0, .95, .48]], [around(box(.03, .2, .03, .01, 1), 8, .24, .75), D]]),
   rust: () => group([[lathe([[0, 0], [.03, .04], [.05, .34], [.07, .38], [0, .4]]), L], [cyl(.11, .1), D, [0, .42, 0]], [lathe([[0, .46], [.1, .46], [.17, .62], [.17, .9], [.1, 1.04], [0, 1.08]]), W]]),
   paint: () => group([[cyl(.04, .14, .07), D, [0, .1, 0]], [cyl(.1, .5), M1, [0, .4, 0]], [box(.18, .22, .6, .05), L, [0, .62, .3]], [lathe([[0, 0], [.08, 0], [.22, .16], [.22, .46], [.2, .5], [0, .5]]), L, [0, .62, -.12], [-H, 0, 0]], [box(.13, .16, .5, .05), D, [0, .42, .42], [-.9, 0, 0]]]),
-  lens: () => group([[tor(.36, .05), D, [0, .42, 0]], [cyl(.34, .02), pencil(1), [0, .42, 0], AZ], [cyl(.05, .16), M1, [.3, .76, 0], [0, 0, -.7]], [handle(.72, .09), W, [.34, .82, 0], [0, 0, -.7]]]),
+  lens: () => group([[tor(.36, .05), D, [0, .42, 0]], [cyl(.34, .02), engraved(1), [0, .42, 0], AZ], [cyl(.05, .16), M1, [.3, .76, 0], [0, 0, -.7]], [handle(.72, .09), W, [.34, .82, 0], [0, 0, -.7]]]),
   screw: () => group([[cyl(.045, .8, .045, 8), L, [0, .42, 0]], [box(.13, .1, .03, .01, 1), L, [0, .04, 0]], [box(.03, .1, .13, .01, 1), L, [0, .04, 0]], [cyl(.1, .1), D, [0, .84, 0]], [lathe([[0, 0], [.13, .02], [.17, .16], [.15, .5], [.17, .7], [.12, .82], [0, .84]]), W, [0, .86, 0]], [around(box(.03, .5, .04, .01, 1), 8, .165, .4), D, [0, .84, 0]]]),
   power: () => group([[cyl(.045, .3, .045, 8), L, [0, .15, 0]], [cyl(.12, .22, .17), D, [0, .38, 0]], [cyl(.22, .6), L, [0, .78, 0]], [cyl(.19, .1), D, [0, 1.12, 0]], [box(.24, .24, .8, .08), W, [0, .84, .45]], [box(.34, .42, .28, .06), D, [0, .84, .9]]]),
   wrench: () => group([[ring(.24, .14, .1), L, [0, .06, 0]], [box(.9, .07, .16, .03, .4), M1, [.62, .06, 0]], [ring(.2, .11, .1), L, [1.12, .06, 0]], [box(.5, .085, .08, .02, .4), D, [.62, .07, 0]]]),

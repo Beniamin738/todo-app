@@ -5,9 +5,7 @@ const grid = (n, f) => [...Array(n)].map((_, i) => f(i));
 
 export default [
   {
-    id: 'zegarek', cat: 'skarby', nopaint: 1, name: 'Zegarek kieszonkowy', rareName: 'Zegarek zawiadowcy z Orient Expressu', value: 600, raw: 'steel', view: [-.35, .2], open: [Math.PI, .1], sound: 'tick',
-    stories: ['Zatrzymał się dokładnie w chwili, gdy ktoś powiedział „tak”. Właściciel nigdy go nie nakręcił.', 'Wygrany w szachy od kapitana żeglugi rzecznej. Zawsze spieszył się o cztery minuty.'],
-    rareStory: 'Według niego ruszały najsłynniejsze pociągi Europy. Punktualnie, co do sekundy.',
+    id: 'zegarek', cat: 'skarby', nopaint: 1, name: 'Zegarek kieszonkowy', rareName: 'Zegarek zawiadowcy z Orient Expressu', value: 340, raw: 'steel', view: [-.35, .2], open: [Math.PI, .1], sound: 'tick',
     build(k) {
       const Y = -.35;
       k.part('koperta', { name: 'Koperta' }, () => {
@@ -31,9 +29,7 @@ export default [
     run() { },
   },
   {
-    id: 'pozytywka', cat: 'skarby', name: 'Pozytywka z baletnicą', rareName: 'Pozytywka z wiedeńskiej wystawy', value: 720, raw: 'wood', view: [-.5, .42], open: [-.15, 1.15], sound: 'musicbox',
-    stories: ['Grała kołysankę trzem pokoleniom. Każde twierdzi, że to o nim.', 'Ktoś ukrył w niej bilet do kina i nigdy nie powiedział, z kim był na seansie.'],
-    rareStory: 'Zdobyła złoty medal w 1889 roku. Melodii nie ma w żadnym zapisie nutowym.',
+    id: 'pozytywka', cat: 'skarby', name: 'Pozytywka z baletnicą', rareName: 'Pozytywka z wiedeńskiej wystawy', value: 375, raw: 'wood', view: [-.5, .42], open: [-.15, 1.15], sound: 'musicbox',
     build(k) {
       k.part('szkatulka', { name: 'Szkatułka' }, () => {
         k.m(shell(2.9, 1.2, 2.2, .13, 't', .05), 'paint', [0, -1.15, 0], [0, 0, 0], 5); k.m(box(3.1, .14, 2.4, .06), 'paint', [0, -1.78, 0]);
@@ -55,9 +51,7 @@ export default [
     run() { },
   },
   {
-    id: 'samochodzik', cat: 'skarby', name: 'Blaszany samochodzik', rareName: 'Samochodzik z witryny Domu Towarowego', value: 880, raw: 'steel', view: [-.7, .32], open: [-.2, 1.15], sound: 'car',
-    stories: ['Wygrał wszystkie wyścigi na dywanie w latach 1956–1961. Potem właściciel poszedł do liceum.', 'Znaleziony za kaflowym piecem. Szukało go troje dzieci i jeden bardzo smutny tata.'],
-    rareStory: 'Jedyny egzemplarz z wystawy. Pół miasta przyklejało nosy do szyby, żeby go zobaczyć.',
+    id: 'samochodzik', cat: 'skarby', name: 'Blaszany samochodzik', rareName: 'Samochodzik z witryny Domu Towarowego', value: 420, raw: 'steel', view: [-.7, .32], open: [-.2, 1.15], sound: 'car',
     build(k) {
       // przód auta to +x
       k.part('podwozie', { name: 'Podwozie' }, () => { k.m(box(3.9, .12, 1.5, .05), 'black', [0, -.72, 0]); for (const x of [-1, 1]) { k.m(box(.14, .16, 1.75, .06), 'chrome', [x * 2.02, -.62, 0]); for (const z of [-.45, .45]) k.m(box(.12, .28, .1, .04), 'chrome', [x * 2.06, -.6, z]); } for (const x of [-1.2, 1.2]) k.m(cyl(.05, 1.6), 'steel', [x, -.74, 0], AZ); for (const z of [-1, 1]) k.m(box(1.5, .09, .16, .04), 'chrome', [0, -.68, z * .84]); });

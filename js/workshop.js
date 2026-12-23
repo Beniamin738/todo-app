@@ -3,7 +3,7 @@ import * as T from '../vendor/three.js';
 import { Model, CH, template, inner, vnoise } from './kit.js';
 import { flow, covering, faultPool, STEPS, faultText } from './mech.js';
 import { GESTURE } from './gestures.js';
-import { Pen, CRAYON } from './sketch.js';
+import { Pen, CUE } from './sketch.js';
 import { renderer, draw, lights, view, pose, partShot, glow, tickBoil } from './render.js';
 import { Particles } from './particles.js';
 import { tool3d } from './tools3d.js';
@@ -334,10 +334,10 @@ export class Workshop {
   }
   sketch() { // znaczniki kredką na wierzchu
     const o = this.pen, m = this.m; o.begin(this.t); if (this.mode !== 'work' || this.busy || this.act?.k === 'pinch') return; const r = this.tr, bob = Math.sin(this.t * 5) * 3;
-    if (r && !r.back) { r.seq.slice(0, r.i + 1).forEach(id => { const age = r.t - r.on.get(id); for (const s of [].concat(m.t.byId[id].from ?? [])) { const a = this.scr(s), b = this.scr(id), k = Math.min(1, age / .22), e = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; o.path([a, [(a[0] + e[0]) / 2, (a[1] + e[1]) / 2], e], { c: CRAYON.amber, w: 5, a: Math.max(.35, 1 - age * .5) }); } }); if (r.stop && r.end) { const c = this.scr(r.stop), R = this.radius(m.parts[r.stop]); o.ring(...c, R + 6, { c: CRAYON.red, w: 5 }); o.text('?', c[0], c[1], 54, CRAYON.red); } return; }
+    if (r && !r.back) { r.seq.slice(0, r.i + 1).forEach(id => { const age = r.t - r.on.get(id); for (const s of [].concat(m.t.byId[id].from ?? [])) { const a = this.scr(s), b = this.scr(id), k = Math.min(1, age / .22), e = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; o.path([a, [(a[0] + e[0]) / 2, (a[1] + e[1]) / 2], e], { c: CUE.amber, w: 5, a: Math.max(.35, 1 - age * .5) }); } }); if (r.stop && r.end) { const c = this.scr(r.stop), R = this.radius(m.parts[r.stop]); o.ring(...c, R + 6, { c: CUE.red, w: 5 }); o.text('?', c[0], c[1], 54, CUE.red); } return; }
     if (this.s !== 'repair') return; if (this.gest) { this.gest.draw(o); return; } const pr = this.pr;
-    if (!pr.job) { if (pr.sus) { const c = this.scr(pr.sus), R = this.radius(m.parts[pr.sus]); o.ring(...c, R + 8 + bob, { c: CRAYON.red, w: 4 }); o.text('?', c[0], c[1] - R - 34 + bob, 46, CRAYON.red); } return; }
-    for (const t of this.list) { const c = this.scr(t.id); if (t.kind === 'gest') o.ring(...c, this.radius(m.parts[t.id]) + 6 + bob, { c: CRAYON.amber, w: 4 }); else if (t.kind === 'unfix' || t.kind === 'fix') o.ring(...c, 24 + bob, { c: t.kind === 'fix' ? CRAYON.blue : CRAYON.amber, w: 3.4 }); }
+    if (!pr.job) { if (pr.sus) { const c = this.scr(pr.sus), R = this.radius(m.parts[pr.sus]); o.ring(...c, R + 8 + bob, { c: CUE.red, w: 4 }); o.text('?', c[0], c[1] - R - 34 + bob, 46, CUE.red); } return; }
+    for (const t of this.list) { const c = this.scr(t.id); if (t.kind === 'gest') o.ring(...c, this.radius(m.parts[t.id]) + 6 + bob, { c: CUE.amber, w: 4 }); else if (t.kind === 'unfix' || t.kind === 'fix') o.ring(...c, 24 + bob, { c: t.kind === 'fix' ? CUE.blue : CUE.amber, w: 3.4 }); }
   }
   moveHand(dt) {
     const h = this.hand, a = this.act; h.visible = !!this.tool && this.mode === 'work' && !this.busy && a?.k !== 'carry' && !this.tr && !this.gest?.panel; if (!h.visible) return; const u = V(), q = new T.Quaternion(), F = this.cam.position.z; let p, fast = 26, wob = Math.sin(this.t * 2) * .04;
