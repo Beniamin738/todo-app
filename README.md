@@ -28,7 +28,7 @@ Nowy plik trzeba dopisać do listy w `sw.js`, inaczej nie zadziała offline.
 node tests/economy.mjs        # ceny, zysk, czas pełnego odblokowania
 node tests/play.mjs radio     # automatyczny gracz odnawia przedmiot (bez argumentu: wszystkie)
 node tests/ui.mjs             # samouczek, zapis, sprzedaż, tryb offline
-node tests/ui.mjs small       # małe ekrany
+node tests/ui.mjs small       # różne ekrany (jeden: small 360)
 ```
 
 Testy `play` i `ui` wymagają globalnie zainstalowanego Playwrighta.
