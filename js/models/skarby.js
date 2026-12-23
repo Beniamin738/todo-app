@@ -1,10 +1,11 @@
-import { lathe, cyl, ring, cup, dome, sph, tor, tube, rod, coil, spiral, box, shell, extr, gearGeo, merge, around, H, AX, AZ, AZb } from '../kit.js';
+import { lathe, cyl, ring, dome, sph, tor, tube, rod, box, shell, extr, merge, around, H, AX, AZ, AZb } from '../kit.js';
+import { INSIDE } from './wnetrza.js';
 import { clockFace } from './dom.js';
 const grid = (n, f) => [...Array(n)].map((_, i) => f(i));
 
 export default [
   {
-    id: 'zegarek', cat: 'skarby', name: 'Zegarek kieszonkowy', rareName: 'Zegarek zawiadowcy z Orient Expressu', value: 560, raw: 'steel', view: [-.35, .2], open: [Math.PI, .1], sound: 'tick',
+    id: 'zegarek', cat: 'skarby', nopaint: 1, name: 'Zegarek kieszonkowy', rareName: 'Zegarek zawiadowcy z Orient Expressu', value: 600, raw: 'steel', view: [-.35, .2], open: [Math.PI, .1], sound: 'tick',
     stories: ['Zatrzymał się dokładnie w chwili, gdy ktoś powiedział „tak”. Właściciel nigdy go nie nakręcił.', 'Wygrany w szachy od kapitana żeglugi rzecznej. Zawsze spieszył się o cztery minuty.'],
     rareStory: 'Według niego ruszały najsłynniejsze pociągi Europy. Punktualnie, co do sekundy.',
     build(k) {
@@ -25,16 +26,12 @@ export default [
       k.part('szybka', {}, () => k.m(lathe([[0, 0], [1.34, 0], [1.2, .08], [.7, .15], [0, .18]]), 'glass', [0, Y, .32], AZ));
       k.part('dekiel', { name: 'Dekiel', at: [0, Y, -.3], cover: [0, 0, -1] }, () => { k.m(lathe([[0, 0], [1.5, 0], [1.44, .08], [1.1, .15], [.6, .19], [0, .2]]), 'gold', [0, 0, 0], AZb); k.m(tor(1.05, .025), 'gold', [0, 0, -.17]); k.m(tor(.62, .02), 'gold', [0, 0, -.2]); for (let i = 0; i < 8; i++) k.m(sph(.05), 'gold', [.84 * Math.cos(i * .785), .84 * Math.sin(i * .785), -.18]); k.m(extr(grid(10, i => [(i % 2 ? .2 : .44) * Math.cos(i * .628 + H), (i % 2 ? .2 : .44) * Math.sin(i * .628 + H)]), .04, { bevel: .01 }), 'gold', [0, 0, -.21]); });
       for (let i = 0; i < 6; i++) { const a = i * 1.047 + .52; k.fix('screw', 'dekiel', [1.3 * Math.cos(a), Y + 1.3 * Math.sin(a), -.4], [Math.cos(a) * .3, Math.sin(a) * .3, -1], .7); }
-      k.part('mechanizm', { in: 1 }, () => { k.m(cyl(1.38, .05), 'steel', [0, Y, .08], AZ); for (let i = 0; i < 6; i++) k.m(cyl(.05, .2), 'brass', [1.2 * Math.cos(i * 1.047), Y + 1.2 * Math.sin(i * 1.047), 0], AZ); });
-      k.gear('g1', 'Koło naciągowe', [-.42, Y + .55, -.02], .46, 26, { th: .07, broken: 1, rate: .5 }); k.gear('g2', 'Koło środkowe', [.35, Y + .42, -.04], .36, 22, { th: .06, mat: 'gold', broken: 1, rate: -.8 }); k.gear('g3', 'Koło trzecie', [.72, Y - .15, -.02], .29, 18, { th: .06, broken: 1, rate: 1.4 }); k.gear('g4', 'Koło sekundowe', [.3, Y - .62, -.04], .27, 16, { th: .05, mat: 'gold', broken: 1, rate: -2.2 });
-      k.part('balans', { name: 'Koło balansowe', at: [-.5, Y - .42, -.1], in: 1, broken: 1, oil: 1, swing: 8 }, () => { k.m(tor(.4, .035), 'gold'); k.m(box(.8, .06, .03, .01, 1), 'gold'); k.m(around(sph(.035), 10, .42), 'gold', [0, 0, 0], AZ, 10); k.m(spiral(.05, .27, .012, 5), 'blue', [0, 0, -.05], AZ); k.m(cyl(.035, .2), 'steel', [0, 0, 0], AZ); });
-      k.part('rubiny', { in: 1 }, () => { for (const [x, y] of [[-.42, .55], [.35, .42], [.72, -.15], [.3, -.62], [-.02, -.02], [.0, 1.05], [-.98, .1]]) { k.m(ring(.09, .05, .03), 'gold', [x, Y + y, -.13], AZ); k.m(sph(.05), 'ruby', [x, Y + y, -.13]); } });
-      k.part('mostek', { name: 'Mostek', at: [-.98, Y - .1, -.03], in: 1, oil: 0 }, () => { k.m(box(.2, .5, .05, .02, .4), 'steel', [0, .1, 0]); });
+      INSIDE.zegarek(k);
     },
     run() { },
   },
   {
-    id: 'pozytywka', cat: 'skarby', name: 'Pozytywka z baletnicą', rareName: 'Pozytywka z wiedeńskiej wystawy', value: 700, raw: 'wood', view: [-.5, .42], open: [-.35, 1.0], sound: 'musicbox',
+    id: 'pozytywka', cat: 'skarby', name: 'Pozytywka z baletnicą', rareName: 'Pozytywka z wiedeńskiej wystawy', value: 720, raw: 'wood', view: [-.5, .42], open: [-.15, 1.15], sound: 'musicbox',
     stories: ['Grała kołysankę trzem pokoleniom. Każde twierdzi, że to o nim.', 'Ktoś ukrył w niej bilet do kina i nigdy nie powiedział, z kim był na seansie.'],
     rareStory: 'Zdobyła złoty medal w 1889 roku. Melodii nie ma w żadnym zapisie nutowym.',
     build(k) {
@@ -53,17 +50,12 @@ export default [
         k.m(cyl(.04, .1), 'skin', [0, 1.15, 0]); k.m(sph(.12), 'skin', [0, 1.3, 0]); k.m(sph(.125), 'hair', [0, 1.33, -.025]); k.m(sph(.06), 'hair', [0, 1.46, -.05]);
         for (const x of [-1, 1]) k.m(tube([[x * .11, 1.06, 0], [x * .28, 1.25, .02], [x * .22, 1.5, .04], [x * .04, 1.62, .05]], .032), 'skin');
       });
-      k.part('spod', { in: 1 }, () => { k.m(box(2.5, .08, 1.8, .02, .4), 'brass', [0, -1.42, 0]); for (const x of [-.95, .55]) k.m(box(.08, .5, .3, .02, .4), 'steel', [x, -1.15, -.35]); });
-      k.part('walec', { name: 'Walec z kołkami', at: [-.2, -1.05, -.35], in: 1, broken: 1, oil: 1, spin: { axis: 'x', rate: 1 } }, () => { k.m(cyl(.27, 1.3), 'brass', [0, 0, 0], AX); const p = []; for (let i = 0; i < 70; i++) { const a = i * 2.4, x = -.6 + (i * 37 % 70) / 70 * 1.2; p.push(sph(.022).translate(x, .28 * Math.cos(a), .28 * Math.sin(a))); } k.m(merge(p), 'steel', [0, 0, 0], [0, 0, 0], 70); k.m(cyl(.06, 1.6), 'steel', [0, 0, 0], AX); });
-      k.part('grzebien', { name: 'Grzebień', at: [-.2, -1.1, .22], in: 1, broken: 1 }, () => { k.m(box(1.4, .08, .3, .02, .4), 'steel', [0, 0, .12]); for (let i = 0; i < 18; i++) k.m(box(.05, .03, .3 + i * .008, .008, 1), 'chrome', [-.61 + i * .072, .02, -.14]); for (const x of [-.5, 0, .5]) k.m(cyl(.06, .05), 'brass', [x, .06, .15]); });
-      k.gear('g1', 'Koło walca', [.75, -1.05, -.35], .33, 18, { axis: 'x', broken: 1, rate: 1 }); k.gear('g2', 'Koło napędu', [.98, -1.2, .3], .27, 14, { axis: 'y', mat: 'steel', broken: 1, rate: -1.5 });
-      k.part('beben', { name: 'Bęben sprężyny', at: [-1.0, -1.2, .5], in: 1, broken: 1, oil: 1 }, () => { k.m(ring(.26, .21, .22), 'brass'); k.m(spiral(.05, .2, .02, 5), 'steel', [0, .06, 0]); k.m(cyl(.05, .34), 'steel'); });
-      k.part('regulator', { name: 'Regulator tempa', at: [.45, -1.15, .62], in: 1, broken: 1, spin: { axis: 'y', rate: 9 } }, () => { k.m(cyl(.03, .4), 'steel'); for (const x of [-1, 1]) k.m(box(.2, .16, .02, .006, 1), 'copper', [x * .12, .08, 0]); k.m(cyl(.08, .06), 'brass', [0, -.16, 0]); });
+      INSIDE.pozytywka(k);
     },
     run() { },
   },
   {
-    id: 'samochodzik', cat: 'skarby', name: 'Blaszany samochodzik', rareName: 'Samochodzik z witryny Domu Towarowego', value: 850, raw: 'steel', view: [-.7, .32], open: [-.6, .75], sound: 'car',
+    id: 'samochodzik', cat: 'skarby', name: 'Blaszany samochodzik', rareName: 'Samochodzik z witryny Domu Towarowego', value: 880, raw: 'steel', view: [-.7, .32], open: [-.2, 1.15], sound: 'car',
     stories: ['Wygrał wszystkie wyścigi na dywanie w latach 1956–1961. Potem właściciel poszedł do liceum.', 'Znaleziony za kaflowym piecem. Szukało go troje dzieci i jeden bardzo smutny tata.'],
     rareStory: 'Jedyny egzemplarz z wystawy. Pół miasta przyklejało nosy do szyby, żeby go zobaczyć.',
     build(k) {
@@ -82,16 +74,12 @@ export default [
         k.m(box(.04, .6, 1.02, .015), 'window', [.62, .46, 0], [0, 0, .5]); k.m(box(.04, .6, 1.02, .015), 'window', [-1.27, .44, 0], [0, 0, -.55]);
         for (const z of [-.5, .5]) { k.m(sph(.17), 'white', [1.92, -.16, z]); k.m(tor(.17, .035), 'chrome', [1.93, -.16, z], [0, H, 0]); k.m(sph(.08), 'red', [-1.99, -.25, z]); }
         for (let i = 0; i < 4; i++) k.m(box(.05, .035, .5, .012), 'chrome', [2.02, -.42 + i * .08, 0]); k.m(tube([[.75, .13, 0], [1.3, .11, 0], [1.75, .02, 0]], .025), 'chrome'); for (const z of [-.87, .87]) { k.m(box(3.4, .05, .04, .015), 'white', [0, -.08, z * .965]); k.m(box(.2, .04, .05, .015), 'chrome', [-.1, .0, z * .97]); }
-        for (const s of [-1, 1]) { k.m(cyl(.24, .03), 'white', [0, -.3, s * .84], AZ); k.decal('siedem' + (s > 0 ? 'a' : 'b'), .46, .46, g => { g.fillStyle = '#33241b'; g.font = '800 70px "Baloo 2",sans-serif'; g.fillText('7', 50, 56); }, [0, -.3, s * .86], [0, s > 0 ? 0 : Math.PI, 0]); }
+        for (const s of [-1, 1]) { k.m(cyl(.24, .03), 'white', [0, -.3, s * .84], AZ); k.decal('siedem' + (s > 0 ? 'a' : 'b'), .46, .46, g => { g.fillStyle = '#33241b'; g.font = '800 70px Georgia,serif'; g.fillText('7', 50, 56); }, [0, -.3, s * .86], [0, s > 0 ? 0 : Math.PI, 0]); }
       });
       for (const [x, z] of [[1.72, .72], [1.72, -.72], [-1.72, .72], [-1.72, -.72]]) k.fix('screw', 'karoseria', [x, x > 0 ? .02 : .08, z], [Math.sign(x) * .25, 1, 0], .8);
       k.part('kluczyk', { name: 'Kluczyk', at: [-.45, .92, 0], cover: [0, 1, 0], spin: { axis: 'y', rate: 2.5 } }, () => { k.m(cyl(.05, .6), 'brass', [0, .2, 0]); k.m(cyl(.11, .08), 'brass', [0, 0, 0]); for (const x of [-1, 1]) k.m(tor(.2, .055), 'brass', [x * .22, .62, 0]); });
       k.fix('nut', 'kluczyk', [-.45, .99, 0], [0, 1, 0], .7);
-      k.part('rama', { in: 1 }, () => { for (const z of [-.34, .3]) k.m(box(1.7, .8, .04, .015, .4), 'steel', [-.5, -.28, z]); k.m(box(2.6, .05, 1.2, .02, .4), 'steel', [0, -.62, 0]); k.m(box(.4, .3, .9, .08, .3), 'red', [.62, -.45, 0]); k.m(box(.12, .5, .9, .05, .3), 'red', [.42, -.25, 0]); });
-      k.part('kierownica', { name: 'Kierownica', at: [1.02, -.15, .2], in: 1, broken: 1 }, () => { k.m(tor(.18, .03), 'black', [0, 0, 0], [0, H, .5]); k.m(rod([0, 0, 0], [.3, -.3, 0], .03), 'steel'); });
-      k.gear('g1', 'Duża zębatka napędu', [-.95, -.15, .4], .38, 20, { broken: 1, rate: 2 }); k.gear('g2', 'Mała zębatka napędu', [-.3, -.1, .4], .24, 12, { mat: 'steel', broken: 1, rate: -3 });
-      k.part('beben', { name: 'Sprężyna naciągu', at: [-.55, .26, -.02], in: 1, broken: 1, oil: 1, spin: { axis: 'z', rate: 1 } }, () => { k.m(spiral(.06, .32, .035, 5), 'steel', [0, 0, 0], AZ); k.m(cyl(.06, .56), 'brass', [0, 0, 0], AZ); });
-      k.part('walek', { name: 'Wałek napędowy', at: [1.45, -.45, 0], in: 1, broken: 1, oil: 1, spin: { axis: 'z', rate: 4 } }, () => { k.m(cyl(.09, 1), 'copper', [0, 0, 0], AZ); k.m(gearGeo(.2, 10, .1), 'brass', [0, 0, .25]); k.m(ring(.15, .08, .08), 'steel', [0, 0, -.35], AZ); });
+      INSIDE.samochodzik(k);
     },
     run(p, t, m) { m.inner.position.x = m.t.center.x * -1 + .25 * Math.sin(t * 2.2); m.inner.position.y = -m.t.center.y + .02 * Math.abs(Math.sin(t * 22)); },
   },

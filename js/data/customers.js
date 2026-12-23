@@ -3,15 +3,15 @@
 // bonus(inst, item) – dodatek do ceny, gdy przedmiot trafia w gust.
 export const CUSTOMERS = [
   {
-    id: 'kolekcjoner', name: 'Kolekcjoner', hint: 'Dopłaca za rzadkie okazy, skarby i 3 gwiazdki',
+    id: 'kolekcjoner', name: 'Kolekcjoner', hint: 'Dopłaca za starożytności, skarby i 3 gwiazdki',
     base: .94, haggle: .5, stay: .75, look: { skin: '#f0c9a4', hair: '#d9d5cd', style: 'elegant', coat: '#5b3a4e', extra: 'monokl' },
-    bonus: (i, d) => (d.cat === 'skarby' ? .12 : 0) + (i.rare ? .15 : 0) + (i.stars === 3 ? .06 : 0),
+    bonus: (i, d) => (d.cat === 'skarby' || d.cat === 'antyk' ? .12 : 0) + (i.rare ? .15 : 0) + (i.stars === 3 ? .06 : 0),
     lines: ['Cóż za egzemplarz! Proszę mi go nie owijać, popatrzę po drodze.', 'Mam w domu puste miejsce na półce. Dokładnie w tym rozmiarze.', 'Takiego wykończenia nie widuje się co dzień.'],
   },
   {
-    id: 'studentka', name: 'Studentka', hint: 'Lubi technikę, ale liczy każdy grosz',
+    id: 'studentka', name: 'Studentka', hint: 'Szuka techniki i neonów, ale liczy każdy grosz',
     base: .86, haggle: .45, stay: .9, look: { skin: '#e2a878', hair: '#7a2f24', style: 'kok', coat: '#e0a02f', extra: 'plecak' },
-    bonus: (i, d) => d.cat === 'technika' ? .16 : 0,
+    bonus: (i, d) => d.cat === 'technika' || d.cat === 'cyber' ? .16 : 0,
     lines: ['O rany, działa? Biorę do akademika!', 'Mam tyle, ile mam, ale bardzo mi się podoba.', 'Współlokatorka mnie zabije. Biorę.'],
   },
   {

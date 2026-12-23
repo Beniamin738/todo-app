@@ -1,0 +1,106 @@
+// Mechanizmy: części, które mają zadanie, źródło napędu i swoje typowe usterki.
+// Wnętrze projektuje się w układzie [u, v, n]: u w prawo, v w górę, n w stronę patrzącego po otwarciu.
+import * as T from '../vendor/three.js';
+import { Kit, cyl, ring, sph, tor, tube, coil, spiral, box, lathe, extr, merge, around, AX, AZ, fixGeo } from './kit.js';
+const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), PI2 = Math.PI * 2;
+const FRAMES = { front: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], back: [[-1, 0, 0], [0, 1, 0], [0, 0, -1]], top: [[1, 0, 0], [0, 0, -1], [0, 1, 0]] };
+
+// Koło zębate o module m. Środek pierwszego zęba leży pod kątem pi/t.
+export function cog(t, m = .05, th = .07, { hole = .03, spokes = 0, rot = 0 } = {}) {
+  const rp = t * m / 2, ro = rp + m * .82, ri = rp - m * .98, p = [];
+  for (let i = 0; i < t; i++) for (const [f, r] of [[.02, ri], [.2, ri], [.37, ro], [.63, ro], [.8, ri]]) { const a = (i + f) / t * PI2; p.push([r * Math.cos(a), r * Math.sin(a)]); }
+  const holes = [[0, 0, hole]]; if (spokes && ri > .24) for (let i = 0; i < spokes; i++) { const a = (i + .5) / spokes * PI2; holes.push([ri * .56 * Math.cos(a), ri * .56 * Math.sin(a), ri * (spokes > 4 ? .24 : .27)]); }
+  return extr(p, th, { bevel: Math.min(.012, th * .2), holes, fine: false, crease: .3 }).rotateZ(rot);
+}
+const arc = (a, b) => ((a - b) % PI2 + PI2 * 1.5) % PI2 - Math.PI;
+
+Object.assign(Kit.prototype, {
+  // ls – odstęp poziomów, m – moduł zębów w tym mechanizmie
+  frame(face, o, { ls = .1, m = .05 } = {}) { const B = FRAMES[face].map(a => V(...a)); this.F = { B, o: V(...o), q: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(...B)), ls, m }; this.w ??= {}; },
+  pos([u, v, n = 0]) { const { B, o } = this.F; return o.clone().addScaledVector(B[0], u).addScaledVector(B[1], v).addScaledVector(B[2], n).toArray(); },
+  // Część mechanizmu. kind – rodzaj (decyduje o usterkach), from – skąd bierze napęd, does – po co jest.
+  mp(id, name, kind, uvn, o, f) { this.part(id, { name, kind, at: this.pos(uvn), q: this.F.q, uv: uvn, in: 1, nrm: this.F.B[2].toArray(), ...o }, f); return this.cur; },
+  base(id, f) { this.part(id, { at: this.pos([0, 0, 0]), q: this.F.q, in: 1 }, f); },
+  // Oś z kołem (big) i zębnikiem (pin), każde jako [zęby, poziom]. mesh: [poprzednia oś, kąt] – pozycja, kierunek i prędkość wynikają z zazębienia.
+  wheel(id, name, { at, mesh, big, pin, mat = 'brass', pmat = 'steel', spokes = 5, kind = 'gear', from, rate = 1, th = .055, deco, m = this.F.m, top = .72, ...o }) {
+    const d = [big, pin].filter(Boolean).map(([t, l]) => ({ t, l, m, r: t * m / 2 + m * .82, rp: t * m / 2, rot: 0 }));
+    if (mesh) {
+      const p = this.w[mesh[0]], al = mesh[1]; let a, b; for (const x of p.discs) for (const y of d) if (x.l === y.l) [a, b] = [x, y]; if (!a) throw Error(`${id}: brak wspólnego poziomu z ${mesh[0]}`);
+      at = [p.uv[0] + (a.rp + b.rp) * Math.cos(al), p.uv[1] + (a.rp + b.rp) * Math.sin(al)]; rate = -p.rate * a.t / b.t; from ??= mesh[0];
+      const f1 = (al - a.rot - Math.PI / a.t) / (PI2 / a.t); b.rot = al + Math.PI - (.5 - f1) * PI2 / b.t - Math.PI / b.t; b.mesh = [mesh[0], a.t];
+    }
+    this.w[id] = { uv: at, discs: d, rate, mesh: mesh?.[0] }; const ls = this.F.ls, lo = Math.min(...d.map(x => x.l)), hi = Math.max(...d.map(x => x.l)), zs = lo * ls - ls * .4, ze = hi * ls + ls * top;
+    this.mp(id, name, kind, [at[0], at[1], 0], { from, spin: { axis: 'z', rate }, discs: d, ...o }, () => {
+      d.forEach((x, i) => { const g = i === 0 && big; this.m(cog(x.t, m, g ? th : Math.min(ls * 1.15, .1), { spokes: g ? spokes : 0, rot: x.rot }), g ? mat : pmat, [0, 0, x.l * ls]); });
+      this.m(cyl(.032, ze - zs, .032, 10), 'steel', [0, 0, (ze + zs) / 2], AZ); this.m(ring(.075, .03, .03), pmat, [0, 0, hi * ls + .045], AZ); deco?.(hi * ls, ls);
+    });
+  },
+  // Bęben ze sprężyną, źródło energii mechanizmu
+  barrel(id, name, o) { const R = o.big[0] * (o.m ?? this.F.m) / 2; this.wheel(id, name, { kind: 'spring', spokes: 0, does: 'Napięta sprężyna napędza cały mechanizm', ...o, deco: z => { this.m(ring(R * .82, R * .76, .07), 'brass', [0, 0, z + .05], AZ); this.m(spiral(.06, R * .72, .016, 5), 'steel', [0, 0, z + .06], AZ); } }); },
+  // Mostek trzymający osie: over – co przykrywa; na końcach śruby
+  bridge(id, name, pts, n, over, { w = .15, mat = 'gold', rub = [], ...o } = {}) {
+    this.base(id + '_n', () => { for (const [u, v] of [pts[0], pts.at(-1)]) this.m(cyl(.055, n), 'brass', [u, v, n / 2 - .03], AZ); });
+    this.part(id, { name, at: this.pos([0, 0, n]), q: this.F.q, in: 1, lid: 1, over, does: 'Trzyma osie kół w równych odstępach', nrm: this.F.B[2].toArray(), ...o }, () => {
+      for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); this.m(box(l, w, .045, .02, .3), mat, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0], [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])]); }
+      for (const p of pts) this.m(cyl(w * .62, .05), mat, [p[0], p[1], 0], AZ); for (const [u, v] of rub) { this.m(ring(.075, .045, .03), 'brass', [u, v, .025], AZ); this.m(sph(.042), 'ruby', [u, v, .025]); }
+    });
+    for (const [u, v] of [pts[0], pts.at(-1)]) this.fix('screw', id, this.pos([u, v, n + .03]), this.F.B[2].toArray(), .62);
+  },
+  // Balans z włosem albo inne wahadło: nadaje tempo
+  balance(id, name, [u, v, n], R, o = {}) { const { f = 7, mat = 'gold', ...r } = o; this.mp(id, name, 'osc', [u, v, n], { swing: { axis: 'z', amp: 1.1, f }, R, does: 'Waha się równo i odmierza tempo', ...r }, () => { this.m(tor(R, R * .085), mat); this.m(box(R * 2, .055, .03, .01, 1), mat); this.m(around(sph(.028), 10, R * 1.07), mat, [0, 0, 0], AZ, 10); this.m(spiral(.04, R * .66, .01, 5), 'blue', [0, 0, .05], AZ); this.m(cyl(.03, .2), 'steel', [0, 0, 0], AZ); }); },
+  // Kotwica wychwytu między kołem wychwytowym a balansem
+  pallet(id, name, [u, v, n], to, o = {}) { const a = Math.atan2(to[1] - v, to[0] - u), l = Math.hypot(to[0] - u, to[1] - v) * .62; this.mp(id, name, 'shaft', [u, v, n], { swing: { axis: 'z', amp: .16, f: 7 }, R: .24, does: 'Wypuszcza koło wychwytowe ząb po zębie', ...o }, () => { this.m(box(l, .05, .04, .015, 1), 'steel', [Math.cos(a) * l / 2, Math.sin(a) * l / 2, 0], [0, 0, a]); for (const s of [-1, 1]) { this.m(box(.2, .06, .045, .015, 1), 'steel', [-.02 * Math.cos(a) - s * .1 * Math.sin(a), -.02 * Math.sin(a) + s * .1 * Math.cos(a), 0], [0, 0, a + Math.PI / 2]); this.m(box(.05, .07, .05, .01, 1), 'ruby', [-.05 * Math.cos(a) - s * .19 * Math.sin(a), -.05 * Math.sin(a) + s * .19 * Math.cos(a), 0], [0, 0, a]); } this.m(cyl(.03, .22), 'steel', [0, 0, 0], AZ); }); },
+  // Płytka z elementami; pęknięcie biegnie przez joints
+  board(id, name, [u, v, n], w, h, o = {}) {
+    const { seed = 1, led = 'glow', mat = 'pcb', chip = 1, ...r } = o; let s = seed * 977; const R = () => (s = (s * 16807 + 11) % 2147483647) / 2147483647;
+    this.mp(id, name, 'board', [u, v, n], { R: Math.min(w, h) / 2, joints: [[-.4, -.3], [-.18, .12], [.06, -.1], [.24, .2], [.42, .32]].map(([a, b]) => [a * w, b * h, .035]), ...r }, () => {
+      this.m(box(w, h, .05, .015, .3), mat); const tr = []; for (let i = 0; i < 9; i++) { const x = (R() - .5) * w * .8, y = (R() - .5) * h * .85, l = (.15 + R() * .35) * w; tr.push(box(l, .012, .008, .003, 1).translate(Math.max(-w / 2 + l / 2 + .04, Math.min(w / 2 - l / 2 - .04, x)), y, .028)); tr.push(box(.012, h * .18, .008, .003, 1).translate(x, Math.max(-h * .36, Math.min(h * .36, y)), .028)); } this.m(merge(tr), 'brass', [0, 0, 0], [0, 0, 0], 6);
+      if (chip) { const c = Math.min(w, h) * .36; this.m(box(c, c, .07, .012, 1), 'black', [-w * .16, 0, .06]); const pins = []; for (let i = 0; i < 5; i++) for (const q of [-1, 1]) { pins.push(box(.018, .05, .02, .004, 1).translate(-w * .16 + (i - 2) * c * .2, q * (c / 2 + .02), .04)); pins.push(box(.05, .018, .02, .004, 1).translate(-w * .16 + q * (c / 2 + .02), (i - 2) * c * .2, .04)); } this.m(merge(pins), 'steel', [0, 0, 0], [0, 0, 0], 20); this.m(box(c * .5, .015, .01, .004, 1), led, [-w * .16, 0, .1]); }
+      for (let i = 0; i < 3; i++) this.m(cyl(.045, .13), i % 2 ? 'blue' : 'copper', [w * (.16 + i * .12), -h * .3, .09], AZ); for (let i = 0; i < 4; i++) this.m(box(.1, .035, .04, .01, 1), i % 2 ? 'cream' : 'red', [w * .28, h * (.32 - i * .13), .05]); for (let i = 0; i < 3; i++) this.m(sph(.022), led, [-w * .42 + i * .07, h * .4, .04]);
+    });
+  },
+  // Wiązka przewodów: [początek, koniec, kolor kredki]
+  wires(id, name, list, o = {}) {
+    const mid = list.reduce((a, [, b]) => a.map((x, i) => x + b[i] / list.length), [0, 0, 0]);
+    this.mp(id, name, 'wires', mid, { R: .35, does: 'Doprowadzają prąd dalej', ...o }, () => { for (const [a, b, c] of list) for (const [q, e] of [[a, .05], [b, .07]]) this.m(ring(e, e * .5, .06), 'w_' + c, [q[0] - mid[0], q[1] - mid[1], q[2] - mid[2] + .02], AZ); });
+    list.forEach(([a, b, c], i) => { const h = Math.max(a[2], b[2]) + .16 + i * .03; this.part(`${id}_${i}`, { at: this.pos(a), q: this.F.q, in: 1, wire: { of: id, c, b: this.pos(b) } }, () => { const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], z = h - a[2]; this.m(tube([[0, 0, 0], [e[0] * .12, e[1] * .12, z * .8], [e[0] * .5, e[1] * .5 - .05, z], [e[0] * .88, e[1] * .88, z * .8 + e[2] * .2], e], .024), 'w_' + c); }); });
+  },
+  pipe(id, name, pts, r = .07, o = {}) { const { mat = 'copper', ...q } = o, c = pts[pts.length >> 1]; this.mp(id, name, 'pipe', c, { R: .22, does: 'Prowadzi ciśnienie dalej', ...q }, () => { const l = pts.map(p => p.map((x, i) => x - c[i])); this.m(tube(l, r), mat); for (const p of [l[0], [0, 0, 0], l.at(-1)]) { this.m(cyl(r * 1.55, r * 1.3, r * 1.55, 6), 'brass', p, AX); this.m(sph(r * 1.25), 'brass', p); } }); },
+  // Element wtykany: lampa, bezpiecznik, ogniwo
+  plug(id, name, uvn, o, f) { return this.mp(id, name, 'plug', uvn, { R: .2, ...o }, f); },
+  spring(id, name, uvn, R, h, turns, o = {}) { const { axis = 'y', mat = 'steel', ...q } = o, r = axis === 'x' ? AX : axis === 'z' ? AZ : [0, 0, 0]; this.mp(id, name, 'coilspring', uvn, { R: h / 2, squash: axis, ...q }, () => { this.m(coil(R, R * .2, h, turns), mat, [0, 0, 0], r); for (const s of [-1, 1]) this.m(cyl(R * 1.25, .04), 'brass', axis === 'x' ? [s * h / 2, 0, 0] : axis === 'z' ? [0, 0, s * h / 2] : [0, s * h / 2, 0], r); }); },
+});
+export { fixGeo };
+
+/* ---------- usterki ---------- */
+// Kroki naprawy: g – gest, tool – narzędzie. Kolejność części w mechanizmie wyznacza pole from.
+export const FAULTS = {
+  worn: { gear: 'wyłamane zęby', spring: 'pęknięta sprężyna', coilspring: 'zmęczona sprężyna', shaft: 'starty czop', motor: 'spalone uzwojenie', coil: 'przepalone uzwojenie', plug: 'nie działa, do wymiany', any: 'zużyta, do wymiany' },
+  dry: { any: 'zatarte, brakuje oleju' }, bent: { any: 'skrzywione, trzeba wyprostować' }, dust: { any: 'zapchane kurzem' }, bits: { any: 'między zębami utknęły śrubki' }, crack: { any: 'pęknięte połączenie, do przelutowania' },
+  wires: { any: 'przewody wypadły z gniazd' }, tune: { any: 'rozregulowane' }, unwound: { any: 'sprężyna straciła naciąg' }, leak: { any: 'nieszczelne połączenie' }, code: { any: 'przerwany obwód w układzie' },
+};
+export const KINDS = { gear: ['worn', 'dry', 'bent', 'dust', 'bits'], shaft: ['dry', 'bent', 'worn'], spring: ['unwound', 'worn'], coilspring: ['worn', 'dry'], osc: ['tune', 'dry', 'bent'], board: ['crack', 'dust'], chip: ['code', 'crack'], motor: ['worn', 'dry', 'dust'], coil: ['crack', 'worn'], plug: ['worn'], wires: ['wires'], pipe: ['leak'], dial: ['tune', 'dust'], comb: ['bent', 'dust'] };
+const FINISH = { gear: ['align'], motor: ['solder', 'lut'], coil: ['solder', 'lut'], shaft: ['hammer', 'hammer'], spring: ['wind', 'crank'] };
+export const STEPS = (k, kind) => ({
+  worn: [{ g: 'pull', tool: 'pliers' }, { g: 'put' }, ...(FINISH[kind] ? [{ g: FINISH[kind][0], tool: FINISH[kind][1] ?? null }] : [])], dry: [{ g: 'oil', tool: 'oil' }], bent: [{ g: 'hammer', tool: 'hammer' }], dust: [{ g: 'blow', tool: 'air' }], bits: [{ g: 'magnet', tool: 'magnet' }], crack: [{ g: 'solder', tool: 'lut' }],
+  wires: [{ g: 'wires', tool: 'pliers' }], tune: [{ g: 'tune', tool: 'meter' }], unwound: [{ g: 'wind', tool: 'crank' }], leak: [{ g: 'leak', tool: 'wrench' }], code: [{ g: 'code', tool: 'link' }],
+}[k]);
+export const faultText = (k, kind) => FAULTS[k][kind] ?? FAULTS[k].any;
+
+// Kolejność przepływu energii: każda część po swoim źródle
+export function flow(parts) {
+  const l = parts.filter(p => p.kind), out = [], seen = new Set(), src = p => [].concat(p.from ?? []);
+  for (let guard = 0; out.length < l.length && guard < 60; guard++) for (const p of l) if (!seen.has(p.id) && src(p).every(s => seen.has(s))) { seen.add(p.id); out.push(p); }
+  if (out.length < l.length) throw Error('Mechanizm ma pętlę albo złe źródło: ' + l.filter(p => !seen.has(p.id)).map(p => p.id)); return out;
+}
+// Co leży nad częścią i trzeba to zdjąć, żeby ją wyjąć (koła liczone z geometrii, mostki z listy)
+export function covering(parts) {
+  const W = parts.filter(p => p.discs), o = {}; for (const p of parts) if (p.in) o[p.id] = parts.filter(l => l.over?.includes(p.id)).map(l => l.id);
+  for (const a of W) for (const b of W) if (a !== b && !o[b.id].includes(a.id) && a.discs.some(x => b.discs.some(y => x.l > y.l && Math.hypot(a.uv[0] - b.uv[0], a.uv[1] - b.uv[1]) < x.r + y.r - .02))) o[b.id].push(a.id);
+  return o;
+}
+// Które usterki mogą się trafić na której części
+export function faultPool(parts) {
+  const cov = covering(parts), depth = (id, s = new Set()) => { for (const c of cov[id] ?? []) if (!s.has(c)) { s.add(c); depth(c, s); } return s; };
+  return flow(parts).map(p => { const n = depth(p.id).size, loop = depth(p.id).has(p.id); return { id: p.id, kinds: (p.can ?? KINDS[p.kind] ?? []).filter(k => k !== 'worn' || (n <= 3 && !loop)) }; }).filter(p => p.kinds.length);
+}

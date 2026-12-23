@@ -15,16 +15,21 @@ export const openItems = () => ITEMS.filter(d => S.cats.includes(d.cat));
 export const nameOf = i => i.rare ? itemById[i.type].rareName : itemById[i.type].name;
 
 /* ---------- przedmioty ---------- */
-const brokenIds = {}; // wypełniane z modeli przy pierwszym użyciu
-export let breakable = () => ['a', 'b', 'c']; export const setBreakable = f => { breakable = t => brokenIds[t] ??= f(t); };
+const pools = {}; // jakie usterki mogą trafić się w danym modelu; wypełniane przy pierwszym użyciu
+export let pool = () => [['a', 'worn'], ['b', 'dry'], ['c', 'bent'], ['d', 'dust'], ['e', 'tune']].map(([id, k]) => ({ id, kinds: [k] })); export const setPool = f => { pool = t => pools[t] ??= f(t); };
+const TUT = [{ p: 'posr', k: 'dry' }, { p: 'slimak', k: 'worn' }];
+// 3–5 usterek, każda innego rodzaju i w innej części
+export function makeFaults(d) {
+  const n = 3 + (d.value > 150) + (d.value > 400), P = pool(d.id); let best = [];
+  for (let t = 0; t < 40 && best.length < n; t++) { const out = []; for (const k of [...new Set(P.flatMap(p => p.kinds))].sort(() => Math.random() - .5)) { const o = P.filter(p => p.kinds.includes(k) && !out.some(f => f.p === p.id)); if (o.length && out.length < n) out.push({ p: pick(o).id, k }); } if (out.length > best.length) best = out; }
+  return best;
+}
 export function makeItem(type, { junk = false, tutorial = false, strip, rare = !junk && !tutorial && chance(.05) } = {}) {
-  const d = itemById[type], st = strip ?? (!tutorial && type !== 'zegarek' && chance(junk ? .3 : .5)), ru = !tutorial && chance(junk ? .4 : .55);
-  const ids = [...breakable(type)], broken = [], n = tutorial ? 1 : 1 + (Math.random() * 3 | 0); while (broken.length < Math.min(n, ids.length)) broken.push(ids.splice(Math.random() * ids.length | 0, 1)[0]);
-  const lost = {}; if (!tutorial) broken.forEach(b => { if (chance(.3)) lost[b] = 1; });
-  const stages = ['wash', ...(st ? ['strip'] : []), ...(ru ? ['rust'] : []), 'open', 'repair', 'close', ...(st ? ['paint'] : []), 'polish'];
-  const margin = .7 + .15 * (st + ru) + .1 * broken.length + Math.random() * .16 - .08, value = Math.round(d.value * (.9 + Math.random() * .2) * (rare ? 2.2 : 1) * (junk ? .55 : 1));
+  const d = itemById[type], st = !d.nopaint && (strip ?? (!tutorial && chance(.35))), ru = !tutorial && chance(.35), faults = tutorial ? TUT.map(f => ({ ...f })) : makeFaults(d);
+  const stages = ['wash', ...(st ? ['strip'] : []), ...(ru ? ['rust'] : []), 'open', 'repair', 'close', ...(st ? ['paint'] : [])];
+  const margin = .7 + .15 * (st + ru) + .07 * faults.length + Math.random() * .16 - .08, value = Math.round(d.value * (.9 + Math.random() * .2) * (rare ? 2.2 : 1) * (junk ? .55 : 1));
   const hide = [st && 'strip', ru && 'rust'].filter(Boolean);
-  return { id: ++S.uid, type, seed: Math.random() * 1e5 | 0, rare, junk, stages, broken, lost, hidden: hide.length && chance(.4) ? pick(hide) : null, old: Math.random() * 8 | 0, color: null, value, price: junk || tutorial ? 0 : Math.max(5, Math.round(value / (1 + margin))), at: 0, scores: [], prog: null, stars: 0, story: Math.random() * d.stories.length | 0, tutorial };
+  return { id: ++S.uid, type, seed: Math.random() * 1e5 | 0, rare, junk, stages, faults, hidden: hide.length && chance(.4) ? pick(hide) : null, old: Math.random() * 8 | 0, color: null, value, price: junk || tutorial ? 0 : Math.max(5, Math.round(value / (1 + margin))), at: 0, scores: [], prog: null, stars: 0, story: Math.random() * d.stories.length | 0, tutorial };
 }
 export function newMarket() {
   const pool = openItems(), newest = CATEGORIES.filter(c => S.cats.includes(c.id)).at(-1).id, out = [];
@@ -38,14 +43,14 @@ export const canJunk = () => !S.stock.some(i => i.junk && !i.done) && S.stock.le
 export const canNextDay = () => S.worked > 0 || S.market.every(i => i.sold);
 export function nextDay() { S.day++; S.worked = 0; newMarket(); if (!S.order && S.stats.sold >= 2) newOrder(); }
 export function newOrder() {
-  const d = pick(openItems()), color = d.id !== 'zegarek' && chance(.5) ? Math.random() * colorsOpen() | 0 : null;
+  const d = pick(openItems()), color = !d.nopaint && chance(.5) ? Math.random() * colorsOpen() | 0 : null;
   S.order = { type: d.id, color, line: pick(ORDER_LINES), pay: Math.round(d.value * (color != null ? 1.75 : 1.5) * decorMul()) };
 }
 export const fitsOrder = i => !!(S.order && i.done && i.type === S.order.type && (S.order.color == null || (i.color ?? -1) === S.order.color));
 
 export function finishItem(i) {
   const avg = i.scores.reduce((a, b) => a + b, 0) / Math.max(1, i.scores.length);
-  i.stars = avg >= .95 ? 3 : avg >= .82 ? 2 : 1; i.done = true; i.prog = null; i.at = i.stages.length; S.worked++; S.stats.restored++;
+  i.stars = avg >= .93 ? 3 : avg >= .8 ? 2 : 1; i.done = true; i.prog = null; i.at = i.stages.length; S.worked++; S.stats.restored++;
   const a = S.album[i.type] ??= { n: 0, best: 0, top: 0 }; a.n++; if (i.rare) a.rare = 1;
   if (!a.snap || i.stars >= a.best || i.rare) a.snap = { ...i, prog: null }; a.best = Math.max(a.best, i.stars);
 }
@@ -54,7 +59,7 @@ export function finishItem(i) {
 const starMul = [0, .82, .93, 1.08];
 export const estimate = i => Math.round(i.value * starMul[i.stars] * decorMul());
 export function offerFor(i, c, fav) {
-  const d = itemById[i.type], shown = i.color ?? (i.type === 'zegarek' ? -1 : i.old), m = c.base + c.bonus(i, d) + (fav === shown ? .08 : 0);
+  const d = itemById[i.type], shown = i.color ?? (d.nopaint ? -1 : i.old), m = c.base + c.bonus(i, d) + (fav === shown ? .08 : 0);
   return Math.max(Math.ceil(i.price * 1.12) + 3, Math.round(estimate(i) * m * (.95 + Math.random() * .1)));
 }
 export function spawnCustomer() {
@@ -102,7 +107,13 @@ export function load() {
   let raw; try { raw = JSON.parse(store?.getItem(KEY)); } catch { /* uszkodzony zapis */ }
   if (!raw || raw.v !== 1) { fresh(); return null; }
   const base = (fresh(), S); S = { ...base, ...raw, tools: { ...base.tools, ...raw.tools }, set: { ...base.set, ...raw.set }, stats: { ...base.stats, ...raw.stats } };
-  return away(Date.now() - S.last);
+  migrate(); return away(Date.now() - S.last);
+}
+// Zapisy z poprzedniej wersji: gotowe rzeczy zostają, a niedokończone zaczynają się od nowa z nowym mechanizmem
+function migrate() {
+  const old = i => i && !i.faults, done = i => { i.stages = i.stages.filter(s => s !== 'polish'); i.at = i.stages.length; i.prog = null; i.faults = []; delete i.broken; delete i.lost; };
+  for (const i of [...S.shelf, ...Object.values(S.album).map(a => a.snap)]) if (old(i)) done(i);
+  for (const i of [...S.stock, ...S.market]) if (old(i)) { if (i.done) { done(i); continue; } const n = makeItem(i.type, { junk: i.junk, tutorial: i.tutorial, strip: i.stages.includes('strip'), rare: i.rare }); Object.assign(i, { stages: n.stages, faults: n.faults, hidden: n.hidden, at: 0, prog: null, scores: [] }); delete i.broken; delete i.lost; }
 }
 export function reset() { const set = S.set; fresh(); S.set = set; save(); }
 // Sprzedaż pod nieobecność: najwyżej 3 rzeczy, mniej więcej jedna na 20 minut.

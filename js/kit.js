@@ -22,7 +22,7 @@ function subdivide(pts, step) {
 // Bryła obrotowa wokół osi Y. Punkty [promień, wysokość] od dołu do góry po zewnętrznej stronie.
 export function lathe(pts, seg) {
   const R = Math.max(...pts.map(p => p[0]));
-  seg ??= Math.round(Math.min(56, Math.max(R < .08 ? 8 : R < .2 ? 12 : 20, 2 * Math.PI * R / D)));
+  seg ??= Math.round(Math.min(56, Math.max(R < .08 ? 8 : R < .12 ? 12 : R < .2 ? 16 : 24, 2 * Math.PI * R / D)));
   return new T.LatheGeometry(subdivide(pts, D).map(p => new T.Vector2(Math.max(p[0], 1e-4), p[1])), seg);
 }
 export const cyl = (r, h, r2 = r, seg) => lathe([[0, -h / 2], [r, -h / 2], [r2, h / 2], [0, h / 2]], seg);
@@ -82,12 +82,6 @@ export function extr(shape, depth, { bevel = .03, holes = [], fine = true, creas
   if (fine) { g.deleteAttribute('normal'); g = new T.TessellateModifier(D * 1.7, 5).modify(g); }
   g = T.toCreasedNormals(g, crease); return T.mergeVertices(g, 1e-4);
 }
-export function gearGeo(R, teeth, th = .1, { hole = .06, spokes = 0 } = {}) {
-  const p = [], q = Math.min(.13, R * .2);
-  for (let i = 0; i < teeth; i++) for (const [t, r] of [[0, R - q], [.2, R - q], [.35, R], [.65, R], [.8, R - q]]) { const a = (i + t) / teeth * 2 * Math.PI; p.push([r * Math.cos(a), r * Math.sin(a)]); }
-  const holes = [[0, 0, hole]]; for (let i = 0; i < spokes; i++) { const a = i / spokes * 2 * Math.PI + .3; holes.push([(R - q) * .58 * Math.cos(a), (R - q) * .58 * Math.sin(a), (R - q) * .24]); }
-  return extr(p, th, { bevel: Math.min(.015, th * .2), holes, fine: false, crease: .5 });
-}
 const clean = g => { const o = new T.BufferGeometry(); o.setAttribute('position', g.attributes.position); o.setAttribute('normal', g.attributes.normal); o.setIndex(g.index ?? [...Array(g.attributes.position.count).keys()]); return o; };
 export const merge = gs => T.mergeGeometries(gs.map(clean));
 // Rozmieszcza kopie bryły dookoła osi Y
@@ -96,6 +90,10 @@ export const around = (g, n, R, y = 0, a0 = 0) => merge([...Array(n)].map((_, i)
 /* ---------- materiały ---------- */
 // [kolor, metaliczność, szorstkość, czy rdzewieje]
 const M = {
+  bronze: ['#b98a45', 1, .38, 1], patina: ['#6f9a83', .55, .6, 1], stone: ['#c9bda4', 0, .85], clay: ['#c4714a', 0, .75], oak: ['#7d5432', 0, .6], water: ['#5fb4d6', .1, .08], rope: ['#c8a870', 0, .95],
+  carbon: ['#25272e', .35, .4], pcb: ['#1c4a46', .1, .5], alu: ['#d6dae0', .9, .34, 1], plast: ['#e9ecf2', 0, .35], neon: ['#ff2f8e', .1, .3], lime: ['#c4f042', .05, .4],
+  w_czerwony: ['#d8362c', 0, .5], w_niebieski: ['#2f6fd0', 0, .5], w_żółty: ['#efb81f', 0, .5], w_zielony: ['#2f9d57', 0, .5],
+  orange: ['#ff7a1f', .05, .4], glowC: ['#35e6ff', 0, .35], glowM: ['#ff3fa4', 0, .35], holo: ['#5df0ff', 0, .3],
   steel: ['#c3c9cc', 1, .27, 1], chrome: ['#eef1f2', 1, .1, 1], iron: ['#585c63', .9, .42, 1], brass: ['#e3a93f', 1, .24, 1], copper: ['#d0713c', 1, .28, 1], gold: ['#f3bb45', 1, .17, 1],
   wood: ['#a9663a', 0, .5], walnut: ['#6e3f26', 0, .45], rubber: ['#2a2829', 0, .85], black: ['#232428', .1, .28], cream: ['#f5e7c6', 0, .42], white: ['#fbf8f0', 0, .4], red: ['#cc382c', 0, .35], pink: ['#f0a3b1', 0, .55], skin: ['#f3c9a8', 0, .6],
   hair: ['#4d2c1e', 0, .6], cloth: ['#c9a366', 0, .95], velvet: ['#8f2f42', 0, .95], leather: ['#3a3135', 0, .75], blue: ['#33528f', .4, .3], ceramic: ['#efe9dc', 0, .3], bread: ['#d99c55', 0, .9], coffee: ['#3a2015', 0, .95], ruby: ['#d1173f', .1, .1], board: ['#4d6b4a', 0, .6],
@@ -127,7 +125,7 @@ function patch(mat, u) {
       diffuseColor.rgb=mix(diffuseColor.rgb,mix(uOld,vec3(.3,.26,.2),.18)*(.55+.5*n1.r),mO);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.6+vec3(.075,.065,.05),mW*(.55+.45*n1.a));
       diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.085,.022,.008),vec3(.5,.17,.045),n2.g*.65+n1.r*.35),mR);
-      diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.045,.03,.016),vec3(.21,.165,.085),n0.r*.55+n1.a*.3+n2.a*.15)*(.7+.6*n0.g),mD*.94);
+      diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.045,.03,.016),vec3(.21,.165,.085),n0.r*.55+n1.a*.3+n2.a*.15)*(.7+.6*n0.g),mD*(.58+.34*smoothstep(.3,.7,n0.b)));
       diffuseColor.a=mix(diffuseColor.a,1.,max(mD*.93,max(mR,max(mO,mN))));`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
       roughnessFactor=mix(roughnessFactor,.32,mN); metalnessFactor*=1.-mN;
@@ -155,9 +153,9 @@ export function fixGeo(kind) {
 }
 
 /* ---------- budowa szablonu ---------- */
-class Kit {
+export class Kit {
   constructor() { this.parts = []; this.count = 0; this.decals = {}; }
-  // opts: name, at, in (wnętrze), broken (może być zepsuta), oil, spin:{axis,rate}, cover:{dir}, after:[id]
+  // opts: name, at, in (wnętrze), spin:{axis,rate}, cover:[kierunek], after:[id]; części mechanizmu opisuje mech.js
   part(id, opts, f) { this.cur = { id, at: [0, 0, 0], ...opts, raw: {} }; this.parts.push(this.cur); f(); }
   m(geo, mat, p = [0, 0, 0], r = [0, 0, 0], n = 1, s = 1) {
     const g = mat.startsWith('decal') ? geo.clone() : clean(geo).clone(); if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]);
@@ -170,11 +168,6 @@ class Kit {
     this.m(round ? new T.RingGeometry(.0001, w / 2, 40, Math.max(2, Math.ceil(w / 2 / D))) : new T.PlaneGeometry(w, h, Math.ceil(w / D), Math.ceil(h / D)), 'decal' + key, p, r);
   }
   fix(kind, of, p, dir, s = 1) { this.parts.push({ id: 'f' + this.parts.length, fix: kind, of, at: p, dir, s }); this.count++; }
-  // gotowe elementy mechanizmu
-  gear(id, name, at, R, teeth, { mat = 'brass', axis = 'z', th = .1, spokes = 4, rate = 1, pin = .06, ...o } = {}) {
-    const r = axis === 'y' ? [H, 0, 0] : axis === 'x' ? [0, H, 0] : [0, 0, 0], c = axis === 'y' ? [0, 0, 0] : axis === 'x' ? AX : AZ;
-    this.part(id, { name, at, in: 1, spin: { axis, rate }, oil: 1, seat: 1, ...o }, () => { this.m(gearGeo(R, teeth, th, { spokes: R > .25 ? spokes : 0, hole: pin }), mat, [0, 0, 0], r); this.m(cyl(pin * 1.7, th * 2.1), 'steel', [0, 0, 0], c); this.m(cyl(pin * .8, th * 3.4), 'iron', [0, 0, 0], c); });
-  }
 }
 const templates = new Map();
 export function template(def) {
@@ -188,7 +181,8 @@ export function template(def) {
   const box3 = new T.Box3(); for (const p of k.parts) for (const q of p.meshes) { q.geo.boundingBox ?? q.geo.computeBoundingBox(); if (!p.fix) box3.union(q.geo.boundingBox.clone().translate(V(...p.at))); }
   const s = box3.getBoundingSphere(new T.Sphere()); let r = 0; const v = V(0, 0, 0);
   for (const p of k.parts) if (!p.fix) for (const q of p.meshes) { const a = q.geo.attributes.position; for (let i = 0; i < a.count; i += 3) r = Math.max(r, v.fromBufferAttribute(a, i).add(V(...p.at)).distanceTo(s.center)); }
-  t = { parts: k.parts, count: k.count, decals: k.decals, center: s.center, radius: r, byId: Object.fromEntries(k.parts.map(p => [p.id, p])) };
+  let mech = null; if (k.F) { let R = .3; for (const p of k.parts) if (p.kind) R = Math.max(R, Math.hypot(p.uv[0], p.uv[1]) + (p.discs ? Math.max(...p.discs.map(d => d.r)) : p.R ?? .2)); mech = { o: k.F.o.toArray(), n: k.F.B[2].toArray(), R }; }
+  t = { mech, parts: k.parts, count: k.count, decals: k.decals, center: s.center, radius: r, byId: Object.fromEntries(k.parts.map(p => [p.id, p])) };
   templates.set(def.id, t); return t;
 }
 // Pole powierzchni przypadające na wierzchołek
@@ -198,19 +192,22 @@ function areas(geo) {
   for (let i = 0; i < ix.length; i += 3) { a.fromBufferAttribute(p, ix[i]); b.fromBufferAttribute(p, ix[i + 1]).sub(a); c.fromBufferAttribute(p, ix[i + 2]).sub(a); const s = b.cross(c).length() / 6; w[ix[i]] += s; w[ix[i + 1]] += s; w[ix[i + 2]] += s; }
   return geo.userData.area = w;
 }
-function vnoise(x, y, z) {
+export function vnoise(x, y, z) {
   const h = (a, b, c) => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return s - Math.floor(s); }, i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = x - i, g = y - j, e = z - k, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), w = e * e * (3 - 2 * e), m = (a, b, t) => a + (b - a) * t;
   return m(m(m(h(i, j, k), h(i + 1, j, k), u), m(h(i, j + 1, k), h(i + 1, j + 1, k), u), v), m(m(h(i, j, k + 1), h(i + 1, j, k + 1), u), m(h(i, j + 1, k + 1), h(i + 1, j + 1, k + 1), u), v), w);
 }
 export const CH = { wash: 0, rust: 1, strip: 2, polish: 3 };
 
+// Części wnętrza (razem ze śrubami mostków) i te z nich, których nie widać w zamkniętym przedmiocie
+export const inner = (p, t) => !!(p.in || (p.fix && t.byId[p.of]?.in));
+const hidden = (p, t) => inner(p, t) && !p.peek;
 export class Model {
-  constructor(def, inst, at = 0, colors) {
+  constructor(def, inst, at = 0, colors, outer = false) { // outer: bez mechanizmu (miniatury)
     this.def = def; this.inst = inst; this.t = template(def); this.root = new T.Group(); this.inner = new T.Group(); this.root.add(this.inner); this.inner.position.copy(this.t.center).negate();
     this.parts = {}; this.meshes = []; this.mats = {}; this.colors = colors;
     this.u = { uOld: { value: new T.Color(colors[inst.old].hex) }, uNew: { value: new T.Color(colors[inst.color ?? 0].hex) } };
     this.hint = { value: new T.Vector4(0, 0, 0, 0) }; this.hintN = { value: 0 };
-    for (const p of this.t.parts) this.parts[p.id] = this.make(p, this.inner);
+    for (const p of this.t.parts) if (!outer || !hidden(p, this.t)) this.parts[p.id] = this.make(p, this.inner);
     this.setStage(at);
   }
   mat(name) {
@@ -220,19 +217,19 @@ export class Model {
     if (name === 'paint') { if (this.inst.stages.includes('strip')) [color, metalness, roughness] = RAW[this.def.raw]; else color = this.colors[this.inst.old].hex; }
     const m = new T.MeshStandardMaterial({ color, metalness, roughness });
     if (name === 'glass') { m.transparent = true; m.opacity = .22; m.depthWrite = false; }
-    if (name === 'glow') { m.emissive = new T.Color('#ff8a1e'); m.emissiveIntensity = .15; }
+    if (name.startsWith('glow') || name === 'holo') { m.emissive = new T.Color(name === 'glow' ? '#ff8a1e' : name === 'glowM' ? '#ff1f8f' : '#12cfff'); m.emissiveIntensity = .15; } if (name === 'holo') { m.transparent = true; m.opacity = .5; m.depthWrite = false; } if (name === 'water') { m.transparent = true; m.opacity = .72; }
     if (name === 'fix') m.vertexColors = true;
     if (name.startsWith('decal')) { m.map = this.t.decals[name]; m.transparent = true; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.side = T.DoubleSide; }
     patch(m, { ...this.u, uHint: this.hint, uHintN: name === 'paint' ? this.hintN : { value: 0 } }); return this.mats[name] = m;
   }
   make(p, parent) {
-    const g = new T.Group(); g.position.set(...p.at); parent.add(g);
+    const g = new T.Group(); g.position.set(...p.at); if (p.q) g.quaternion.copy(p.q); parent.add(g);
     if (p.fix) { g.quaternion.setFromUnitVectors(V(0, 1, 0), V(...p.dir).normalize()); g.scale.setScalar(p.s); }
     const o = { id: p.id, def: p, g, home: g.position.clone(), homeQ: g.quaternion.clone(), meshes: [], out: false };
     for (const q of p.meshes) {
       const geo = new T.BufferGeometry(); for (const k in q.geo.attributes) geo.setAttribute(k, q.geo.attributes[k]); geo.setIndex(q.geo.index); geo.boundingSphere = q.geo.boundingSphere; geo.boundingBox = q.geo.boundingBox;
       const n = q.geo.attributes.position.count, aM = new T.BufferAttribute(new Float32Array(n * 4), 4), aN = new T.BufferAttribute(new Float32Array(n), 1); geo.setAttribute('aM', aM); geo.setAttribute('aN', aN);
-      const m = new T.Mesh(geo, this.mat(q.mat)); m.castShadow = q.mat !== 'glass' && !q.mat.startsWith('decal'); m.receiveShadow = true; if (q.mat === 'glass') m.renderOrder = 2;
+      const m = new T.Mesh(geo, this.mat(q.mat)); m.castShadow = q.mat !== 'glass' && !q.mat.startsWith('decal'); m.receiveShadow = true; if (q.mat === 'glass') m.renderOrder = 2; if (!/^(glass|decal|holo|water)/.test(q.mat)) m.layers.enable(2); // warstwa 2 dostaje ołówkowy kontur
       m.userData = { part: o, mat: q.mat, src: q.geo }; g.add(m); o.meshes.push(m); if (parent === this.inner) this.meshes.push(m);
     }
     return o;
@@ -240,7 +237,7 @@ export class Model {
   // Ustawia maski tak, jak wyglądają po ukończeniu etapów o indeksie < at
   setStage(at) {
     const s = this.inst.stages, left = k => s.indexOf(k) >= at, painted = s.includes('paint') && s.indexOf('paint') < at;
-    for (const m of this.meshes) this.fill(m, { wash: left('wash'), rust: left('rust') && metalNames.includes(m.userData.mat), strip: left('strip') && m.userData.mat === 'paint', polish: left('polish') }, painted && m.userData.mat === 'paint');
+    for (const k in this.parts) { const p = this.parts[k].def; if (p.ghost) this.parts[k].g.visible = at >= s.length; if (inner(p, this.t) || p.ghost) continue; for (const m of this.parts[k].meshes) this.fill(m, { wash: left('wash'), rust: left('rust') && metalNames.includes(m.userData.mat), strip: left('strip') && m.userData.mat === 'paint', polish: at < s.length }, painted && m.userData.mat === 'paint'); }
   }
   fill(m, on, neu) {
     const a = m.geometry.attributes, p = a.position, P = m.userData.part.def.at, sd = this.inst.seed % 97;

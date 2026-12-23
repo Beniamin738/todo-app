@@ -1,38 +1,69 @@
-// Automatyczny gracz: przechodzi cały proces odnawiania wybranych przedmiotów w przeglądarce.
-// Użycie: node tests/play.mjs mlynek,waga   (bez argumentu: wszystkie)
+// Automatyczny gracz. Przechodzi całe odnawianie samymi gestami palca (te same zdarzenia, które wysyła ekran dotykowy).
+//   node tests/play.mjs mlynek,waga         całe odnawianie wybranych przedmiotów (bez argumentu: wszystkie)
+//   node tests/play.mjs faults mlynek       każda możliwa usterka każdej części
+//   LEVEL=3 …                               narzędzia ulepszone do wskazanego poziomu
 import { createRequire } from 'node:module'; import { spawn, execSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const { chromium } = createRequire(execSync('npm root -g').toString().trim() + '/')('playwright');
-const root = fileURLToPath(new URL('..', import.meta.url)), port = 8200 + (process.pid % 700), only = process.argv[2]?.split(','), level = +(process.argv[3] ?? 0);
-const srv = spawn('node', ['server.cjs'], { cwd: root, env: { ...process.env, PORT: port }, stdio: 'ignore' }); await new Promise(r => setTimeout(r, 700)); let bad = 0;
+const args = process.argv.slice(2), deep = args[0] === 'faults' && !!args.shift(), root = fileURLToPath(new URL('..', import.meta.url)), port = 8200 + (process.pid % 700), only = args[0]?.split(','), level = +(process.env.LEVEL ?? 0);
+const srv = spawn('node', ['server.cjs'], { cwd: root, env: { ...process.env, PORT: port }, stdio: 'ignore' }); await new Promise(r => setTimeout(r, 700)); let bad = 0; const kinds = {};
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 try {
-  const c = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }), p = await c.newPage(); p.setDefaultTimeout(60000);
-  p.on('pageerror', e => { bad++; console.log('BŁĄD', e.message, e.stack?.slice(0, 400)); }); p.on('console', m => { if (m.type() === 'error') { bad++; console.log('KONSOLA', m.text().slice(0, 300)); } });
-  await p.goto(`http://localhost:${port}/?test`); await p.waitForFunction(() => window.dz);
-  const ids = only ?? await p.evaluate(async () => (await import('/js/data/items.js')).ITEMS.map(i => i.id));
-  for (const id of ids) {
-    const r = await p.evaluate(async ([id, level]) => {
-      const { ws, st, act } = window.dz, S = st.S; for (const k in S.tools) S.tools[k] = level; document.hidden || (window.requestAnimationFrame = () => 0);
-      const it = st.makeItem(id, { strip: id === 'zegarek' ? false : true }); if (!it.stages.includes('rust')) it.stages.splice(it.stages.indexOf('open'), 0, 'rust'); it.broken = [...st.breakable(id)].slice(0, 3); it.lost = { [it.broken[1]]: 1 }; it.hidden = null; S.stock.push(it); const t0 = performance.now(); act.work({ dataset: { id: it.id } }); const load = performance.now() - t0;
-      const dt = 1 / 60, times = {}; let clock = 0, maxBrush = 0; const step = n => { for (let i = 0; i < n; i++) { const a = performance.now(); ws.tick(dt); if (ws.act?.k === 'brush') maxBrush = Math.max(maxBrush, performance.now() - a); clock += dt; } }, ev = (x, y) => ({ pointerId: 1, clientX: x, clientY: y }), log = []; let guard = 0;
-      const settle = () => { ws.yaw = ws.ty; ws.pitch = ws.tp; step(1); };
-      while (ws.mode === 'work' && guard++ < 400) {
-        const s = ws.s, at = it.at, c0 = clock; if (ws.busy) { step(20); continue; } if (!s) break;
-        if (ws.surf) {
-          ws.setTool(s); let sweeps = 0; while (it.at === at && !ws.busy && sweeps < 45) {
-            if (sweeps) ws.show(); settle(); if (sweeps === 3 && s === 'wash') { ws.pack(); const left = ws.left, q = JSON.parse(JSON.stringify(it.prog)); it.prog = q; ws.enter(); if (Math.abs(ws.left - left) > ws.total * .05) log.push('zapis masek się rozjechał: ' + left.toFixed(2) + ' → ' + ws.left.toFixed(2)); ws.setTool(s); ws.show(); settle(); }
-            const pts = []; const v = new dz.T.Vector3(); for (const q of ws.stats) { if (q.done) continue; const P = q.m.geometry.attributes.position; for (let k = 0; k < q.on.length; k += 5) if (q.on[k] === 1) { v.fromBufferAttribute(P, k).applyMatrix4(q.m.matrixWorld); pts.push(ws.screen(v)); } } if (!pts.length) break; const x0 = Math.min(...pts.map(p => p[0])), x1 = Math.max(...pts.map(p => p[0])), y0 = Math.min(...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1])); let down = false, x = x0, dir = 1;
-            for (let y = y0; y <= y1 + 12 && !ws.busy; y += 24) { const row = pts.filter(p => Math.abs(p[1] - y) < 16); if (!row.length) continue; const a = Math.min(...row.map(p => p[0])), z = Math.max(...row.map(p => p[0])); for (let q = 0; q <= z - a + 15 && !ws.busy; q += 15) { x = dir > 0 ? a + q : z - q; if (!down) { ws.down(ev(x, y)); if (ws.act?.k !== 'brush') { ws.up(ev(x, y)); continue; } down = true; } else ws.move(ev(x, y)); step(1); } dir = -dir; } if (down && !ws.busy) ws.up(ev(x, y0)); else { ws.ptr.clear(); } sweeps++;
-          } if (sweeps >= 45) { log.push(`${s}: utknęło na ${(ws.progress * 100).toFixed(0)}%, zostało: ${ws.stats.filter(q => !q.done).map(q => `${q.m.userData.part.id}/${q.m.userData.mat} ${(q.left / q.total * 100).toFixed(0)}% z ${(q.total / ws.total * 100).toFixed(0)}%`).join(', ')}`); break; } times[s] = clock - c0; times[s + '#'] = sweeps; ws.ptr.clear(); continue;
-        }
-        const t = ws.list[0]; if (!t) { step(5); continue; } times[s] ??= 0; settle(); step(10); settle();
-        if (t.kind === 'put') { const w = ws.world(t.id), [x, y] = ws.screen(w); ws.carry(t.id, 100, 700, 1); ws.move(ev(x, y)); step(3); ws.up(ev(x, y)); step(14); if (ws.list.some(q => q.id === t.id && q.kind === 'put')) log.push('nie wchodzi: ' + t.id); }
-        else { ws.setTool(t.tool); let hit = false; for (const L of ws.list.filter(q => q.tool === t.tool)) { const [x, y] = ws.screen(ws.world(L.id)); ws.down(ev(x, y)); if (ws.act && ws.act.k !== 'orbit') { hit = true; if (L.kind === 'pull') { ws.move(ev(x + 30, y + 10)); step(3); ws.move(ev(x + 70, y + 20)); step(3); } else if (L.kind === 'unfix' || L.kind === 'fix') step(75); else step(4); ws.up(ev(x, y)); ws.ptr.clear(); break; } ws.up(ev(x, y)); ws.ptr.clear(); } if (!hit) { (it.miss ??= {})[t.id] = (it.miss[t.id] ?? 0) + 1; ws.show(); if (it.miss[t.id] > 4) { log.push(`nieosiągalne: ${s} ${t.kind} ${t.id}`); break; } } step(6); } times[s] += clock - c0;
-      }
-      let ok = ws.mode === 'ready'; if (ok) { ws.run(); step(60 * 5); ok = it.done && it.stars === 3; ws.render(); act.later(); }
-      return { id, ok, stars: it.stars, load: load | 0, maxBrush: maxBrush.toFixed(1), total: clock | 0, times: Object.entries(times).map(([k, v]) => k + ':' + Math.round(v)).join(' '), log, stage: ws.inst?.stages[it.at] };
-    }, [id, level]);
-    if (!r.ok || r.log.length) bad++; console.log(r.ok ? 'OK ' : 'ŹLE', r.id, `${r.total}s`, `wczytanie ${r.load}ms`, `pędzel max ${r.maxBrush}ms`, r.times, r.log.join('; '), r.ok ? '' : r.stage);
+  const c = await b.newContext({ viewport: { width: +(process.env.W ?? 390), height: +(process.env.H ?? 844) }, serviceWorkers: 'block' }), p = await c.newPage(); p.setDefaultTimeout(60000);
+  p.on('pageerror', e => { bad++; console.log('BŁĄD', e.message, e.stack?.slice(0, 500)); }); p.on('console', m => { if (m.type() === 'error') { bad++; console.log('KONSOLA', m.text().slice(0, 300)); } });
+  await p.goto(`http://localhost:${port}/?test`); await p.waitForFunction(() => window.dz); await p.evaluate(player, level);
+  for (const id of only ?? await p.evaluate(async () => (await import('/js/data/items.js')).ITEMS.map(i => i.id))) {
+    const r = await p.evaluate(([id, deep]) => deep ? window.allFaults(id) : window.playItem(id), [id, deep]); if (!r.ok) bad++;
+    for (const k of r.kinds) kinds[k] = 1; console.log(r.ok ? 'OK ' : 'ŹLE', r.id, r.info, r.log.join('; '));
   }
+  console.log('rodzaje usterek:', Object.keys(kinds).length, Object.keys(kinds).join(' '));
 } finally { await b.close(); srv.kill(); }
 process.exit(bad ? 1 : 0);
+
+// Kod działający na stronie
+function player(level) {
+  const { ws, st, act, T, view } = window.dz, S = st.S, dt = 1 / 60, ev = (x, y) => ({ pointerId: 1, clientX: x, clientY: y }); let clock = 0, log = [], where = ''; window.requestAnimationFrame = () => 0; S.tut = 9; for (const k in S.tools) S.tools[k] = level;
+  const step = n => { for (let i = 0; i < n; i++) { ws.tick(dt); clock += dt; } }, settle = () => { ws.yaw = ws.ty; ws.pitch = ws.tp; step(1); ws.zoom = ws.fz; ws.pan.copy(ws.to ?? new T.Vector3()); step(1); }, down = (x, y) => ws.down(ev(x, y)), move = (x, y) => ws.move(ev(x, y)), up = (x, y) => ws.up(ev(x, y));
+  const inside = (x, y, what) => { if (x < 4 || x > view.w - 4 || y < ws.inset[0] - 6 || y > view.h - ws.inset[1] + 6) { const t = `poza ekranem: ${where} ${what} (${x | 0},${y | 0})`; if (!log.includes(t)) log.push(t); } };
+  function gesture() { // jeden gest naprawy według jego własnej podpowiedzi
+    const g = ws.gest, k = g.kind, C = () => ws.scr(g.id), R = Math.min(60, ws.radius(ws.m.parts[g.id])), on = () => ws.gest === g; let [x, y] = C(); inside(x, y, 'część');
+    if (k === 'code') { const z = window.dz.puzzle; if (!z) return log.push('brak panelu łamigłówki'); const B = document.querySelectorAll('#code .board button'); z.t.forEach((_, i) => { for (let n = 0; z.t[i] !== z.answer[i] && n < 4 && !z.solved(); n++) B[i].click(); }); return 'code'; }
+    if (k === 'oil') { down(x, y); for (let i = 0; on() && i < 400 && g.level < g.auto().hold; i++) step(1); up(x, y); }
+    if (k === 'hammer') for (let i = 0; on() && i < 900; i++) { step(1); if (on() && g.auto().hit) { down(x, y); up(x, y); } }
+    if (k === 'solder') { let q = g.auto().to; inside(q[0], q[1], 'pęknięcie'); down(q[0], q[1]); for (let i = 0; on() && i < 900; i++) { q = g.auto().to; move(q[0], q[1]); step(1); } inside(q[0], q[1], 'koniec pęknięcia'); up(...q); }
+    if (k === 'wind') { let a = 0; down(x + R, y); for (let i = 0; on() && i < 900 && !g.auto().stop; i++) { a += .16; move(x + R * Math.cos(a), y + R * Math.sin(a)); step(1); } up(x, y); }
+    if (k === 'tune' || k === 'align') { let a = 0; down(x + R, y); for (let i = 0; on() && i < 900; i++) { const d = Math.max(-.12, Math.min(.12, g.auto().rot)); a += d; move(x + R * Math.cos(a), y + R * Math.sin(a)); step(1); } up(x, y); }
+    if (k === 'leak') { down(x, y); for (let i = 0; on() && i < 900; i++) { move(x + 30 * Math.sin(i / 5), y); step(1); } up(x, y); }
+    if (k === 'blow' || k === 'magnet') { let q = g.auto().to ?? [x, y]; [x, y] = q; down(x, y); for (let i = 0; on() && i < 1500; i++) { q = g.auto().to ?? q; x += (q[0] - x) * .12; y += (q[1] - y) * .12; move(x, y); step(1); } inside(x, y, 'koniec'); up(x, y); }
+    if (k === 'wires') for (let i = 0; on() && i < 9; i++) { const { from, to } = g.auto(); if (!from) break; inside(...from, 'wtyczka'); inside(...to, 'gniazdo'); down(...from); for (let n = 1; n <= 8; n++) { move(from[0] + (to[0] - from[0]) * n / 8, from[1] + (to[1] - from[1]) * n / 8); step(1); } up(...to); step(2); }
+    step(4); if (ws.gest === g) log.push(`gest nie kończy się: ${where} ${k}`);
+  }
+  function task() { // rozkręcanie, wyjmowanie i wkładanie
+    const t = ws.list[0]; settle(); if (t.kind === 'gest') { if (ws.tool !== t.tool) ws.setTool(t.tool); step(1); return ws.gest ? gesture() : log.push('brak gestu ' + t.g); }
+    if (t.kind === 'put') { const [x, y] = ws.scr(t.id), e = ws.trayIds.find(q => q.id === t.id && q.s === 1); inside(x, y, 'miejsce ' + t.id); ws.carry(e.key, 100, view.h - 160, 1); move(x, y); step(3); up(x, y); step(14); if (ws.list.some(q => q.id === t.id && q.kind === 'put')) log.push('nie wchodzi: ' + t.id); return; }
+    ws.setTool(t.tool); let hit = false; for (const L of ws.list.filter(q => q.tool === t.tool)) {
+      const [x, y] = ws.scr(L.id); inside(x, y, L.kind + ' ' + L.id); down(x, y); const a = ws.act; if (a && a.k !== 'orbit') { hit = a.t === undefined || a.t.id === L.id || a.t; if (a.k === 'pull') for (let i = 1; i < 9; i++) { move(x + i * 10, y + i * 2); step(1); } else if (a.k === 'turn') for (let i = 0; i < 240 && ws.act === a; i++) { if (a.nut) move(x + 24 * Math.sin(i / 5), y); step(1); } else step(4); up(x, y); ws.ptr.clear(); break; } up(x, y); ws.ptr.clear(); }
+    if (!hit) { const m = window.miss ??= {}, k = ws.inst.id + where + t.id; m[k] = (m[k] ?? 0) + 1; ws.show(); if (m[k] > 3) { log.push(`nieosiągalne: ${where} ${ws.s} ${t.kind} ${t.id}`); return 'stop'; } } step(6);
+  }
+  function surface() {
+    const s = ws.s, at = ws.inst.at, tool = { wash: 'wash', strip: 'strip', rust: 'rust', paint: 'paint' }[s]; ws.setTool(tool); let n = 0; const on = () => ws.inst.at === at && !ws.busy, v = new T.Vector3();
+    while (on() && n++ < 60) {
+      if (n > 1) ws.show(); settle(); const pts = []; for (const q of ws.stats) { if (q.done) continue; const P = q.m.geometry.attributes.position; for (let k = 0; k < q.on.length; k += 5) if (q.on[k] === 1) { v.fromBufferAttribute(P, k).applyMatrix4(q.m.matrixWorld); pts.push(ws.screen(v)); } } if (!pts.length) break;
+      if (s === 'wash') { const y0 = Math.min(...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1])); let d = false, dir = 1; for (let y = y0; y <= y1 + 14 && on(); y += 30) { const row = pts.filter(p => Math.abs(p[1] - y) < 18); if (!row.length) continue; const a = Math.min(...row.map(p => p[0])), z = Math.max(...row.map(p => p[0])); for (let q = 0; q <= z - a + 16 && on(); q += 16) { const x = dir > 0 ? a + q : z - q; if (!d) { down(x, y); if (ws.act?.k !== 'brush') { up(x, y); continue; } d = true; } else move(x, y); step(1); } dir = -dir; } if (on()) up(0, 0); ws.ptr.clear(); if (n === 2 && on()) { ws.pack(); const left = ws.left; ws.inst.prog = JSON.parse(JSON.stringify(ws.inst.prog)); ws.enter(); if (Math.abs(ws.left - left) > ws.total * .05) log.push('zapis masek się rozjechał'); ws.setTool(tool); } continue; }
+      for (let k = 0; k < 7 && on(); k++) { const q = pts[Math.random() * pts.length | 0]; down(...q); if (s === 'strip') step(55); else step(s === 'rust' ? 14 : 30); if (on()) up(...q); ws.ptr.clear(); }
+    }
+    if (on()) { log.push(`${s}: utknęło na ${(ws.progress * 100).toFixed(0)}%: ${ws.stats.filter(q => !q.done).map(q => q.m.userData.part.id + '/' + q.m.userData.mat).join(', ')}`); return 'stop'; } ws.ptr.clear();
+  }
+  function run(until) { let guard = 0; while (ws.mode === 'work' && guard++ < 700 && !until?.()) { if (ws.busy || ws.tr) { step(20); continue; } if (ws.surf) { if (surface()) return; continue; } if (ws.s === 'repair' && !ws.pr.job) { step(40); if (ws.pr.sus) { settle(); ws.setTool('lens'); const [x, y] = ws.scr(ws.pr.sus), id = ws.pr.sus; inside(x, y, 'lupa'); down(x, y); up(x, y); if (!ws.pr.job) { log.push(`lupa nie trafia: ${id}`); ws.look(ws.m.t.byId[id]); } } else act.test(); continue; } if (!ws.list.length) { step(5); continue; } const r = task(); if (r === 'stop') return; if (r === 'code') return 'code'; } if (guard >= 700) log.push('pętla bez końca: ' + ws.s); }
+  const go = async until => { while (run(until) === 'code') await new Promise(r => setTimeout(r, 900)); };
+  window.playItem = async id => {
+    log = []; clock = 0; const it = st.makeItem(id, { strip: true }), times = {}; if (!it.stages.includes('rust')) it.stages.splice(it.stages.indexOf('open'), 0, 'rust'); it.hidden = null; where = id; S.stock = [it]; const f = it.faults.map(f => f.p + ':' + f.k); const t0 = performance.now(); act.work({ dataset: { id: it.id } }); const load = performance.now() - t0;
+    for (const s of [...it.stages]) { const c = clock, at = it.stages.indexOf(s); await go(() => it.at !== at); times[s] = Math.round(clock - c); if (it.at === at) break; step(80); }
+    step(120); let ok = ws.mode === 'ready'; if (ok) { ws.run(); step(300); ok = it.done && it.stars === 3; if (!ok) log.push(`gwiazdki ${it.stars}: ${it.scores.map(x => x.toFixed(2))}`); ws.render(); } else log.push('stanęło: ' + ws.s); act.later(); if (!document.querySelector('#code').hidden) log.push('panel został');
+    return { id, ok: ok && !log.length, log, kinds: it.faults.map(f => f.k), info: `${clock | 0}s wczytanie ${load | 0}ms ${Object.entries(times).map(([k, v]) => k + ':' + v).join(' ')} [${f}]` };
+  };
+  window.allFaults = async id => {
+    log = []; clock = 0; const P = st.pool(id), seen = new Set(); let n = 0; const it = st.makeItem(id, { strip: false }); it.hidden = null; S.stock = [it]; act.work({ dataset: { id: it.id } });
+    for (const { id: p, kinds } of P) for (const k of kinds) { where = `${p}:${k}`; it.faults = [{ p, k }]; it.at = it.stages.indexOf('repair'); it.prog = null; it.scores = []; ws.mode = 'work'; ws.busy = false; ws.tr = null; ws.anims = []; ws.enter(); settle(); const at = it.at, c = clock; await go(() => it.at !== at); if (it.at === at) log.push('nienaprawione ' + where); if (clock - c > 45) log.push(`${where} trwało ${(clock - c) | 0}s`); seen.add(k); n++; ws.anims = []; }
+    ws.busy = false; act.leave(); return { id, ok: !log.length, log, kinds: [...seen], info: `${n} usterek, średnio ${(clock / n).toFixed(0)}s` };
+  };
+}

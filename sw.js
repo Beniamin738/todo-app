@@ -1,8 +1,8 @@
 // Tryb offline. Sieć ma pierwszeństwo, a gdy jej brak (albo zwleka), gra bierze pliki z pamięci.
-const CACHE = 'drugie-zycie-1';
+const CACHE = 'drugie-zycie-2';
 const FILES = ['./', 'index.html', 'css/style.css', 'manifest.webmanifest', 'vendor/three.js',
-  ...['main', 'state', 'kit', 'render', 'workshop', 'tools3d', 'shop3d', 'particles', 'audio', 'data/items', 'data/customers', 'data/upgrades', 'models/kuchnia', 'models/dom', 'models/technika', 'models/skarby'].map(f => `js/${f}.js`),
-  ...['baloo-2-latin', 'baloo-2-latin-ext', 'nunito-latin', 'nunito-latin-ext'].map(f => `fonts/${f}-wght-normal.woff2`),
+  ...['main', 'state', 'kit', 'mech', 'sketch', 'gestures', 'render', 'workshop', 'tools3d', 'shop3d', 'particles', 'audio', 'data/items', 'data/customers', 'data/upgrades', 'models/wnetrza', 'models/kuchnia', 'models/antyk', 'models/cyber', 'models/dom', 'models/technika', 'models/skarby'].map(f => `js/${f}.js`),
+  ...['caveat-brush-latin', 'caveat-brush-latin-ext', 'patrick-hand-latin', 'patrick-hand-latin-ext'].map(f => `fonts/${f}-400-normal.woff2`),
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));

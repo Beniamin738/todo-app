@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Drugie Życie</title>
-<meta name="claude:search" content="Gra mobilna po polsku: prowadzisz mały sklep ze starociami. Kupujesz zniszczone przedmioty na pchlim targu, rozkręcasz złożone modele 3D, czyścisz je z brudu, farby i rdzy, wymieniasz części, składasz, malujesz i sprzedajesz klientom. Ciepły, drewniany warsztat i sklepik 3D. Relaksujący symulator renowacji i sklepu.">
+<meta name="claude:search" content="Gra mobilna po polsku: prowadzisz mały sklep ze starociami narysowany ołówkiem. Kupujesz zepsute, kolorowe przedmioty 3D, od antycznej klepsydry po cyberpunkowego drona, zaglądasz do mechanizmu, szukasz usterek próbą i lupą, naprawiasz je różnymi narzędziami i sprzedajesz klientom. Symulator naprawiania zegarów, kół zębatych i elektroniki.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="description" content="Kupuj zniszczone starocie, rozkręcaj je, odnawiaj i sprzedawaj we własnym sklepiku.">
-<meta name="theme-color" content="#1f4544">
+<meta name="description" content="Szkicownik pełen zepsutych rzeczy. Znajdź usterki w mechanizmach, napraw je i sprzedaj we własnym sklepiku.">
+<meta name="theme-color" content="#f6f1e4">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Drugie Życie">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -29,15 +29,18 @@
     <button data-a="nav" data-to="upgrades"><svg viewBox="0 0 28 28"><path d="M14 24V6M6.500 13L14 5l7.500 8M7 24h14"/></svg>Ulepszenia</button>
     <button data-a="nav" data-to="album"><svg viewBox="0 0 28 28"><path d="M14 7c-3-2.500-7-2.500-11-2v17c4-.500 8-.500 11 2 3-2.500 7-2.500 11-2V5c-4-.500-8-.500-11 2zm0 0v17"/></svg>Album</button>
   </nav>
+  <canvas id="ov"></canvas>
   <div id="pad"></div>
   <section id="work" hidden aria-label="Odnawianie">
     <div id="worktop"><button class="round" data-a="leave" aria-label="Wróć do warsztatu"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div><h1 id="stagename"></h1><div id="dots"></div></div><button id="showme" data-a="showme">Pokaż</button></div>
-    <div id="workbot"><div id="tray" hidden></div><div id="colors" hidden></div><p id="tip" role="status"></p><div id="progrow"><div class="bar"><i id="fill"></i></div><button id="enough" data-a="enough" hidden>Wystarczy</button></div><div id="tools"></div><button id="run" class="go" data-a="run" hidden>Uruchom</button></div>
+    <div id="workbot"><div id="mech" hidden><button id="test" class="go" data-a="test">Próba</button><span id="count"></span><button data-a="schema">Schemat</button></div><div id="tray" hidden></div><div id="colors" hidden></div><p id="tip" role="status"></p><div id="progrow"><div class="bar"><i id="fill"></i></div><button id="enough" data-a="enough" hidden>Wystarczy</button></div><div id="tools"></div><button id="run" class="go" data-a="run" hidden>Uruchom</button></div>
   </section>
+  <div id="info" role="status"></div>
+  <div id="code" hidden></div>
   <section id="reveal" hidden aria-label="Efekt pracy"></section>
   <div id="sheet" hidden></div>
   <div id="toast" role="status"></div>
-  <div id="boot"><b>Drugie Życie</b><span>Rozkładam narzędzia…</span></div>
+  <div id="boot"><b>Drugie Życie</b><span>Ostrzę ołówki…</span></div>
 </div>
 <script type="module" src="js/main.js"></script>
 </body>
