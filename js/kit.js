@@ -90,7 +90,7 @@ export const around = (g, n, R, y = 0, a0 = 0) => merge([...Array(n)].map((_, i)
 /* ---------- materiały ---------- */
 // [kolor, metaliczność, szorstkość, czy rdzewieje]
 const M = {
-  bronze: ['#8f6a35', 1, .38, 1], patina: ['#4f7363', .55, .6, 1], stone: ['#c9bda4', 0, .85], clay: ['#5e3226', 0, .75], oak: ['#4a2f1e', 0, .6], water: ['#5fb4d6', .1, .08], rope: ['#c8a870', 0, .95],
+  bronze: ['#8f6a35', 1, .38, 1], mosiadz: ['#9a7430', .3, .55, 1], patina: ['#4f7363', .55, .6, 1], stone: ['#c9bda4', 0, .85], clay: ['#5e3226', 0, .75], oak: ['#4a2f1e', 0, .6], water: ['#5fb4d6', .1, .08], rope: ['#c8a870', 0, .95],
   carbon: ['#17181c', .35, .4], pcb: ['#173b36', .1, .5], alu: ['#d6dae0', .9, .34, 1], plast: ['#bfc0c0', 0, .35], neon: ['#9c2052', .1, .3], lime: ['#62792c', .05, .4],
   w_czerwony: ['#7f1d1c', 0, .5], w_niebieski: ['#223a66', 0, .5], w_żółty: ['#a47a22', 0, .5], w_zielony: ['#24523a', 0, .5],
   orange: ['#b04e1c', .05, .4], glowC: ['#35e6ff', 0, .35], glowM: ['#ff3fa4', 0, .35], holo: ['#5df0ff', 0, .3],
@@ -207,7 +207,7 @@ export function vnoise(x, y, z) {
   const h = (a, b, c) => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return s - Math.floor(s); }, i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = x - i, g = y - j, e = z - k, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), w = e * e * (3 - 2 * e), m = (a, b, t) => a + (b - a) * t;
   return m(m(m(h(i, j, k), h(i + 1, j, k), u), m(h(i, j + 1, k), h(i + 1, j + 1, k), u), v), m(m(h(i, j, k + 1), h(i + 1, j, k + 1), u), m(h(i, j + 1, k + 1), h(i + 1, j + 1, k + 1), u), v), w);
 }
-export const CH = { wash: 0, rust: 1, strip: 2, polish: 3 };
+export const CH = { wash: 0, rust: 1, strip: 2, polish: 3, bath: 1 };
 
 // Części wnętrza (razem ze śrubami mostków) i te z nich, których nie widać w zamkniętym przedmiocie
 export const inner = (p, t) => !!(p.in || (p.fix && t.byId[p.of]?.in));
@@ -222,10 +222,10 @@ export class Model {
     this.setStage(at);
   }
   mat(name) {
-    if (this.mats[name]) return this.mats[name];
-    let [color, metalness, roughness] = M[name] ?? ['#ffffff', 0, .55];
+    if (this.mats[name]) return this.mats[name]; const as = this.def.variants?.[this.inst.v ?? 0]?.mats?.[name] ?? name;
+    let [color, metalness, roughness] = M[as] ?? ['#ffffff', 0, .55];
     if (name === 'fix') [metalness, roughness] = [.9, .3];
-    if (name === 'paint') { if (this.inst.stages.includes('strip')) [color, metalness, roughness] = RAW[this.def.raw]; else color = this.colors[this.inst.old].hex; }
+    if (name === 'paint') { if (this.inst.stages.includes('strip') || this.inst.chip) [color, metalness, roughness] = RAW[this.def.raw]; else color = this.colors[this.inst.old].hex; }
     const m = new T.MeshStandardMaterial({ color, metalness, roughness });
     if (name === 'glass') { m.transparent = true; m.opacity = .22; m.depthWrite = false; }
     if (name.startsWith('glow') || name === 'holo') { m.emissive = new T.Color(name === 'glow' ? '#ff8a1e' : name === 'glowM' ? '#ff1f8f' : '#12cfff'); m.emissiveIntensity = .15; } if (name === 'holo') { m.transparent = true; m.opacity = .5; m.depthWrite = false; } if (name === 'water') { m.transparent = true; m.opacity = .72; }
@@ -247,14 +247,14 @@ export class Model {
   }
   // Ustawia maski tak, jak wyglądają po ukończeniu etapów o indeksie < at
   setStage(at) {
-    const s = this.inst.stages, left = k => s.indexOf(k) >= at, painted = s.includes('paint') && s.indexOf('paint') < at;
-    for (const k in this.parts) { const p = this.parts[k].def; if (p.ghost) this.parts[k].g.visible = at >= s.length; if (inner(p, this.t) || p.ghost) continue; for (const m of this.parts[k].meshes) this.fill(m, { wash: left('wash'), rust: left('rust') && metalNames.includes(m.userData.mat), strip: left('strip') && m.userData.mat === 'paint', polish: at < s.length }, painted && m.userData.mat === 'paint'); }
+    const s = this.inst.stages, left = k => s.indexOf(k) >= at, pat = this.inst.finish === 'patyna', painted = s.includes('paint') && s.indexOf('paint') < at;
+    for (const k in this.parts) { const p = this.parts[k].def; if (p.ghost) this.parts[k].g.visible = at >= s.length; if (inner(p, this.t) || p.ghost) continue; for (const m of this.parts[k].meshes) this.fill(m, { wash: left('wash'), rust: metalNames.includes(m.userData.mat) && (left('bath') ? .22 : left('rust') ? .34 : pat ? .57 : 0), strip: (left('strip') || (pat && this.inst.chip)) && m.userData.mat === 'paint', polish: at < s.length || pat }, painted && m.userData.mat === 'paint'); }
   }
   fill(m, on, neu) {
     const a = m.geometry.attributes, p = a.position, P = m.userData.part.def.at, sd = this.inst.seed % 97;
     for (let i = 0; i < p.count; i++) {
-      a.aM.array[i * 4] = on.wash ? 1 : 0; a.aM.array[i * 4 + 2] = on.strip ? 1 : 0; a.aM.array[i * 4 + 3] = on.polish ? 1 : 0; a.aN.array[i] = neu ? 1 : 0;
-      a.aM.array[i * 4 + 1] = on.rust && vnoise((p.getX(i) + P[0]) * 1.7 + sd, (p.getY(i) + P[1]) * 1.7, (p.getZ(i) + P[2]) * 1.7) > .34 ? 1 : 0;
+      a.aM.array[i * 4] = on.wash ? 1 : 0; a.aM.array[i * 4 + 2] = on.strip ? 1 : 0; a.aM.array[i * 4 + 3] = on.polish ? this.inst.finish === 'patyna' ? .62 : 1 : 0; a.aN.array[i] = neu ? 1 : 0;
+      a.aM.array[i * 4 + 1] = on.rust && vnoise((p.getX(i) + P[0]) * 1.7 + sd, (p.getY(i) + P[1]) * 1.7, (p.getZ(i) + P[2]) * 1.7) > on.rust ? 1 : 0;
     }
     a.aM.needsUpdate = a.aN.needsUpdate = true;
   }

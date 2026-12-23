@@ -2,7 +2,7 @@
 // bonus(inst, item) – dodatek, gdy rzecz trafia w gust. story – zlecenia opowiadające historię, po kolei. jobs – zwykłe zlecenia.
 export const CUSTOMERS = [
   {
-    id: 'kolekcjoner', name: 'Kolekcjoner', hint: 'Dopłaca za starożytności, skarby i 3 gwiazdki', base: .94, haggle: .5, stay: .75,
+    id: 'kolekcjoner', name: 'Kolekcjoner', hint: 'Dopłaca za starożytności, skarby i 3 gwiazdki', base: .94, pat: 0.12, haggle: .5, stay: .75,
     bonus: (i, d) => (d.cat === 'skarby' || d.cat === 'antyk' ? .12 : 0) + (i.rare ? .15 : 0) + (i.stars === 3 ? .06 : 0),
     lines: ['Proszę nie zawijać. I proszę nie wystawiać rachunku.', 'Mam puste miejsce w gablocie. Od dawna wiem, czyje.', 'Ładna robota. Prawie nie widać, że ktoś przez to płakał.', 'Szukałem tego dłużej, niż wypada przyznać.'],
     jobs: ['Dyskretnie i dokładnie. W tej kolejności.', 'Poprzedni rzemieślnik zadawał pytania. Dlatego jest poprzedni.'],
@@ -14,7 +14,7 @@ export const CUSTOMERS = [
     ],
   },
   {
-    id: 'studentka', name: 'Iga', hint: 'Bierze technikę i neony, ale liczy każdy grosz', base: .86, haggle: .45, stay: .9,
+    id: 'studentka', name: 'Iga', hint: 'Bierze technikę i neony, ale liczy każdy grosz', base: .86, pat: -0.02, haggle: .45, stay: .9,
     bonus: (i, d) => d.cat === 'technika' || d.cat === 'cyber' ? .16 : 0,
     lines: ['Działa? Serio działa? Dobra, w tym miesiącu nie jem.', 'Mam tyle, ile mam. Reszta poszła na czynsz.', 'Współlokatorka mnie zabije. Biorę.', 'Nie patrz tak. To inwestycja.'],
     jobs: ['Zapłacę po wypłacie. Żartuję. Mam przy sobie.', 'Znalazłam przy śmietniku. Szkoda mi się zrobiło.'],
@@ -26,7 +26,7 @@ export const CUSTOMERS = [
     ],
   },
   {
-    id: 'lowca', name: 'Handlarz', hint: 'Zaczyna nisko, ale daje się namówić na więcej', base: .8, haggle: .75, stay: .8, extra: .08,
+    id: 'lowca', name: 'Handlarz', hint: 'Zaczyna nisko, ale daje się namówić na więcej', base: .8, pat: 0, haggle: .75, stay: .8, extra: .08,
     bonus: () => 0,
     lines: ['Gotówka, bez papierów, bez pamięci.', 'Za rogiem dają połowę. Za rogiem też oszukują.', 'Widziałem lepsze. Dziś w nocy nie widziałem.', 'Nie targuj się ze mną. No dobra, trochę.'],
     jobs: ['Zrób, żeby chodziło. Skąd to mam, to inna rozmowa.', 'Mam na to kupca. Kupiec nie lubi czekać.'],
@@ -38,7 +38,7 @@ export const CUSTOMERS = [
     ],
   },
   {
-    id: 'babcia', name: 'Pani Zofia', hint: 'Szuka rzeczy do domu, najlepiej w starym kolorze', base: .93, haggle: .5, stay: .95,
+    id: 'babcia', name: 'Pani Zofia', hint: 'Szuka rzeczy do domu, najlepiej w starym kolorze', base: .93, pat: 0.1, haggle: .5, stay: .95,
     bonus: (i, d) => (d.cat === 'kuchnia' || d.cat === 'dom' ? .12 : 0) + (i.color == null ? .05 : 0),
     lines: ['Mieliśmy taki sam. Zabrali go razem z resztą.', 'W moim wieku kupuje się rzeczy, które przeżyją.', 'Ładne. A ładnych rzeczy nie zostawia się na widoku.', 'Proszę dobrze zapakować. Mam ciekawskich sąsiadów.'],
     jobs: ['Za moich czasów naprawiało się rzeczy. Ludzi też próbowaliśmy.', 'Sama bym to zrobiła, ale ręce już nie te. Oko nadal tak.'],
@@ -50,7 +50,7 @@ export const CUSTOMERS = [
     ],
   },
   {
-    id: 'dekorator', name: 'Scenograf', hint: 'Dopłaca za świeżo pomalowane rzeczy', base: .93, haggle: .45, stay: .7,
+    id: 'dekorator', name: 'Scenograf', hint: 'Dopłaca za świeżo pomalowane rzeczy', base: .93, pat: -0.1, haggle: .45, stay: .7,
     bonus: i => i.color != null ? .16 : 0,
     lines: ['Ten kolor kłamie w dokładnie właściwy sposób.', 'Z trzeciego rzędu będzie wyglądać jak prawda.', 'W drugim akcie ktoś tym rzuci. Dlatego płacę teraz.', 'Budżet mamy żaden. Biorę.'],
     jobs: ['Premiera w piątek. Jak zwykle nic nie działa, łącznie z reżyserem.', 'Musi wyglądać na zniszczone i działać za każdym razem.'],
@@ -62,7 +62,7 @@ export const CUSTOMERS = [
     ],
   },
   {
-    id: 'zero', name: 'Zero', hint: 'Przepłaca za neony i rzadkie okazy, nie lubi się targować', base: .97, haggle: .25, stay: .6,
+    id: 'zero', name: 'Zero', hint: 'Przepłaca za neony i rzadkie okazy, nie lubi się targować', base: .97, pat: 0.06, haggle: .25, stay: .6,
     bonus: (i, d) => (d.cat === 'cyber' ? .14 : 0) + (i.rare ? .12 : 0),
     lines: ['Skan czysty. Biorę.', 'Nie pytaj, do czego. Nie zapytam, skąd.', 'Cena bez znaczenia. Czas ma znaczenie.', 'Lubię rzeczy, które ktoś otwierał rękami.'],
     jobs: ['Serwis pyta o numer seryjny. Ty nie pytasz.', 'Otwórz, napraw, zapomnij.'],

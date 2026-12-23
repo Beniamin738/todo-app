@@ -46,7 +46,7 @@ function shot(root, radius, size, yaw, pitch, dark, w = size > 200 ? 1.7 : 1.4) 
   const c = document.createElement('canvas'); c.width = c.height = size; c.getContext('2d').drawImage(canvas, 0, 0); ts.remove(root); [cut.k.value, cut.pitch.value] = was;
   renderer.setPixelRatio(view.dpr); renderer.setSize(view.w, view.h, false); return c;
 }
-export function keyOf(i, which) { const at = which === 'before' ? 0 : which === 'after' ? 9 : i.at; return [i.type, i.seed, i.old, i.color, i.stages.join(), at].join('|'); }
+export function keyOf(i, which) { const at = which === 'before' ? 0 : which === 'after' ? 9 : i.at; return [i.type, i.seed, i.old, i.color, i.stages.join(), at, i.v ?? 0, i.finish ?? '', i.chip ? 1 : 0].join('|'); }
 export function thumbNow(inst, which = 'now', size = 280) {
   const key = keyOf(inst, which); let c = thumbs.get(key); if (c) return c;
   const def = itemById[inst.type], at = which === 'before' ? 0 : which === 'after' ? 9 : inst.at, m = new Model(def, inst, at, COLORS, true);
@@ -69,7 +69,7 @@ export function partShot(m, id, size = 150, s = 1) { // miniatura części do ta
   const v = m.def.open, c = shot(root, b.radius * .9, size, v[0] + .3, v[1] * .85 + .1); o.meshes.forEach(q => q.geometry.dispose()); return c;
 }
 // Miniatury: najpierw z pamięci, potem z bazy w telefonie, a dopiero na końcu renderowane, po jednej na klatkę.
-const VER = 'v5|'; let base; const db = () => base ??= new Promise(ok => { try { const q = indexedDB.open('drugie-zycie-mini', 1); q.onupgradeneeded = () => q.result.createObjectStore('m'); q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => ok(null); } catch { ok(null); } });
+const VER = 'v6|'; let base; const db = () => base ??= new Promise(ok => { try { const q = indexedDB.open('drugie-zycie-mini', 1); q.onupgradeneeded = () => q.result.createObjectStore('m'); q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => ok(null); } catch { ok(null); } });
 const read = async k => { const d = await db(); return d && new Promise(ok => { const q = d.transaction('m').objectStore('m').get(VER + k); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); };
 async function write(k, c) { const d = await db(); if (d) c.toBlob(b => { if (!b) return; const s = d.transaction('m', 'readwrite').objectStore('m'), n = s.count(); n.onsuccess = () => { if (n.result > 240) s.clear(); s.put(b, VER + k); }; }, 'image/webp', .9); }
 export async function thumb(el, inst, which) {

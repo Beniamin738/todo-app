@@ -77,13 +77,13 @@ export { fixGeo };
 export const FAULTS = {
   worn: { gear: 'wyłamane zęby', spring: 'pęknięta sprężyna', coilspring: 'zmęczona sprężyna', shaft: 'starty czop', motor: 'spalone uzwojenie', coil: 'przepalone uzwojenie', plug: 'nie działa, do wymiany', any: 'zużyta, do wymiany' },
   dry: { any: 'zatarte, brakuje oleju' }, bent: { any: 'skrzywione, trzeba wyprostować' }, dust: { any: 'zapchane kurzem' }, bits: { any: 'między zębami utknęły śrubki' }, crack: { any: 'pęknięte połączenie, do przelutowania' },
-  wires: { any: 'przewody wypadły z gniazd' }, tune: { any: 'rozregulowane' }, unwound: { any: 'sprężyna straciła naciąg' }, leak: { any: 'nieszczelne połączenie' }, code: { any: 'przerwany obwód w układzie' },
+  wires: { any: 'przewody wypadły z gniazd' }, tune: { any: 'rozregulowane' }, unwound: { any: 'sprężyna straciła naciąg' }, leak: { any: 'nieszczelne połączenie' }, code: { any: 'przerwany obwód w układzie' }, key: { any: 'klucz zaginął, trzeba dorobić nowy' },
 };
-export const KINDS = { gear: ['worn', 'dry', 'bent', 'dust', 'bits'], shaft: ['dry', 'bent', 'worn'], spring: ['unwound', 'worn'], coilspring: ['worn', 'dry'], osc: ['tune', 'dry', 'bent'], board: ['crack', 'dust'], chip: ['code', 'crack'], motor: ['worn', 'dry', 'dust'], coil: ['crack', 'worn'], plug: ['worn'], wires: ['wires'], pipe: ['leak'], dial: ['tune', 'dust'], comb: ['bent', 'dust'] };
+export const KINDS = { gear: ['worn', 'dry', 'bent', 'dust', 'bits'], shaft: ['dry', 'bent', 'worn'], spring: ['unwound', 'worn'], coilspring: ['worn', 'dry'], osc: ['tune', 'dry', 'bent'], board: ['crack', 'dust'], chip: ['code', 'crack'], motor: ['worn', 'dry', 'dust'], coil: ['crack', 'worn'], plug: ['worn'], wires: ['wires'], pipe: ['leak'], dial: ['tune', 'dust'], comb: ['bent', 'dust'], key: ['key'] };
 const FINISH = { gear: ['align'], motor: ['solder', 'lut'], coil: ['solder', 'lut'], shaft: ['hammer', 'hammer'], spring: ['wind', 'crank'] };
 export const STEPS = (k, kind) => ({
   worn: [{ g: 'pull', tool: 'pliers' }, { g: 'put' }, ...(FINISH[kind] ? [{ g: FINISH[kind][0], tool: FINISH[kind][1] ?? null }] : [])], dry: [{ g: 'oil', tool: 'oil' }], bent: [{ g: 'hammer', tool: 'hammer' }], dust: [{ g: 'blow', tool: 'air' }], bits: [{ g: 'magnet', tool: 'magnet' }], crack: [{ g: 'solder', tool: 'lut' }],
-  wires: [{ g: 'wires', tool: 'pliers' }], tune: [{ g: 'tune', tool: 'meter' }], unwound: [{ g: 'wind', tool: 'crank' }], leak: [{ g: 'leak', tool: 'wrench' }], code: [{ g: 'code', tool: 'link' }],
+  wires: [{ g: 'wires', tool: 'pliers' }], tune: [{ g: 'tune', tool: 'meter' }], unwound: [{ g: 'wind', tool: 'crank' }], leak: [{ g: 'leak', tool: 'wrench' }], code: [{ g: 'code', tool: 'link' }], key: [{ g: 'key', tool: 'file' }],
 }[k]);
 export const faultText = (k, kind) => FAULTS[k][kind] ?? FAULTS[k].any;
 
@@ -102,5 +102,5 @@ export function covering(parts) {
 // Które usterki mogą się trafić na której części
 export function faultPool(parts) {
   const cov = covering(parts), depth = (id, s = new Set()) => { for (const c of cov[id] ?? []) if (!s.has(c)) { s.add(c); depth(c, s); } return s; };
-  return flow(parts).map(p => { const n = depth(p.id).size, loop = depth(p.id).has(p.id); return { id: p.id, kinds: (p.can ?? KINDS[p.kind] ?? []).filter(k => k !== 'worn' || (n <= 3 && !loop)) }; }).filter(p => p.kinds.length);
+  return flow(parts).map(p => { const n = depth(p.id).size, loop = depth(p.id).has(p.id); return { id: p.id, must: p.must, kinds: (p.can ?? KINDS[p.kind] ?? []).filter(k => k !== 'worn' || (n <= 3 && !loop)) }; }).filter(p => p.kinds.length);
 }

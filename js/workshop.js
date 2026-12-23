@@ -4,6 +4,7 @@ import { Model, CH, template, inner, vnoise } from './kit.js';
 import { flow, covering, faultPool, STEPS, faultText } from './mech.js';
 import { GESTURE } from './gestures.js';
 import { Pen, CUE } from './sketch.js';
+import { STAND, use } from './stanowiska.js';
 import { renderer, draw, lights, view, pose, partShot, glow, tickBoil, mood } from './render.js';
 import { Particles } from './particles.js';
 import { tool3d } from './tools3d.js';
@@ -13,10 +14,11 @@ import * as snd from './audio.js';
 
 export const STAGES = {
   wash: { name: 'Mycie', tool: 'wash', tip: 'Pocieraj, aż zejdzie brud' }, strip: { name: 'Stara farba', tool: 'strip', tip: 'Przytrzymaj w miejscu, a farba zejdzie coraz szerzej' }, rust: { name: 'Rdza', tool: 'rust', tip: 'Dotykaj plam rdzy. Każda kropla rozchodzi się sama' },
+  bath: { name: 'Kąpiel z prądem' }, sharp: { name: 'Ostrzenie' },
   open: { name: 'Rozkręcanie' }, repair: { name: 'Mechanizm' }, close: { name: 'Składanie' }, paint: { name: 'Malowanie', tool: 'paint', tip: 'Dotknij elementu, a kolor sam się rozleje' },
 };
 export const OUTSIDE = [['wash', 'Gąbka'], ['strip', 'Opalarka'], ['rust', 'Odrdzewiacz'], ['paint', 'Pistolet']];
-export const INSIDE = [['lens', 'Lupa'], ['screw', 'Wkrętak'], ['wrench', 'Klucz'], ['pliers', 'Szczypce'], ['hammer', 'Młotek'], ['oil', 'Oliwiarka'], ['lut', 'Lutownica'], ['air', 'Dmuchawa'], ['magnet', 'Magnes'], ['crank', 'Korbka'], ['meter', 'Miernik'], ['link', 'Złącze']];
+export const INSIDE = [['lens', 'Lupa'], ['screw', 'Wkrętak'], ['wrench', 'Klucz'], ['pliers', 'Szczypce'], ['hammer', 'Młotek'], ['oil', 'Oliwiarka'], ['lut', 'Lutownica'], ['air', 'Dmuchawa'], ['magnet', 'Magnes'], ['crank', 'Korbka'], ['meter', 'Miernik'], ['link', 'Złącze'], ['file', 'Pilnik']];
 export const toolName = Object.fromEntries([...OUTSIDE, ...INSIDE]);
 const SURF = ['wash', 'strip', 'rust', 'paint'], FIXTOOL = { screw: ['screw', 'screw'], nut: ['wrench', 'wrench'], peg: ['pliers', 'hammer'] };
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), AXIS = { x: V(1, 0, 0), y: UP, z: V(0, 0, 1) };
@@ -39,7 +41,7 @@ export class Workshop {
     this.stop(); this.inst = inst; this.levels = levels; this.def = itemById[inst.type]; this.m = new Model(this.def, inst, inst.at, COLORS); this.scene.add(this.m.root); this.tool = null; this.mode = 'work'; this.uz = 1; this.order = flow(this.m.t.parts); this.cov = covering(this.m.t.parts);
     this.expose(); this.enter(); this.resize(); [this.yaw, this.pitch] = [this.ty + .9, this.tp + .2]; this.zoom = this.fz; this.pan.set(0, 0, 0);
   }
-  stop() { this.ptr.clear(); this.act = this.gest = this.tr = null; snd.toolStop(); this.anims = []; this.waves = []; this.fade.clear(); this.unmark(); this.m?.dispose(); this.m2?.dispose(); this.m = this.m2 = null; this.setTool(null); this.focus = null; this.pen.begin(0); }
+  stop() { this.film?.cancel(); this.film = null; this.swing = null; this.leaveStand(); this.ptr.clear(); this.act = this.gest = this.tr = null; snd.toolStop(); this.anims = []; this.waves = []; this.fade.clear(); this.unmark(); this.m?.dispose(); this.m2?.dispose(); this.m = this.m2 = null; this.setTool(null); this.focus = null; this.pen.begin(0); }
 
   /* ---- które wierzchołki w ogóle da się dotknąć ---- */
   expose() {
@@ -60,9 +62,10 @@ export class Workshop {
     this.outer = outer; outer.forEach((m, i) => m.userData.ex = e[i]);
   }
 
+  leaveStand() { this.sp?.end(); this.sp = null; if (this.m) this.m.root.position.set(0, 0, 0); }
   /* ---- etapy ---- */
   enter() {
-    const i = this.inst, s = this.s, m = this.m; this.unmark(); this.stats = null; this.busy = false; this.idle = 0; this.gest = this.tr = this.focus = null; this.waves = []; this.uz = 1;
+    this.leaveStand(); const i = this.inst, s = this.s, m = this.m; this.unmark(); this.stats = null; this.busy = false; this.idle = 0; this.gest = this.tr = this.focus = null; this.waves = []; this.uz = 1;
     m.setStage(i.at); m.hint.value.set(0, 0, 0, 0); m.hintN.value = 0;
     if (!i.prog || i.prog.s !== s) i.prog = s === 'repair' ? { s, out: [], known: [], fixed: [], ok: [], sus: null, job: null, step: 0, q: [], wrong: 0 } : { s, out: [], got: [] };
     const pr = i.prog, open = ['open', 'repair', 'close'].includes(s), ir = i.stages.indexOf('repair');
@@ -73,6 +76,7 @@ export class Workshop {
     if (i.at <= ir) for (const f of i.faults) if (!(s === 'repair' && pr.fixed.includes(f.p)) && m.parts[f.p]) this.spoil(f);
     if (this.surf) { this.scan(pr.q); if (s === 'paint') { i.color ??= this.cb.defaultColor(); this.color(i.color); } }
     if (!s) return this.cb.done();
+    if (STAND[s]) { this.setTool(null); this.uz = s === 'bath' ? .66 : 1; this.need = []; this.turn(...this.def.view); this.m.root.updateMatrixWorld(true); this.sp = STAND[s](this); this.cb.stage(s); this.cb.ui(); return; }
     if (s === 'repair') { this.need = ['lens']; if (pr.job) { this.focus = pr.job; const st = this.steps()[pr.step]; if (st?.g === 'put') m.parts[pr.job].g.visible = false; if (pr.step > 0 && st?.g !== 'put') this.heal(m.parts[pr.job], true); } this.refresh(); } else if (!this.surf) this.refresh(true);
     const v = s === 'repair' ? this.def.open : this.surf ? this.def.view : null; if (v) this.turn(...v); this.cb.stage(s); this.cb.ui();
   }
@@ -89,9 +93,9 @@ export class Workshop {
   wiresOf(id) { return Object.values(this.m.parts).filter(p => p.def.wire?.of === id); }
   next(score) {
     if (this.busy) return; this.busy = true; const i = this.inst; if (score != null) i.scores.push(score); this.act = this.gest = null; snd.toolStop(); this.unmark(); this.focus = null; this.waves = [];
-    if (this.s === 'wash' && i.hidden) { const h = i.hidden; i.hidden = null; setTimeout(() => this.cb.hint(h === 'rust' ? 'Pod brudem wyszła rdza!' : 'Pod brudem jest stara farba do zdarcia!', 2600), 900); }
+    this.cb.left?.(this.s); if (this.s === 'wash' && i.hidden) { const h = i.hidden; i.hidden = null; setTimeout(() => this.cb.hint(h !== 'strip' ? 'Pod brudem wyszła rdza!' : 'Pod brudem jest stara farba do zdarcia!', 2600), 900); }
     snd.fx.stage(); snd.haptic([20, 40, 30]); this.sparkle(20); i.at++; i.prog = null; this.cb.save(); this.cb.ui(); const end = i.at >= i.stages.length;
-    this.after(end ? .5 : 1, () => { if (!end) { this.busy = false; return this.enter(); } this.turn(...this.def.view); this.setTool(null); this.shine(() => { this.busy = false; this.m.setStage(99); for (const id in this.m.parts) { const p = this.m.parts[id]; p.g.visible = !inner(p.def, this.m.t) || !!p.def.peek; } this.mode = 'ready'; this.cb.done(); }); });
+    this.after(end ? .5 : 1, () => { this.leaveStand(); if (!end) { this.busy = false; return this.enter(); } this.turn(...this.def.view); this.setTool(null); this.shine(() => { this.busy = false; this.m.setStage(99); for (const id in this.m.parts) { const p = this.m.parts[id]; p.g.visible = !inner(p.def, this.m.t) || !!p.def.peek; } this.mode = 'ready'; this.cb.done(); }); });
   }
   // Na koniec po całym przedmiocie przechodzi połysk
   shine(cb) { const R = this.m.t.radius, c = this.m.t.center.y; snd.tone(700, 0, 1, .06, 'triangle', 2100); this.anim(1.1, t => { const y = c + R * (1 - 2 * t); for (const m of this.outer) { const p = m.userData.part.def.at[1], q = m.geometry.attributes.position, a = m.geometry.attributes.aM; let ch = false; for (let k = 0; k < q.count; k++) if (a.array[k * 4 + 3] && q.getY(k) + p > y) { a.array[k * 4 + 3] = 0; ch = true; } if (ch) a.needsUpdate = true; } if (Math.random() < .6) this.sparkle(1); }, cb); }
@@ -110,7 +114,7 @@ export class Workshop {
     });
     for (const s of this.stats) { if (s.total < total * .004) { s.skip = true; s.done = true; } if (!s.left) s.done = true; } const sum = k => this.stats.reduce((x, s) => x + (s.skip ? 0 : s[k]), 0); this.total = sum('total'); this.left = sum('left');
   }
-  get progress() { if (this.busy) return 1; if (this.surf) return this.total ? 1 - this.left / this.total : 1; return this.tasksDone ?? 0; }
+  get progress() { if (this.busy) return 1; if (this.sp) return this.sp.progress; if (this.surf) return this.total ? 1 - this.left / this.total : 1; return this.tasksDone ?? 0; }
   // N = null: fala, która nie patrzy na kierunek ścianek; only – tylko ta część
   dab(P, N, r, power, only) {
     const l = V(), ln = V(), im = new T.Matrix4(); let hit = false;
@@ -200,7 +204,7 @@ export class Workshop {
   ctx(t) {
     const ws = this, p = this.m.parts[t.id], d = p.def, W = () => { const w = ws.world(t.id); w.z += .22; return w; }, at = (c, k = .3) => ws.point(c[0], c[1], ws.world(t.id).z + k), R = Math.random;
     return {
-      get c() { return ws.scr(t.id); }, get R() { return ws.radius(p); }, get w() { return view.w; }, get top() { return ws.inset[0]; }, get bot() { return view.h - ws.inset[1]; }, lv: this.levels.polish, rep: this.levels.repair, rnd: R,
+      get c() { return ws.scr(t.id); }, get R() { return ws.radius(p); }, get w() { return view.w; }, get top() { return ws.inset[0]; }, get bot() { return view.h - ws.inset[1]; }, lv: this.levels.polish + (this.levels.vise ? 1 : 0), rep: this.levels.repair, rnd: R,
       done: q => { ws.gest = null; ws.list = []; ws.after(.12, () => ws.stepDone(q)); }, bad: s => { snd.fx.no(); snd.haptic(30); ws.cb.hint(s); }, say: s => ws.cb.hint(s, 1400), heal: () => ws.heal(p), bend: k => { p.bend = k; ws.rest(p); }, turn: a => { p.turn += a; ws.rest(p); }, wag: v => { ws.wagv = v; }, swing: () => { ws.swing = { id: t.id, t: 0 }; ws.fxp.burst(5, 2, W(), 1.2, { size: .07, life: .3, g: 4, color: '#3a393d' }); },
       drip: () => R() < .5 && ws.fxp.add(0, W(), { v: [(R() - .5) * .5, -.2, .1], g: 2, life: .5, size: .07, color: '#a87412' }), smoke: c => ws.fxp.add(0, at(c), { v: [(R() - .5) * .2, .5, .1], life: .9, size: .16, color: '#77747a', a: .4, grow: 1.6 }), steam: k => ws.fxp.add(0, W(), { v: [(R() - .3) * 1.6, .9 + R(), .2], life: .7, size: .14 + .1 * k, color: '#8d959b', a: .5, grow: 2 }), puff: c => ws.fxp.add(0, at(c), { v: [(R() - .5) * 1.6, (R() - .5) * 1.6, 0], life: .35, size: .1, color: '#9aa0a6', a: .35, grow: 2 }),
       joints: () => { const l = d.joints ?? [[-.7, -.3], [-.25, .25], [.2, -.2], [.65, .35]].map(([a, b]) => { const r = d.discs ? Math.max(...d.discs.map(q => q.r)) : d.R ?? .3; return [a * r, b * r, .1]; }); const q = l.map(v => ws.screen(V(...v).applyQuaternion(p.homeQ).add(p.home).applyMatrix4(ws.m.inner.matrixWorld)).slice(0, 2)), c = [0, 1].map(i => q.reduce((a, b) => a + b[i], 0) / q.length), e = Math.max(...q.map(b => Math.hypot(b[0] - c[0], b[1] - c[1]))), k = Math.max(1, 58 / Math.max(6, e)); return q.map(b => [c[0] + (b[0] - c[0]) * k, c[1] + (b[1] - c[1]) * k]); },
@@ -217,7 +221,7 @@ export class Workshop {
       const best = [0, null], n = V(), dirs = []; for (let y = 0; y < 8; y++) for (const p of [-.8, .1, .85]) dirs.push(V(Math.sin(y * .785) * Math.cos(p), Math.sin(p), Math.cos(y * .785) * Math.cos(p))); const sum = dirs.map(() => 0);
       for (const s of this.stats) { if (s.done) continue; const w = this.m.area(s.m), q = s.m.geometry.attributes.normal, nm = new T.Matrix3().getNormalMatrix(new T.Matrix4().multiplyMatrices(this.m.root.matrixWorld.clone().invert(), s.m.matrixWorld)); for (let k = 0; k < s.on.length; k += 2) if (s.on[k] === 1) { n.fromBufferAttribute(q, k).applyMatrix3(nm).normalize(); dirs.forEach((d, i) => { const c = n.dot(d); if (c > .35) sum[i] += w[k] * c; }); } }
       sum.forEach((v, i) => { if (v > best[0]) { best[0] = v; best[1] = dirs[i]; } }); if (best[1]) this.turn(...this.dirView(best[1])); this.flash = 1.8;
-    } else if (this.s === 'repair') { this.turn(...this.def.open); this.flash = 1.8; if (this.pr.job) this.refresh(); else if (this.pr.sus) { this.focus = this.pr.sus; this.cb.pulse('lens'); } else this.cb.pulse('test'); } else if (this.s) { this.refresh(true); this.flash = 1.8; }
+    } else if (this.s === 'repair') { this.turn(...this.def.open); this.flash = 1.8; if (this.pr.job) this.refresh(); else if (this.pr.sus) { this.focus = this.pr.sus; this.cb.pulse('lens'); } else this.cb.pulse('test'); } else if (this.s && !this.sp) { this.refresh(true); this.flash = 1.8; }
   }
   fit() {
     const [top, bot] = this.inset, w = view.w, h = view.h, fw = w - 16, fh = Math.max(150, h - top - bot), k = Math.tan(this.cam.fov / 2 * Math.PI / 180) * Math.min(fw, fh) / h, R = (this.m?.t.radius ?? 2.4) * .91; this.dist = R / Math.sin(Math.atan(k)); this.cam.aspect = w / h; this.cam.setViewOffset(w, h, 0, (bot - top) / 2, w, h); this.cam.updateProjectionMatrix();
@@ -228,7 +232,7 @@ export class Workshop {
   size(p) { const d = p.def; return d.discs ? Math.max(...d.discs.map(q => q.r)) : d.R ?? p.meshes[0]?.geometry.boundingSphere.radius ?? .3; }
   radius(p) { const u = 2 * Math.tan(this.cam.fov / 2 * Math.PI / 180) * (this.dist / this.zoom - this.world(p.id).z) / view.h; return clamp(this.size(p) / u, 32, 120); }
   setTool(id) { this.tool = id; this.hand.clear(); this.handAt = null; if (id) { const g = tool3d(id === 'screw' && (this.levels ?? {}).repair >= 2 ? 'power' : id); this.hand.add(g); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.setScalar(1); } if (this.m && this.mode === 'work' && !this.busy) this.arm(); }
-  speed() { return [1, .72, .48, .28][this.levels.repair]; }
+  speed() { return [1, .72, .48, .28][this.levels.repair] * (this.levels.vise ? .8 : 1); }
 
   /* ---- dotyk ---- */
   ndc(x, y) { return new T.Vector2(x / view.w * 2 - 1, 1 - y / view.h * 2); }
@@ -240,7 +244,7 @@ export class Workshop {
   near(x, y, kinds, r = 46) { let best = null, bd = r; for (const t of this.list) { if (!kinds.includes(t.kind)) continue; const [sx, sy] = this.screen(this.world(t.id)), d = Math.hypot(sx - x, sy - y); if (t.dir && V(...t.dir).normalize().applyQuaternion(this.m.root.quaternion).z < .05) continue; if (d < bd) { bd = d; best = t; } } return best; }
   down(e) {
     this.idle = 0; this.ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (this.ptr.size === 2) { this.cancel(); this.act = { k: 'pinch' }; this.pinch = this.gap(); return; } if (this.ptr.size > 1) return;
-    const x = e.clientX, y = e.clientY, orbit = { k: 'orbit', x, y, d: 0 }; if (this.mode !== 'work' || this.busy || this.tr) { this.act = orbit; return; }
+    const x = e.clientX, y = e.clientY, orbit = { k: 'orbit', x, y, d: 0 }; if (this.sp && !this.busy) { this.act = this.sp.down(x, y) ? { k: 'sp', x, y } : orbit; return; } if (this.mode !== 'work' || this.busy || this.tr) { this.act = orbit; return; }
     if (this.surf) {
       let h = this.pick(x, y); for (const [dx, dy] of [[14, 0], [-14, 0], [0, 14], [0, -14]]) h ??= this.pick(x + dx, y + dy); this.act = orbit; if (!h) return; const need = STAGES[this.s].tool; if (this.tool !== need) return this.wrongTool([need]); const L = LEVELS[this.levels[this.s]]; this.handAt = { p: h.point, n: h.n };
       if (this.s === 'wash') { this.act = { k: 'brush', x, y, px: x, py: y, last: null, v: 0 }; snd.toolStart('wash'); this.stroke(x, y); }
@@ -267,7 +271,7 @@ export class Workshop {
   move(e) {
     const q = this.ptr.get(e.pointerId); if (!q) return; const x = e.clientX, y = e.clientY, dx = x - q.x, dy = y - q.y; q.x = x; q.y = y; this.idle = 0; const a = this.act; if (!a) return;
     if (a.k === 'pinch') { if (this.ptr.size < 2) return; const g = this.gap(), o = this.pinch; this.uz = clamp(this.uz * g.d / Math.max(20, o.d), .7, 2.4); this.orbit(g.x - o.x, g.y - o.y); this.pinch = g; }
-    else if (a.k === 'orbit') { a.d += Math.hypot(dx, dy); if (a.d > 6) this.orbit(dx, dy); } else if (a.k === 'gest') { a.x = x; a.y = y; this.gest?.move(x, y); } else if (a.k === 'brush' || a.k === 'heat') { a.x = x; a.y = y; }
+    else if (a.k === 'orbit') { a.d += Math.hypot(dx, dy); if (a.d > 6) this.orbit(dx, dy); } else if (a.k === 'sp') { this.sp?.move(x, y); this.cb.tip?.(); } else if (a.k === 'gest') { a.x = x; a.y = y; this.gest?.move(x, y); } else if (a.k === 'brush' || a.k === 'heat') { a.x = x; a.y = y; }
     else if (a.k === 'turn') {
       a.mx = x; a.my = y; if (a.nut) { const v = Math.abs(dx) > Math.abs(dy) ? dx : dy; if (v) { if (Math.sign(v) !== a.dir) { a.dir = Math.sign(v); a.run = 0; } const r0 = a.run; a.run += Math.abs(v); this.wagv = clamp((x - a.x) / 60, -1, 1); if (a.run > 30 && r0 <= 30) { a.p += .26 / Math.sqrt(this.speed()); snd.hiss(1500, 0, .05, .4, 5); snd.haptic(8); } } return; }
       const c = this.scr(a.t.id), r = Math.hypot(x - c[0], y - c[1]), b = Math.atan2(y - c[1], x - c[0]); if (r > 8 && a.ang != null) a.p += Math.abs(Math.atan2(Math.sin(b - a.ang), Math.cos(b - a.ang))) / 11; a.ang = r > 8 ? b : null; // kółka przyspieszają wkręcanie
@@ -278,10 +282,10 @@ export class Workshop {
   drag(p, dx, dy, k = 1) { const u = 2 * Math.tan(this.cam.fov / 2 * Math.PI / 180) * this.dist / this.zoom / view.h, v = V(dx * u, -dy * u, .3 * k).applyQuaternion(this.m.root.quaternion.clone().invert()); p.g.position.copy(p.home).add(v); }
   up(e) {
     this.ptr.delete(e.pointerId); const a = this.act; if (a?.k === 'pinch') { this.act = this.ptr.size < 1 ? null : { k: 'none' }; return; } if (this.ptr.size) return;
-    if (a?.k === 'gest') this.gest?.up(e.clientX, e.clientY); if (a?.k === 'orbit' && a.d < 10 && this.s === 'repair' && this.mode === 'work' && !this.busy && !this.tr) { const d = this.mechAt(a.x, a.y); if (d) { if (this.tool === 'lens') this.look(d); else if (!this.pr.job && !this.tool) this.wrongTool(['lens']); } }
+    if (a?.k === 'sp') this.sp?.up(); if (a?.k === 'gest') this.gest?.up(e.clientX, e.clientY); if (a?.k === 'orbit' && a.d < 10 && this.s === 'repair' && this.mode === 'work' && !this.busy && !this.tr) { const d = this.mechAt(a.x, a.y); if (d) { if (this.tool === 'lens') this.look(d); else if (!this.pr.job && !this.tool) this.wrongTool(['lens']); } }
     if (a?.k === 'pull') { const p = this.m.parts[a.t.id], s = p.g.position.clone(); this.anim(.18, t => p.g.position.lerpVectors(s, p.home, t)); this.cb.hint('Złap i pociągnij, żeby wyjąć'); } if (a?.k === 'carry') this.drop(e.clientX, e.clientY); else this.cancel(); this.act = null; snd.toolStop();
   }
-  cancel() { const a = this.act; if (!a) return; if (a.k === 'turn') { const p = this.m.parts[a.t.id]; if (a.t.kind === 'fix') p.g.visible = false; this.rest(p); } if (a.k === 'carry') this.returnPart(); if (a.k === 'gest') { this.gest?.up(-999, -999); } this.act = null; snd.toolStop(); if (a.k === 'brush' || a.k === 'heat' || (a.k === 'none' && this.surf)) this.pack(); }
+  cancel() { const a = this.act; if (!a) return; if (a.k === 'turn') { const p = this.m.parts[a.t.id]; if (a.t.kind === 'fix') p.g.visible = false; this.rest(p); } if (a.k === 'carry') this.returnPart(); if (a.k === 'gest') { this.gest?.up(-999, -999); } if (a.k === 'sp') this.sp?.up(); this.act = null; snd.toolStop(); if (a.k === 'brush' || a.k === 'heat' || (a.k === 'none' && this.surf)) this.pack(); }
   pack() { // zapis masek bieżącego etapu
     if (!this.surf || this.busy || !this.stats) return; this.inst.prog.q = this.outer.map(m => { const { a, st, o, inv } = this.arr(m); let s = ''; for (let k = 0; k < a.count; k++) { const v = a.array[k * st + o]; s += Math.round((inv ? 1 - v : v) * 9); } return s; }); this.cb.save();
   }
@@ -325,16 +329,17 @@ export class Workshop {
     this.yaw += (this.ty - this.yaw) * k; this.pitch += (this.tp - this.pitch) * k; pose(m.root, this.yaw, this.pitch); m.root.updateMatrixWorld(true); this.fit(); const kz = 1 - Math.exp(-dt * 6); this.zoom += (this.fz * this.uz - this.zoom) * kz; this.pan.lerp(this.to ?? V(), kz); this.cam.position.set(this.pan.x, this.pan.y, this.dist / this.zoom + this.pan.z * (this.to ? 1 : 0)); this.cam.updateMatrixWorld(); this.fxp.mat.uniforms.px.value = view.h * view.dpr / 2;
     for (const n of [...this.anims]) { n.t += dt; n.f(Math.min(1, n.t / n.d)); if (n.t >= n.d) { const i = this.anims.indexOf(n); if (i >= 0) this.anims.splice(i, 1); n.end?.(); if (!this.m) return false; } }
     for (const q of this.fade) { let max = 0; const g = q.geometry.attributes, c = CH[this.lastSurf]; if (this.lastSurf === 'paint') { if (q.userData.mat === 'paint') for (let i = 0; i < g.aN.count; i++) { const v = 1 - (1 - g.aN.array[i]) * .8; g.aN.array[i] = v > .97 ? 1 : v; max = Math.max(max, 1 - g.aN.array[i]); } g.aN.needsUpdate = true; } else { for (let i = c; i < g.aM.array.length; i += 4) { const v = g.aM.array[i] * .8; g.aM.array[i] = v < .03 ? 0 : v; max = Math.max(max, g.aM.array[i]); } g.aM.needsUpdate = true; } if (max <= 0) this.fade.delete(q); }
+    if (this.sp && !this.busy) this.sp.tick(dt); if (!this.m) return false;
     if (this.surf && !this.busy) { this.lastSurf = this.s; this.surfTick(dt); }
     if (this.tr && !this.busy) this.trialTick(dt); if (this.gest && !this.busy) this.gest.tick(dt);
     if (a?.k === 'turn' && this.act === a) { const p = m.parts[a.t.id], out = a.t.kind === 'unfix'; if (!a.nut) a.p += dt / (this.speed() * .95); const q = Math.min(1, a.p), e = out ? q : 1 - q; snd.toolMove(a.nut ? 0 : .6); p.g.position.copy(p.home).addScaledVector(V(...p.def.dir).normalize(), .3 * e * p.def.s); p.g.quaternion.copy(p.homeQ); p.g.rotateY((out ? 1 : -1) * q * 14); if (a.p >= 1) { const t = a.t; this.act = { k: 'none' }; snd.toolStop(); if (out) { p.out = true; this.pr.out.push(t.id); snd.fx.pop(); snd.haptic(10); this.fly(p); this.cb.save(); this.refresh(); } else this.fixIn(t.id); if (this.ptr.size && !this.busy) { const [f] = this.ptr.values(), n = this.near(f.x, f.y, [t.kind], this.levels.repair >= 3 ? 1e4 : 42); if (n && n.tool === t.tool) this.begin(n, f.x, f.y); } } }
     if (a?.k === 'carry' && this.act === a) { const c = this.scr(a.id); this.drag(a.o, a.x - c[0], a.y - c[1] - 40); }
     for (const f of [...this.flashes]) { f.t -= dt; f.k.material.opacity = f.o * Math.max(0, f.t / f.d) * (.6 + .4 * Math.cos(f.t * 14)); if (f.t <= 0) { f.k.removeFromParent(); f.k.material.dispose(); this.flashes.splice(this.flashes.indexOf(f), 1); } }
     const pu = .5 + .5 * Math.sin(this.t * 5); this.hi.opacity = .2 + .3 * pu + (this.flash > 0 ? .3 : 0); this.ghost.opacity = .42 + .25 * pu; this.flash = Math.max(0, (this.flash ?? 0) - dt); const f = this.flash ? .45 * (.5 - .5 * Math.cos(this.flash * 10)) : 0; if (this.surf) { m.hint.value.set(0, 0, 0, 0); if (this.s === 'paint') m.hintN.value = f; else m.hint.value.setComponent(CH[this.s], f); }
-    if (this.mode === 'run') this.runTick(dt); this.moveHand(dt); this.fxp.tick(dt); this.sketch(); return true;
+    if (this.mode === 'film') this.film?.tick(dt); if (!this.m) return false; if (this.mode === 'run') this.runTick(dt); if (this.mode === 'use' && this.sp) this.runTick(dt * this.sp.energy, true); this.moveHand(dt); this.fxp.tick(dt); this.sketch(); return true;
   }
   sketch() { // znaczniki kredką na wierzchu
-    const o = this.pen, m = this.m; o.begin(this.t); if (this.mode !== 'work' || this.busy || this.act?.k === 'pinch') return; const r = this.tr, bob = Math.sin(this.t * 5) * 3;
+    const o = this.pen, m = this.m; o.begin(this.t); if (this.sp && !this.busy) return this.sp.draw(o); if (this.mode !== 'work' || this.busy || this.act?.k === 'pinch') return; const r = this.tr, bob = Math.sin(this.t * 5) * 3;
     if (r && !r.back) { r.seq.slice(0, r.i + 1).forEach(id => { const age = r.t - r.on.get(id); for (const s of [].concat(m.t.byId[id].from ?? [])) { const a = this.scr(s), b = this.scr(id), k = Math.min(1, age / .22), e = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; o.path([a, [(a[0] + e[0]) / 2, (a[1] + e[1]) / 2], e], { c: CUE.amber, w: 5, a: Math.max(.35, 1 - age * .5) }); } }); if (r.stop && r.end) { const c = this.scr(r.stop), R = this.radius(m.parts[r.stop]); o.ring(...c, R + 6, { c: CUE.red, w: 5 }); o.text('?', c[0], c[1], 54, CUE.red); } return; }
     if (this.s !== 'repair') return; if (this.gest) { this.gest.draw(o); return; } const pr = this.pr;
     if (!pr.job) { if (pr.sus) { const c = this.scr(pr.sus), R = this.radius(m.parts[pr.sus]); o.ring(...c, R + 8 + bob, { c: CUE.red, w: 4 }); o.text('?', c[0], c[1] - R - 34 + bob, 46, CUE.red); } return; }
@@ -353,17 +358,18 @@ export class Workshop {
     const k = 1 - Math.exp(-dt * fast); this.hp ??= p.clone(); this.hu ??= u.clone(); this.hp.lerp(p, k); this.hu.lerp(u, Math.min(1, k * .8)).normalize(); h.position.copy(this.hp); q.setFromUnitVectors(UP, this.hu); h.quaternion.copy(q); h.rotateY(wob); const big = this.surf ? .8 + .2 * (LEVELS[(this.levels ?? {})[this.tool] ?? 0].size - 1) : .74; h.scale.setScalar(big * this.m.t.radius / 2.4 / Math.max(1, this.zoom) ** .9);
   }
   /* ---- uruchomienie i porównanie ---- */
-  run() { this.mode = 'run'; this.rt = 0; this.ran = false; snd.play(this.def.sound); this.turn(this.def.view[0], this.def.view[1]); this.uz = 1; }
-  runTick(dt) {
+  run() { this.leaveStand(); this.mode = 'run'; this.rt = 0; this.ran = false; snd.play(this.def.sound); this.turn(this.def.view[0], this.def.view[1]); this.uz = 1; }
+  use() { this.mode = 'use'; this.rt = 0; this.ran = false; this.turn(this.def.view[0], this.def.view[1]); this.uz = .8; this.setTool(null); this.sp = use(this); this.cb.ui(); }
+  runTick(dt, using) {
     this.rt += dt; const t = this.rt, m = this.m; for (const id in m.parts) { const p = m.parts[id], s = p.def.spin; if (!p.g.visible) continue; if (s) p.g.rotateOnAxis(AXIS[s.axis], dt * s.rate * Math.min(1, t)); if (p.def.tick) p.g.rotation.z = -Math.floor(t * 5) / 5 * 1.2; } this.def.run?.(m.parts, t, m); if (this.def.glow || this.def.lamp) glow(m, Math.min(1, t) * (.85 + .15 * Math.sin(t * 9)));
-    this.ty += dt * .12; if (Math.random() < dt * 5) this.sparkle(1); if (t > 4.4 && !this.ran) { this.ran = true; this.cb.ran(); }
+    this.ty += dt * .12; if (Math.random() < dt * 5) this.sparkle(1); if (!using && t > 4.4 && !this.ran) { this.ran = true; this.cb.ran(); }
   }
   compare(inst) { // widok „przed i po”
     this.stop(); this.inst = inst; this.levels = {}; this.def = itemById[inst.type]; this.m = new Model(this.def, inst, 99, COLORS, true); this.scene.add(this.m.root); this.ty = this.def.view[0]; this.tp = this.def.view[1]; this.yaw = this.ty + 1.2; this.uz = this.zoom = 1; this.pan.set(0, 0, 0); if (this.def.glow || this.def.lamp) glow(this.m, .9);
     this.mode = 'compare'; this.split = .5; this.resize(); this.m2 = new Model(this.def, inst, 0, COLORS, true); this.scene.add(this.m2.root);
   }
   render() {
-    if (!this.m) return; if (this.mode !== 'compare') { draw(this.scene, this.cam); return; }
+    if (!this.m) return; if (this.mode !== 'compare') { draw(this.scene, this.cam); this.film?.shot(); return; }
     pose(this.m2.root, this.yaw, this.pitch); const w = view.w, h = view.h, x = Math.round(w * this.split); renderer.setScissorTest(true); this.fxp.obj.visible = false;
     this.m.root.visible = false; this.m2.root.visible = true; renderer.setScissor(0, 0, x, h); draw(this.scene, this.cam); this.m.root.visible = true; this.m2.root.visible = false; renderer.setScissor(x, 0, w - x, h); draw(this.scene, this.cam); renderer.setScissorTest(false); this.fxp.obj.visible = true;
   }

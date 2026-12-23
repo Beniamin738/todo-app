@@ -116,8 +116,15 @@ export const GESTURE = {
       auto: () => { const i = got.indexOf(false); return i < 0 ? {} : { from: rest(i), to: W[i].b() }; },
     };
   },
+  key: () => ({ tip: 'Zajrzyj do zamka i opiłuj ząbki klucza', panel: true, down: () => false, move() { }, up() { }, tick() { }, draw() { }, auto: () => ({ key: 1 }) }),
   code: () => ({ tip: 'Obracaj kafelki, aż prąd przejdzie z lewej na prawą', panel: true, down: () => false, move() { }, up() { }, tick() { }, draw() { }, auto: () => ({ code: 1 }) }),
 };
+
+// Zamek bez klucza: każda zapadka wisi na innej głębokości i tak samo głęboko trzeba spiłować ząbek
+export function lock(rnd) {
+  const N = 5, need = []; while (need.length < N) { const d = 1 + (rnd() * 5 | 0); if (d !== need.at(-1) && need.filter(x => x === d).length < 2) need.push(d); } const cut = Array(N).fill(0), ok = Array(N).fill(false); let q = 1;
+  return { N, need, cut, ok, max: 6, file: i => { if (ok[i] || cut[i] >= 6) return false; cut[i]++; return true; }, get score() { return Math.max(.6, q); }, turn() { const r = need.map((d, i) => cut[i] === d ? 'ok' : cut[i] < d ? 'high' : 'low'); r.forEach((s, i) => { ok[i] = s === 'ok'; if (s === 'low') { cut[i] = 0; q -= .05; } }); return r; }, solved: () => ok.every(Boolean) };
+}
 
 // Łamigłówka „przerwany obwód”: kafelki 4×4, bity połączeń 1 góra, 2 prawo, 4 dół, 8 lewo
 export function circuit(rnd, level = 0) {

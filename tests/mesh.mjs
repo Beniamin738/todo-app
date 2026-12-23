@@ -15,4 +15,4 @@ for (const d of ITEMS) {
   if (order.length < 6) err(d.id + ': za mało części mechanizmu'); if (kinds.size < 5) err(d.id + ': za mało rodzajów usterek'); if (t.count < 60) err(d.id + ': za mało elementów');
   console.log(`${d.id.padEnd(12)} części: ${String(order.length).padStart(2)}  zazębień: ${mesh}  elementów: ${String(t.count).padStart(3)}  usterki: ${[...kinds].join(', ')}`);
 }
-assert.equal(ITEMS.length, 18); assert.equal(allKinds.size, 11, 'nie każda usterka występuje: ' + [...allKinds]); console.log(bad ? `Błędów: ${bad}` : 'OK'); process.exit(bad ? 1 : 0);
+assert.equal(ITEMS.length, 30); assert.equal(allKinds.size, 12, 'nie każda usterka występuje: ' + [...allKinds]); console.log(bad ? `Błędów: ${bad}` : 'OK'); process.exit(bad ? 1 : 0);
