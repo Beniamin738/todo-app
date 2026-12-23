@@ -90,17 +90,17 @@ export const around = (g, n, R, y = 0, a0 = 0) => merge([...Array(n)].map((_, i)
 /* ---------- materiały ---------- */
 // [kolor, metaliczność, szorstkość, czy rdzewieje]
 const M = {
-  bronze: ['#b98a45', 1, .38, 1], patina: ['#6f9a83', .55, .6, 1], stone: ['#c9bda4', 0, .85], clay: ['#c4714a', 0, .75], oak: ['#7d5432', 0, .6], water: ['#5fb4d6', .1, .08], rope: ['#c8a870', 0, .95],
-  carbon: ['#25272e', .35, .4], pcb: ['#1c4a46', .1, .5], alu: ['#d6dae0', .9, .34, 1], plast: ['#e9ecf2', 0, .35], neon: ['#ff2f8e', .1, .3], lime: ['#c4f042', .05, .4],
-  w_czerwony: ['#d8362c', 0, .5], w_niebieski: ['#2f6fd0', 0, .5], w_żółty: ['#efb81f', 0, .5], w_zielony: ['#2f9d57', 0, .5],
-  orange: ['#ff7a1f', .05, .4], glowC: ['#35e6ff', 0, .35], glowM: ['#ff3fa4', 0, .35], holo: ['#5df0ff', 0, .3],
-  steel: ['#c3c9cc', 1, .27, 1], chrome: ['#eef1f2', 1, .1, 1], iron: ['#585c63', .9, .42, 1], brass: ['#e3a93f', 1, .24, 1], copper: ['#d0713c', 1, .28, 1], gold: ['#f3bb45', 1, .17, 1],
-  wood: ['#a9663a', 0, .5], walnut: ['#6e3f26', 0, .45], rubber: ['#2a2829', 0, .85], black: ['#232428', .1, .28], cream: ['#f5e7c6', 0, .42], white: ['#fbf8f0', 0, .4], red: ['#cc382c', 0, .35], pink: ['#f0a3b1', 0, .55], skin: ['#f3c9a8', 0, .6],
-  hair: ['#4d2c1e', 0, .6], cloth: ['#c9a366', 0, .95], velvet: ['#8f2f42', 0, .95], leather: ['#3a3135', 0, .75], blue: ['#33528f', .4, .3], ceramic: ['#efe9dc', 0, .3], bread: ['#d99c55', 0, .9], coffee: ['#3a2015', 0, .95], ruby: ['#d1173f', .1, .1], board: ['#4d6b4a', 0, .6],
+  bronze: ['#8f6a35', 1, .38, 1], patina: ['#6f9a83', .55, .6, 1], stone: ['#c9bda4', 0, .85], clay: ['#5e3226', 0, .75], oak: ['#4a2f1e', 0, .6], water: ['#5fb4d6', .1, .08], rope: ['#c8a870', 0, .95],
+  carbon: ['#17181c', .35, .4], pcb: ['#1c4a46', .1, .5], alu: ['#d6dae0', .9, .34, 1], plast: ['#e9ecf2', 0, .35], neon: ['#ff2f8e', .1, .3], lime: ['#8fae3a', .05, .4],
+  w_czerwony: ['#7f1d1c', 0, .5], w_niebieski: ['#223a66', 0, .5], w_żółty: ['#a47a22', 0, .5], w_zielony: ['#24523a', 0, .5],
+  orange: ['#b04e1c', .05, .4], glowC: ['#35e6ff', 0, .35], glowM: ['#ff3fa4', 0, .35], holo: ['#5df0ff', 0, .3],
+  steel: ['#c3c9cc', 1, .27, 1], chrome: ['#eef1f2', 1, .1, 1], iron: ['#585c63', .9, .42, 1], brass: ['#b98836', 1, .24, 1], copper: ['#d0713c', 1, .28, 1], gold: ['#c99a3c', 1, .17, 1],
+  wood: ['#6d3f25', 0, .5], walnut: ['#452718', 0, .45], rubber: ['#2a2829', 0, .85], black: ['#232428', .1, .28], cream: ['#d9c8a2', 0, .42], white: ['#fbf8f0', 0, .4], red: ['#7f1d1c', 0, .35], pink: ['#a8666c', 0, .55], skin: ['#f3c9a8', 0, .6],
+  hair: ['#4d2c1e', 0, .6], cloth: ['#c9a366', 0, .95], velvet: ['#8f2f42', 0, .95], leather: ['#3a3135', 0, .75], blue: ['#23365e', .4, .3], ceramic: ['#efe9dc', 0, .3], bread: ['#d99c55', 0, .9], coffee: ['#3a2015', 0, .95], ruby: ['#d1173f', .1, .1], board: ['#4d6b4a', 0, .6],
   glass: ['#dff2f5', .1, .05], glow: ['#ffb14a', 0, .4], window: ['#23384a', .4, .08], paint: ['#ffffff', .05, .34],
 };
 export const metalNames = Object.keys(M).filter(k => M[k][3]).concat('fix');
-export const RAW = { steel: ['#a9afb2', .85, .5], wood: ['#d0a470', 0, .75] };
+export const RAW = { steel: ['#a9afb2', .85, .5], wood: ['#8d6541', 0, .75] };
 
 let noise;
 function noiseTex() {
@@ -108,36 +108,47 @@ function noiseTex() {
   const n = 32, d = new Uint8Array(n ** 3 * 4); let s = 12345; for (let i = 0; i < d.length; i++) d[i] = (s = s * 1103515245 + 12345 & 0x7fffffff) >> 16 & 255;
   noise = new T.Data3DTexture(d, n, n, n); noise.format = T.RGBAFormat; noise.minFilter = noise.magFilter = T.LinearFilter; noise.wrapS = noise.wrapT = noise.wrapR = T.RepeatWrapping; noise.needsUpdate = true; return noise;
 }
+// Styl drzeworytu na przedmiotach: k – siła (mniejsza przy otwartym mechanizmie), pitch – odstęp kresek w pikselach
+export const cut = { k: { value: 1 }, pitch: { value: 5 } };
 function patch(mat, u) {
   mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, u, { uNoise: { value: noiseTex() } });
+    Object.assign(sh.uniforms, u, { uNoise: { value: noiseTex() }, uCut: cut.k, uPitch: cut.pitch });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aM; attribute float aN; varying vec4 vM; varying float vN; varying vec3 vP;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aM; vN=aN; vP=position;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      precision highp sampler3D; uniform sampler3D uNoise; uniform vec3 uOld, uNew; uniform vec4 uHint; uniform float uHintN; varying vec4 vM; varying float vN; varying vec3 vP;
-      float mk(float v, float n){ return smoothstep(.4,.6, v*1.5-.25+(n-.5)*.5); }`)
+      precision highp sampler3D; uniform sampler3D uNoise; uniform vec3 uOld, uNew; uniform vec4 uHint; uniform float uHintN, uCut, uPitch, uCoat, uSize; varying vec4 vM; varying float vN; varying vec3 vP;
+      float mk(float v, float n){ return smoothstep(.4,.6, v*1.5-.25+(n-.5)*.5); }
+      float ln(float x, float v, float aa){ float t=1.-abs(fract(x)-.5)*2.; v=v*(1.+2.*aa)-aa; return smoothstep(v+aa,v-aa,t); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec4 n0=texture(uNoise,vP*.07), n1=texture(uNoise,vP*.31+.2), n2=texture(uNoise,vP*1.05+.4);
       float nn=n1.r*.45+n2.r*.55;
       float mD=mk(vM.x,nn), mR=mk(vM.y,n1.g*.6+n2.g*.4), mO=mk(vM.z,n1.b*.5+n2.b*.5), mW=smoothstep(.1,.9,vM.w), mN=mk(vN,nn);
       mO*=1.-smoothstep(.6,.66,n0.g*.45+n1.a*.55)*.95;
       diffuseColor.rgb=mix(diffuseColor.rgb,uNew,mN);
+      float bend=length(fwidth(normalize(vNormal)))/max(1e-5,length(fwidth(vP)));
+      float worn=uCoat*mN*max(smoothstep(5.,16.,bend)*smoothstep(.4,.58,n1.g*.5+n2.r*.5),smoothstep(.73,.79,n2.b*.6+n1.r*.4));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.36,.27),worn);
       diffuseColor.rgb=mix(diffuseColor.rgb,mix(uOld,vec3(.3,.26,.2),.18)*(.55+.5*n1.r),mO);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.6+vec3(.075,.065,.05),mW*(.55+.45*n1.a));
       diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.085,.022,.008),vec3(.5,.17,.045),n2.g*.65+n1.r*.35),mR);
-      diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.045,.03,.016),vec3(.21,.165,.085),n0.r*.55+n1.a*.3+n2.a*.15)*(.7+.6*n0.g),mD*(.58+.34*smoothstep(.3,.7,n0.b)));
+      diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.045,.03,.016),vec3(.175,.15,.105),n0.r*.55+n1.a*.3+n2.a*.15)*(.7+.6*n0.g),mD*(.58+.34*smoothstep(.3,.7,n0.b)));
       diffuseColor.a=mix(diffuseColor.a,1.,max(mD*.93,max(mR,max(mO,mN))));`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-      roughnessFactor=mix(roughnessFactor,.32,mN); metalnessFactor*=1.-mN;
+      roughnessFactor=mix(roughnessFactor,.3,mN); metalnessFactor*=1.-mN; metalnessFactor=mix(metalnessFactor,.8,worn);
       roughnessFactor=mix(roughnessFactor,.8,mO); metalnessFactor*=1.-mO;
       roughnessFactor=mix(roughnessFactor,max(roughnessFactor,.62+.2*n1.g),mW);
       float cover=max(mR,mD); roughnessFactor=mix(roughnessFactor,.96,cover); metalnessFactor*=1.-cover;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       totalEmissiveRadiance+=vec3(1.,.62,.12)*(dot(uHint,vec4(mD,mR,mO,mW))+uHintN*(1.-mN));`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      normal=normalize(normal+(texture(uNoise,vP*.8).rgb-.5)*(mD*.55+mR*1.+mO*.35+mW*.05));`);
+      normal=normalize(normal+(texture(uNoise,vP*.8).rgb-.5)*(mD*.55+mR*1.+mO*.35+mW*.05)*mix(1.,.3,uCut));`)
+      .replace('#include <opaque_fragment>', `
+      { vec3 W=vec3(.3,.55,.15); float E=dot(outgoingLight,W)/(dot(diffuseColor.rgb,W)*.85+.1), q=dot(vP,vec3(.36,1.,-.36)), fw=max(1e-6,length(vec2(dFdx(q),dFdy(q)))), lv=log2(fw*uPitch), f=exp2(-floor(lv)), aa=min(.9,2.*fw*f);
+        float pool=clamp(.86+.55*dot(-vViewPosition.xy/uSize,vec2(-.62,.78)),.36,1.3); E*=mix(1.,pool,uCut); q+=(n0.a-.5)*.16+(n2.g-.5)*.012; float v=smoothstep(.03,.7,E)+(n2.a-.5)*.2*smoothstep(0.,.2,E), c=mix(ln(q*f,v,aa),ln(q*f*.5,v,aa*.5),fract(lv)); c=max(c,smoothstep(.15,.6,dot(totalEmissiveRadiance,W)));
+        outgoingLight=mix(outgoingLight,mix(outgoingLight*.07,(outgoingLight*1.35+diffuseColor.rgb*.1)*mix(.8,1.1,min(1.,pool)),c),uCut); }
+      #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'dz1';
+  mat.customProgramCacheKey = () => 'dz2';
 }
 
 /* ---------- elementy złączne ---------- */
@@ -206,7 +217,7 @@ export class Model {
     this.def = def; this.inst = inst; this.t = template(def); this.root = new T.Group(); this.inner = new T.Group(); this.root.add(this.inner); this.inner.position.copy(this.t.center).negate();
     this.parts = {}; this.meshes = []; this.mats = {}; this.colors = colors;
     this.u = { uOld: { value: new T.Color(colors[inst.old].hex) }, uNew: { value: new T.Color(colors[inst.color ?? 0].hex) } };
-    this.hint = { value: new T.Vector4(0, 0, 0, 0) }; this.hintN = { value: 0 };
+    this.u.uSize = { value: this.t.radius }; this.hint = { value: new T.Vector4(0, 0, 0, 0) }; this.hintN = { value: 0 };
     for (const p of this.t.parts) if (!outer || !hidden(p, this.t)) this.parts[p.id] = this.make(p, this.inner);
     this.setStage(at);
   }
@@ -220,7 +231,7 @@ export class Model {
     if (name.startsWith('glow') || name === 'holo') { m.emissive = new T.Color(name === 'glow' ? '#ff8a1e' : name === 'glowM' ? '#ff1f8f' : '#12cfff'); m.emissiveIntensity = .15; } if (name === 'holo') { m.transparent = true; m.opacity = .5; m.depthWrite = false; } if (name === 'water') { m.transparent = true; m.opacity = .72; }
     if (name === 'fix') m.vertexColors = true;
     if (name.startsWith('decal')) { m.map = this.t.decals[name]; m.transparent = true; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.side = T.DoubleSide; }
-    patch(m, { ...this.u, uHint: this.hint, uHintN: name === 'paint' ? this.hintN : { value: 0 } }); return this.mats[name] = m;
+    patch(m, { ...this.u, uHint: this.hint, uHintN: name === 'paint' ? this.hintN : { value: 0 }, uCoat: { value: name === 'paint' ? 1 : 0 } }); return this.mats[name] = m;
   }
   make(p, parent) {
     const g = new T.Group(); g.position.set(...p.at); if (p.q) g.quaternion.copy(p.q); parent.add(g);

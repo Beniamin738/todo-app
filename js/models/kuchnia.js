@@ -51,7 +51,7 @@ export default [
     run(p, t) { p.misa.g.position.y = p.misa.home.y - .08 * (1 - Math.exp(-t * 2) * Math.cos(t * 7)); p.wskazowka.g.rotation.z = -2.2 * (1 - Math.exp(-t * 1.4) * Math.cos(t * 6)); },
   },
   {
-    id: 'toster', cat: 'kuchnia', name: 'Toster', rareName: 'Toster z hotelu Bristol', value: 130, raw: 'steel', view: [-.6, .35], open: [Math.PI, .16], sound: 'toast',
+    id: 'toster', cat: 'kuchnia', name: 'Toster', rareName: 'Toster z hotelu Bristol', value: 130, raw: 'steel', view: [-.6, .35], open: [Math.PI, .16], sound: 'toast', lamp: [0, 1.05, 0, '#ff6a1a', 3.4],
     build(k) {
       k.part('obudowa', { name: 'Obudowa' }, () => {
         k.m(box(2.6, .14, 1.7, .06), 'black', [0, -1.2, 0]); for (const x of [-1, 1]) for (const z of [-.6, .6]) k.m(cyl(.14, .16, .16), 'rubber', [x, -1.33, z]);

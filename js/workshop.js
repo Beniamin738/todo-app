@@ -4,7 +4,7 @@ import { Model, CH, template, inner, vnoise } from './kit.js';
 import { flow, covering, faultPool, STEPS, faultText } from './mech.js';
 import { GESTURE } from './gestures.js';
 import { Pen, CUE } from './sketch.js';
-import { renderer, draw, lights, view, pose, partShot, glow, tickBoil } from './render.js';
+import { renderer, draw, lights, view, pose, partShot, glow, tickBoil, mood } from './render.js';
 import { Particles } from './particles.js';
 import { tool3d } from './tools3d.js';
 import { itemById, COLORS } from './data/items.js';
@@ -320,6 +320,7 @@ export class Workshop {
 
   /* ---- klatka ---- */
   tick(dt) {
+    { const k = this.mode === 'work' && ['open', 'repair', 'close'].includes(this.s) ? 0 : 1, c = this.key.userData.k; if (c !== k) mood(this.key, Math.abs(k - c) < .02 ? k : c + (k - c) * Math.min(1, dt * 5)); }
     if (!this.m) return false; this.t += dt; this.idle += dt; tickBoil(this.t); const m = this.m, a = this.act, grab = a?.k === 'orbit' || a?.k === 'pinch', k = 1 - Math.exp(-dt * (grab ? 24 : 8));
     this.yaw += (this.ty - this.yaw) * k; this.pitch += (this.tp - this.pitch) * k; pose(m.root, this.yaw, this.pitch); m.root.updateMatrixWorld(true); this.fit(); const kz = 1 - Math.exp(-dt * 6); this.zoom += (this.fz * this.uz - this.zoom) * kz; this.pan.lerp(this.to ?? V(), kz); this.cam.position.set(this.pan.x, this.pan.y, this.dist / this.zoom + this.pan.z * (this.to ? 1 : 0)); this.cam.updateMatrixWorld(); this.fxp.mat.uniforms.px.value = view.h * view.dpr / 2;
     for (const n of [...this.anims]) { n.t += dt; n.f(Math.min(1, n.t / n.d)); if (n.t >= n.d) { const i = this.anims.indexOf(n); if (i >= 0) this.anims.splice(i, 1); n.end?.(); if (!this.m) return false; } }
@@ -354,11 +355,11 @@ export class Workshop {
   /* ---- uruchomienie i porównanie ---- */
   run() { this.mode = 'run'; this.rt = 0; this.ran = false; snd.play(this.def.sound); this.turn(this.def.view[0], this.def.view[1]); this.uz = 1; }
   runTick(dt) {
-    this.rt += dt; const t = this.rt, m = this.m; for (const id in m.parts) { const p = m.parts[id], s = p.def.spin; if (!p.g.visible) continue; if (s) p.g.rotateOnAxis(AXIS[s.axis], dt * s.rate * Math.min(1, t)); if (p.def.tick) p.g.rotation.z = -Math.floor(t * 5) / 5 * 1.2; } this.def.run?.(m.parts, t, m); if (this.def.glow) glow(m, Math.min(1, t) * (.85 + .15 * Math.sin(t * 9)));
+    this.rt += dt; const t = this.rt, m = this.m; for (const id in m.parts) { const p = m.parts[id], s = p.def.spin; if (!p.g.visible) continue; if (s) p.g.rotateOnAxis(AXIS[s.axis], dt * s.rate * Math.min(1, t)); if (p.def.tick) p.g.rotation.z = -Math.floor(t * 5) / 5 * 1.2; } this.def.run?.(m.parts, t, m); if (this.def.glow || this.def.lamp) glow(m, Math.min(1, t) * (.85 + .15 * Math.sin(t * 9)));
     this.ty += dt * .12; if (Math.random() < dt * 5) this.sparkle(1); if (t > 4.4 && !this.ran) { this.ran = true; this.cb.ran(); }
   }
   compare(inst) { // widok „przed i po”
-    this.stop(); this.inst = inst; this.levels = {}; this.def = itemById[inst.type]; this.m = new Model(this.def, inst, 99, COLORS, true); this.scene.add(this.m.root); this.ty = this.def.view[0]; this.tp = this.def.view[1]; this.yaw = this.ty + 1.2; this.uz = this.zoom = 1; this.pan.set(0, 0, 0); if (this.def.glow) glow(this.m, .9);
+    this.stop(); this.inst = inst; this.levels = {}; this.def = itemById[inst.type]; this.m = new Model(this.def, inst, 99, COLORS, true); this.scene.add(this.m.root); this.ty = this.def.view[0]; this.tp = this.def.view[1]; this.yaw = this.ty + 1.2; this.uz = this.zoom = 1; this.pan.set(0, 0, 0); if (this.def.glow || this.def.lamp) glow(this.m, .9);
     this.mode = 'compare'; this.split = .5; this.resize(); this.m2 = new Model(this.def, inst, 0, COLORS, true); this.scene.add(this.m2.root);
   }
   render() {
