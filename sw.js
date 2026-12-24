@@ -1,9 +1,9 @@
 // Tryb offline. Sieć ma pierwszeństwo, a gdy jej brak (albo zwleka), gra bierze pliki z pamięci.
-const CACHE = 'drugie-zycie-7';
+const CACHE = 'drugie-zycie-8';
 const FILES = ['./', 'index.html', 'css/style.css', 'manifest.webmanifest', 'vendor/three.js',
-  ...['main', 'state', 'kit', 'mech', 'sketch', 'gestures', 'render', 'workshop', 'stanowiska', 'film', 'tools3d', 'particles', 'audio', 'data/items', 'data/stories', 'data/decor', 'data/customers', 'data/upgrades', 'data/zdarzenia', 'models/wnetrza', 'models/kuchnia', 'models/antyk', 'models/cyber', 'models/dom', 'models/technika', 'models/skarby', 'models/stal', 'models/sekret', 'models/nowe'].map(f => `js/${f}.js`),
+  ...['main', 'state', 'kit', 'mech', 'sketch', 'gestures', 'render', 'workshop', 'stanowiska', 'film', 'tools3d', 'particles', 'audio', 'data/items', 'data/stories', 'data/decor', 'data/customers', 'data/upgrades', 'data/zdarzenia', 'data/przewodnik', 'data/numerki', 'models/wnetrza', 'models/kuchnia', 'models/antyk', 'models/cyber', 'models/dom', 'models/technika', 'models/skarby', 'models/stal', 'models/sekret', 'models/nowe'].map(f => `js/${f}.js`),
   ...['grenze-latin-600', 'grenze-latin-ext-600', 'grenze-gotisch-latin-600', 'grenze-gotisch-latin-ext-600', 'alegreya-sans-latin-400', 'alegreya-sans-latin-ext-400', 'alegreya-sans-latin-700', 'alegreya-sans-latin-ext-700'].map(f => `fonts/${f}-normal.woff2`),
-  ...['sklep', 'ulica', 'targ', 'stol', 'sciana', 'kartoteka', 'slot', 'deski', 'blat', 'kolekcjoner', 'studentka', 'lowca', 'babcia', 'dekorator', 'zero', 'o-roslina', 'o-makatka', 'o-lampki', 'o-plakat', 'o-gramofon', 'o-kot'].map(f => `art/${f}.webp`),
+  ...['sklep', 'ulica', 'targ', 'stol', 'sciana', 'kartoteka', 'slot', 'deski', 'blat', 'kolekcjoner', 'studentka', 'lowca', 'babcia', 'dekorator', 'zero', 'o-roslina', 'o-makatka', 'o-lampki', 'o-plakat', 'o-gramofon', 'o-kot', 'p-targ', 'p-warsztat', 'p-stol', 'p-mechanizm', 'p-lombard', 'p-zaplecze', 'p-kartoteka'].map(f => `art/${f}.webp`),
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));

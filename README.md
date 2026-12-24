@@ -28,7 +28,9 @@ Nie ma kroku budowania. Postęp zapisuje się w przeglądarce (localStorage).
 | `js/workshop.js` | etapy odnawiania, próba, diagnoza i sterowanie |
 | `js/sketch.js` | styl narzędzi, kontury i znaki rysowane na scenie |
 | `js/state.js` | ekonomia, zlecenia i zapis |
-| `art/` | gotowe ilustracje miejsc, postaci i ozdób |
+| `js/tools3d.js` | modele narzędzi, osobne dla każdego poziomu |
+| `js/data/przewodnik.js` | przewodnik na start: strony i opisy |
+| `art/` | gotowe ilustracje miejsc, postaci i ozdób oraz zdjęcia do przewodnika (`p-*.webp`) |
 | `grafika/` | skrypty, które tworzą te ilustracje (Python i Blender, niepotrzebne do gry) |
 | `PROMPT.md` | prompt, według którego powstała gra |
 
@@ -46,6 +48,14 @@ ART_OUT=/tmp/art python grafika/scenes.py post       # samo rycie na gotowych re
 ART_OUT=/tmp/art python grafika/scenes.py ozdoby     # nakładki do lombardu i ich położenie
 ```
 
+Neon, żarówki i zdjęcia do przewodnika robi przeglądarka (Playwright). Po zmianie wyglądu ekranów zdjęcia trzeba zrobić od nowa:
+
+```
+node grafika/swiatla.cjs                 # neon i sznur żarówek
+node server.cjs                          # w drugim oknie
+node grafika/przewodnik.cjs              # zdjęcia i położenie numerków
+```
+
 Gotyckie napisy na szyldach wymagają pliku TTF wskazanego w zmiennej `ART_FONT`.
 
 ## Testy
@@ -55,7 +65,9 @@ node tests/mesh.mjs           # czy koła się zazębiają i nie zderzają
 node tests/economy.mjs        # ceny, zysk, usterki, stary zapis, czas pełnego odblokowania
 node tests/play.mjs radio     # automatyczny gracz odnawia przedmiot (bez argumentu: wszystkie)
 node tests/play.mjs faults radio   # każda możliwa usterka każdej części
-node tests/ui.mjs             # samouczek, zapis, sprzedaż, tryb offline
+node tests/ui.mjs             # zapis, sprzedaż, tryb offline
+node tests/ui.mjs zakupy      # przewodnik na start i to, czy każdy zakup widać
+node tests/ui.mjs nowe        # śledztwo, paczki, kolekcje, film
 node tests/ui.mjs small       # różne ekrany (jeden: small 360)
 ```
 

@@ -7,7 +7,7 @@ import { Pen, CUE } from './sketch.js';
 import { STAND, use } from './stanowiska.js';
 import { renderer, draw, lights, view, pose, partShot, glow, tickBoil, mood } from './render.js';
 import { Particles } from './particles.js';
-import { tool3d } from './tools3d.js';
+import { tool3d, toolLevel } from './tools3d.js';
 import { itemById, COLORS } from './data/items.js';
 import { LEVELS } from './data/upgrades.js';
 import * as snd from './audio.js';
@@ -232,7 +232,7 @@ export class Workshop {
   }
   size(p) { const d = p.def; return d.discs ? Math.max(...d.discs.map(q => q.r)) : d.R ?? p.meshes[0]?.geometry.boundingSphere.radius ?? .3; }
   radius(p) { const u = 2 * Math.tan(this.cam.fov / 2 * Math.PI / 180) * (this.dist / this.zoom - this.world(p.id).z) / view.h; return clamp(this.size(p) / u, 32, 120); }
-  setTool(id) { this.tool = id; this.hand.clear(); this.handAt = null; if (id) { const g = tool3d(id === 'screw' && (this.levels ?? {}).repair >= 2 ? 'power' : id); this.hand.add(g); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.setScalar(1); } if (this.m && this.mode === 'work' && !this.busy) this.arm(); }
+  setTool(id) { this.tool = id; this.hand.clear(); this.handAt = null; if (id) { const g = tool3d(id, toolLevel(id, this.levels)); this.hand.add(g); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.setScalar(1); } if (this.m && this.mode === 'work' && !this.busy) this.arm(); }
   speed() { return [1, .72, .48, .28][this.levels.repair] * (this.levels.vise ? .8 : 1); }
 
   /* ---- dotyk ---- */

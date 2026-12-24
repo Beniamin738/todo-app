@@ -14,7 +14,7 @@ export const SHELF = { name: 'Dodatkowa półka', start: 2, costs: [70, 160, 300
 export const PAINTS = { name: 'Paleta farb', start: 5, step: 2, costs: [110, 420, 950] };
 export const DECOR = [
   { id: 'roslina', name: 'Paproć', text: 'Przeżyła trzech właścicieli i pożar', cost: 90 },
-  { id: 'makatka', name: 'Neon w witrynie', text: 'Świeci „SKUP”, brzęczy za darmo', cost: 200 },
+  { id: 'makatka', name: 'Neon w witrynie', text: 'Świeci „Skup”, brzęczy za darmo', cost: 200 },
   { id: 'lampki', name: 'Sznur żarówek', text: 'Jedna zawsze jest przepalona', cost: 380 },
   { id: 'plakat', name: 'Plakat z walki', text: 'Runda 12. Obaj przegrali', cost: 650 },
   { id: 'gramofon', name: 'Gramofon', text: 'Ma jedną płytę i zdanie na każdy temat', cost: 1000 },

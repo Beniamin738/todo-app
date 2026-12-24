@@ -10,7 +10,7 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftsha
 try {
   const c = await b.newContext({ viewport: { width: +(process.env.W ?? 390), height: +(process.env.H ?? 844) }, serviceWorkers: 'block' }), p = await c.newPage(); p.setDefaultTimeout(60000);
   p.on('pageerror', e => { bad++; console.log('BŁĄD', e.message, e.stack?.slice(0, 500)); }); p.on('console', m => { if (m.type() === 'error') { bad++; console.log('KONSOLA', m.text().slice(0, 300)); } });
-  await p.goto(`http://localhost:${port}/?test`); await p.waitForFunction(() => window.dz, null, { timeout: 12000 }); await p.evaluate(player, level);
+  await p.goto(`http://localhost:${port}/?test`); await p.waitForFunction(() => window.dz, null, { timeout: 12000 }); await p.click('[data-a=guideend]'); await p.evaluate(player, level);
   for (const id of only ?? await p.evaluate(async () => (await import('/js/data/items.js')).ITEMS.map(i => i.id))) {
     const r = await p.evaluate(([id, deep]) => deep ? window.allFaults(id) : window.playItem(id), [id, deep]); if (!r.ok) bad++;
     for (const k of r.kinds) kinds[k] = 1; console.log(r.ok ? 'OK ' : 'ŹLE', r.id, r.info, r.log.join('; '));

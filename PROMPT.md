@@ -1,4 +1,4 @@
-# Prompt: „Drugie Życie”, wersja 7: bez prowadzenia za rękę
+# Prompt: „Drugie Życie”, wersja 8: przewodnik na start i widoczne zakupy
 
 Zbuduj kompletną, grywalną grę mobilną „Drugie Życie” dla dorosłych: prowadzę nocny lombard z warsztatem na zapleczu. Trafiają do mnie zepsute rzeczy i ludzie, którzy je przynoszą. **Naprawiam mechanizmy** własnymi narzędziami, a potem sprzedaję je albo oddaję właścicielom. Gra ma być satysfakcjonująca i spokojna w tempie, ale z klimatem porządnej gry indie. Jeden przedmiot to 4–8 minut, a pracę mogę przerwać w dowolnej chwili. Cały interfejs po polsku.
 
@@ -74,7 +74,8 @@ Każdy ma losowe usterki, historię i rzadką odmianę (ok. 5%). Starożytności
 - Teksty krótkie, suche, z czarnym humorem i niedopowiedzeniem.
 
 ## Gra nie prowadzi za rękę
-- Bez samouczka, instrukcji na ekranie, pochwał i podświetlania właściwego narzędzia. Sprawdzam sam, co działa.
+- W trakcie gry bez instrukcji na ekranie, pochwał i podświetlania właściwego narzędzia. Sprawdzam sam, co działa.
+- Wyjątek to **przewodnik przy pierwszym uruchomieniu**: 10 krótkich stron ze zdjęciami ekranów, numerkami i opisem, co gdzie jest i do czego służy każde narzędzie. Da się go pominąć i otworzyć ponownie z ustawień.
 - O wyniku mówi sama rzecz: ruch, dźwięk, drgnięcie, wskaźnik. Złe narzędzie tylko wzdryga się w ręce.
 - Zostają wskaźniki, z których się gra: zielone pola, kręgi, fale, diagnoza spod lupy i schemat.
 - Przycisk „Pokaż” na kilka sekund włącza opis ruchu, strzałki i podświetlenie. Potem znów cisza.
@@ -86,6 +87,8 @@ Każdy ma losowe usterki, historię i rzadką odmianę (ok. 5%). Starożytności
 4. URUCHOM: przedmiot działa, dostaję 1–3 gwiazdki i porównuję „przed i po” suwakiem w 3D.
 5. SPRZEDAJ: klienci oglądają towar pod ladą. Mogę przyjąć ofertę, odmówić albo raz się potargować.
 6. ROZWIJAJ: lepsze narzędzia, skrytki, farby i wystrój.
+
+**Każdy zakup widać.** Ozdoba staje w lombardzie, świeci albo się rusza i odzywa się po dotknięciu, a kot co trzecią noc siedzi w warsztacie. Każdy poziom narzędzia ma własny wygląd, w ręce i na przycisku. Nowa skrytka podświetla się pod ladą, nowe farby widać na próbniku, a imadło stoi na stole.
 
 Nie da się zniszczyć przedmiotu ani przegrać. Dokładność podnosi gwiazdki i cenę.
 
