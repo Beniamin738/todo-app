@@ -17,7 +17,7 @@
     { "src": "icons/icon-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "screenshots": [
-    { "src": "icons/ekran-1.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Naprawa mechanizmu" },
+    { "src": "icons/ekran-1.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Renowacja części przy stole" },
     { "src": "icons/ekran-2.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Klient w nocnym lombardzie" }
   ]
 }
