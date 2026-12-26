@@ -2,7 +2,7 @@
 // Każdy wierzchołek modelu pamięta, ile zostało na nim brudu, rdzy, starej farby i zmatowienia,
 // dlatego powierzchnia czyści się dokładnie tam, gdzie dotknie jej narzędzie.
 import * as T from '../vendor/three.js';
-import { FX, FACE, TRIPLANAR, AO_HEAD, AO_USE } from './efekty.js';
+import { FX, FACE, TRIPLANAR, AO_HEAD, AO_USE, SSS_HEAD, sssLights } from './efekty.js';
 
 const D = .115; // odstęp siatki na dużych powierzchniach
 const V = (x, y, z) => new T.Vector3(x, y, z);
@@ -103,15 +103,17 @@ const M = {
 // Faktura powierzchni: [która, ile powtórzeń na jednostkę, siła]
 const F = { szczotka: ['steel', 'chrome', 'brass', 'gold', 'alu', 'copper', 'fix', 'mosiadz'], odlew: ['iron', 'bronze', 'patina', 'stone', 'clay', 'bread', 'coffee'], drewno: ['wood', 'walnut', 'oak'], splot: ['cloth', 'velvet', 'rope', 'hair', 'carbon'], pory: ['leather', 'skin', 'rubber'] }, FACES = {};
 for (const k in F) for (const m of F[k]) FACES[m] = [FACE[k], { szczotka: 1.1, odlew: .8, drewno: .6, splot: 1, pory: 1.1 }[k], { szczotka: .08, odlew: .55, drewno: .34, splot: .8, pory: .6 }[k]];
-Object.assign(FACES, { chrome: [0, 1.1, .05], gold: [0, 1.1, .08], alu: [0, 1.4, .09], stone: [1, .55, .5], ceramic: [3, .7, .3], glass: [3, .5, .05], water: [3, .5, .1], glow: [3, .5, .1], window: [3, .5, .1], ruby: [3, .5, .1] });
+Object.assign(FACES, { bronze: [1, .8, .28], patina: [1, .8, .35], chrome: [0, 1.1, .05], gold: [0, 1.1, .08], alu: [0, 1.4, .09], stone: [1, .55, .2], ceramic: [3, .7, .3], glass: [3, .5, .05], water: [3, .5, .1], glow: [3, .5, .1], window: [3, .5, .1], ruby: [3, .5, .1] });
+// Co przepuszcza światło: [r, g, b – jak daleko rozchodzi się barwa, siła]
+const SSS = { stone: [1, .84, .6, .75], ceramic: [1, .8, .62, .7], cream: [1, .72, .42, .75], white: [1, .82, .66, .6], skin: [1, .34, .2, 1], hair: [1, .6, .35, .4], pink: [1, .5, .45, .7], plast: [.95, .9, .85, .55], rope: [1, .7, .4, .55], cloth: [1, .7, .42, .6], velvet: [1, .25, .3, .3], bread: [1, .6, .3, .7], ruby: [1, .1, .2, 1], water: [.35, .9, 1, 1], leather: [1, .4, .2, .25], red: [1, .2, .12, .5], orange: [1, .4, .1, .5], lime: [.7, 1, .3, .5], neon: [1, .2, .6, .5], clay: [1, .4, .2, .25], w_czerwony: [1, .2, .1, .5], w_niebieski: [.3, .5, 1, .5], w_żółty: [1, .75, .2, .5], w_zielony: [.4, 1, .5, .5] };
 export const metalNames = Object.keys(M).filter(k => M[k][3]).concat('fix');
 export const RAW = { steel: ['#a9afb2', .85, .5], wood: ['#8d6541', 0, .75] };
 
 // Styl drzeworytu na przedmiotach: k – siła (mniejsza przy otwartym mechanizmie), pitch – odstęp kresek w pikselach
 export const cut = { k: { value: 1 }, pitch: { value: 5 } };
-function patch(mat, u, kind = 0, face = [3, .7, .3]) { // kind: 1 – słoje drewna, 2 – szczotkowany metal
+function patch(mat, u, kind = 0, face = [3, .7, .3], sss = [0, 0, 0, 0]) { // kind: 1 – słoje drewna, 2 – szczotkowany metal
   mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, u, { uNoise: FX.noise, uCut: cut.k, uPitch: cut.pitch, uKind: { value: kind }, uFaces: FX.faces, uAO: FX.ao, uAOk: FX.aoK, uFace: { value: new T.Vector3(...face) } });
+    Object.assign(sh.uniforms, u, { uNoise: FX.noise, uCut: cut.k, uPitch: cut.pitch, uKind: { value: kind }, uFaces: FX.faces, uAO: FX.ao, uAOk: FX.aoK, uFace: { value: new T.Vector3(...face) }, uSss: { value: new T.Vector4(...sss) } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aM; attribute float aN; varying vec4 vM; varying float vN; varying vec3 vP, vO;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aM; vN=aN; vP=position; vO=normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
@@ -151,6 +153,7 @@ function patch(mat, u, kind = 0, face = [3, .7, .3]) { // kind: 1 – słoje dre
       normal=normalize(normal+(texture(uNoise,vP*.8).rgb-.5)*(mD*.55+mR*1.+mO*.35+mW*.05)*mix(.45,.3,uCut));
       if(real>0.){ normal=normalize(normal+normalMatrix*dn/length(normalMatrix[0])*faceDirection);
         float hh=mO*.55+mN*.35+mD*.5+mR*.4; vec3 sx=dFdx(vViewPosition), sy=dFdy(vViewPosition), r1=cross(sy,normal), r2=cross(normal,sx); float det=dot(sx,r1); vec3 gr=sign(det)*(dFdx(hh)*r1+dFdy(hh)*r2); normal=normalize(abs(det)*normal+gr*.011*real); }`)
+      .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${SSS_HEAD}`).replace('#include <lights_fragment_begin>', sssLights('uSss.a*real*(1.-ov)*(1.-mN)'))
       .replace('#include <aomap_fragment>', `if(uCut<.5) ${AO_USE}`)
       .replace('#include <opaque_fragment>', `
       if(uCut>.01){ vec3 W=vec3(.3,.55,.15); float E=dot(outgoingLight,W)/(dot(diffuseColor.rgb,W)*.85+.1), q=dot(vP,vec3(.36,1.,-.36)), fw=max(1e-6,length(vec2(dFdx(q),dFdy(q)))), lv=log2(fw*uPitch), f=exp2(-floor(lv)), aa=min(.9,2.*fw*f);
@@ -158,7 +161,7 @@ function patch(mat, u, kind = 0, face = [3, .7, .3]) { // kind: 1 – słoje dre
         outgoingLight*=1.-uCut*.42*smoothstep(.35,.85,dot(diffuseColor.rgb,W))*(1.-metalnessFactor); outgoingLight=mix(outgoingLight,mix(outgoingLight*.07,(outgoingLight*1.35+diffuseColor.rgb*.1)*mix(.8,1.1,min(1.,pool)),c),uCut); }
       #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'dz6';
+  mat.customProgramCacheKey = () => 'dz7';
 }
 
 /* ---------- elementy złączne ---------- */
@@ -244,7 +247,7 @@ export class Model {
     if (name.startsWith('glow') || name === 'holo') { m.emissive = new T.Color(name === 'glow' ? '#ff8a1e' : name === 'glowM' ? '#ff1f8f' : '#12cfff'); m.emissiveIntensity = .15; } if (name === 'holo') { m.transparent = true; m.opacity = .5; m.depthWrite = false; } if (name === 'water') { m.transparent = true; m.opacity = .72; }
     if (name === 'fix') m.vertexColors = true;
     if (name.startsWith('decal')) { m.map = this.t.decals[name]; m.transparent = true; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.side = T.DoubleSide; }
-    const wood = /^(wood|walnut|oak)$/.test(as) || (name === 'paint' && this.def.raw === 'wood' && (this.inst.strip || this.inst.chip)); const uNew = { value: new T.Color(this.colors[this.colorOf(id)].hex) }; patch(m, { ...this.u, uNew, uHint: this.hint, uHintN: name === 'paint' ? this.hintN : { value: 0 }, uCoat: { value: name === 'paint' ? 1 : 0 } }, wood ? 1 : metalness > .8 ? 2 : 0, wood ? [2, .6, .34] : name === 'paint' && (this.inst.strip || this.inst.chip) ? FACES[this.def.raw] : FACES[as]); m.uNew = uNew; return this.mats[key] = m;
+    const wood = /^(wood|walnut|oak)$/.test(as) || (name === 'paint' && this.def.raw === 'wood' && (this.inst.strip || this.inst.chip)); const uNew = { value: new T.Color(this.colors[this.colorOf(id)].hex) }; patch(m, { ...this.u, uNew, uHint: this.hint, uHintN: name === 'paint' ? this.hintN : { value: 0 }, uCoat: { value: name === 'paint' ? 1 : 0 } }, wood ? 1 : metalness > .8 ? 2 : 0, wood ? [2, .6, .34] : name === 'paint' && (this.inst.strip || this.inst.chip) ? FACES[this.def.raw] : FACES[as], SSS[as]); m.uNew = uNew; return this.mats[key] = m;
   }
   colorOf(id) { return this.inst.colors?.[id] ?? this.inst.color ?? 0; }
   make(p, parent) {

@@ -108,15 +108,23 @@ export function floorShade(mat) { mat.onBeforeCompile = sh => { Object.assign(sh
       for(int i=0;i<18;i++){ vec2 o=dzDisk(i,18.,phi)*w; v+=step(s.z-length(o)*.12,textureLod(shadowMap,s.xy+o,0.).r); }
       return mix(1.,v/18.,shadowIntensity); }
   ` + c.shadowmap_pars_fragment.slice(b);
-  c.shadowmap_pars_fragment = 'float gap = 0.;\n' + c.shadowmap_pars_fragment;
+  c.shadowmap_pars_fragment = 'float gap = -1.;\n' + c.shadowmap_pars_fragment;
 }
 
+/* ---------- 6. rozpraszanie podpowierzchniowe ---------- */
+// Światło wchodzi w kamień, kość czy porcelanę i wychodzi obok: granica cienia robi się miękka i ciepła, a cienkie ścianki prześwitują.
+// rgb – jak daleko rozchodzi się każda barwa, a – siła. Grubość bierze się z mapy cienia (gap), a dla okna z tyłu jest stała.
+export const SSS_HEAD = `uniform vec4 uSss; vec3 dzSss(vec3 C, vec3 S, vec3 L, vec3 N, vec3 E, float g, float k){ float nl=dot(N,L); vec3 w=uSss.rgb*k*1.15, a=max(vec3(0.),(nl+w)/((1.+w)*(1.+w)))-max(0.,nl)*(1.-k*.25);
+    float t=g<0.?.45:g*25.; vec3 T=exp(-t*(3.6-3.*uSss.rgb))*clamp(.35-nl*.65,0.,1.)*(.6+2.2*pow(saturate(dot(E,-normalize(L+N*.35))),3.))*k; return max(vec3(0.),a)*mix(S,C,w*.45)+T*C; }`;
+const LIGHTS = T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); gap = -1.; { vec3 full = directLight.color;').replace(/(vDirectionalShadowCoord\[ i \] \) : 1\.0;\s*#endif)/, '$1\n if ( sssK > 0. ) reflectedLight.directDiffuse += dzSss( full, directLight.color, directLight.direction, geometryNormal, geometryViewDir, gap, sssK ) * BRDF_Lambert( material.diffuseContribution ); }');
+export const sssLights = k => `float sssK=${k};\n${LIGHTS}`;
+
 // Narzędzia i drobiazgi na stole: te same faktury, ale bez brudu i lakieru
-export function dress(mat, face = [3, .7, .2]) {
+export function dress(mat, face = [3, .7, .2], sss = [0, 0, 0, 0]) {
   mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uFaces: FX.faces, uAO: FX.ao, uAOk: FX.aoK, uFace: { value: new T.Vector3(...face) } });
+    Object.assign(sh.uniforms, { uFaces: FX.faces, uAO: FX.ao, uAOk: FX.aoK, uFace: { value: new T.Vector3(...face) }, uSss: { value: new T.Vector4(...sss) } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP, vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position; vO=normal;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nprecision highp sampler2DArray; varying vec3 vP; uniform mat3 normalMatrix; ${AO_HEAD} ${TRIPLANAR}`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nprecision highp sampler2DArray; varying vec3 vP; uniform mat3 normalMatrix; ${AO_HEAD} ${TRIPLANAR}`).replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${SSS_HEAD}`).replace('#include <lights_fragment_begin>', sssLights('uSss.a'))
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec3 dn=vec3(0.), tw=pow(abs(normalize(vO)),vec3(6.)); tw/=tw.x+tw.y+tw.z; vec4 fc=face(uFace.x,uFace.y,tw,dFdx(vP),dFdy(vP),dn,uFace.z); float cav=mix(1.,fc.a,.6);`).replace('#include <aomap_fragment>', AO_USE)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor*exp2((fc.b-.5)*1.3),.04,1.);')
