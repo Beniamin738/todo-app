@@ -22,7 +22,7 @@ function subdivide(pts, step) {
 // Bryła obrotowa wokół osi Y. Punkty [promień, wysokość] od dołu do góry po zewnętrznej stronie.
 export function lathe(pts, seg) {
   const R = Math.max(...pts.map(p => p[0]));
-  seg ??= Math.round(Math.min(56, Math.max(R < .08 ? 8 : R < .12 ? 12 : R < .2 ? 16 : 24, 2 * Math.PI * R / D)));
+  seg ??= Math.round(Math.min(84, Math.max(R < .08 ? 8 : R < .12 ? 12 : R < .2 ? 16 : 24, 2 * Math.PI * R / D)));
   return new T.LatheGeometry(subdivide(pts, D).map(p => new T.Vector2(Math.max(p[0], 1e-4), p[1])), seg);
 }
 export const cyl = (r, h, r2 = r, seg) => lathe([[0, -h / 2], [r, -h / 2], [r2, h / 2], [0, h / 2]], seg);
@@ -110,23 +110,25 @@ function noiseTex() {
 }
 // Styl drzeworytu na przedmiotach: k – siła (mniejsza przy otwartym mechanizmie), pitch – odstęp kresek w pikselach
 export const cut = { k: { value: 1 }, pitch: { value: 5 } };
-function patch(mat, u) {
+function patch(mat, u, kind = 0) { // kind: 1 – słoje drewna, 2 – szczotkowany metal
   mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, u, { uNoise: { value: noiseTex() }, uCut: cut.k, uPitch: cut.pitch });
+    Object.assign(sh.uniforms, u, { uNoise: { value: noiseTex() }, uCut: cut.k, uPitch: cut.pitch, uKind: { value: kind } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aM; attribute float aN; varying vec4 vM; varying float vN; varying vec3 vP;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aM; vN=aN; vP=position;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      precision highp sampler3D; uniform sampler3D uNoise; uniform vec3 uOld, uNew; uniform vec4 uHint; uniform float uHintN, uCut, uPitch, uCoat, uSize; varying vec4 vM; varying float vN; varying vec3 vP;
-      float mk(float v, float n){ return smoothstep(.4,.6, v*1.5-.25+(n-.5)*.5); }
+      precision highp sampler3D; uniform sampler3D uNoise; uniform vec3 uOld, uNew; uniform vec4 uHint; uniform float uHintN, uCut, uPitch, uCoat, uSize, uKind; varying vec4 vM; varying float vN; varying vec3 vP;
+      float mk(float v, float n){ return smoothstep(.4,.6, v*1.5-.25+(n-.5)*.85); }
       float ln(float x, float v, float aa){ float t=1.-abs(fract(x)-.5)*2.; v=v*(1.+2.*aa)-aa; return smoothstep(v+aa,v-aa,t); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec4 n0=texture(uNoise,vP*.07), n1=texture(uNoise,vP*.31+.2), n2=texture(uNoise,vP*1.05+.4);
       float nn=n1.r*.45+n2.r*.55;
       float mD=mk(vM.x,nn), mR=mk(vM.y,n1.g*.6+n2.g*.4), mO=mk(vM.z,n1.b*.5+n2.b*.5), mW=smoothstep(.1,.9,vM.w), mN=mk(vN,nn);
       mO*=1.-smoothstep(.6,.66,n0.g*.45+n1.a*.55)*.95;
+      float real=1.-uCut, grain=0.;
+      if(uKind>.5&&real>0.){ vec4 g1=texture(uNoise,vP*vec3(.05,.62,.62)+.13), g2=texture(uNoise,vP*vec3(.22,3.4,3.4)+.31); if(uKind<1.5){ float s=g1.r*.55+g1.g*.2+g2.b*.25, l=abs(fract(s*7.)-.5)*2.; grain=(l*.55+g2.r*.45-.5)*real; diffuseColor.rgb*=1.+grain*.85; } else { grain=(texture(uNoise,vP*vec3(.7,15.,15.)).r-.5)*real; diffuseColor.rgb*=1.+grain*.1; } }
       diffuseColor.rgb=mix(diffuseColor.rgb,uNew,mN);
       float bend=length(fwidth(normalize(vNormal)))/max(1e-5,length(fwidth(vP)));
-      float worn=uCoat*mN*max(smoothstep(5.,16.,bend)*smoothstep(.4,.58,n1.g*.5+n2.r*.5),smoothstep(.73,.79,n2.b*.6+n1.r*.4));
+      float worn=uCut*uCoat*mN*max(smoothstep(5.,16.,bend)*smoothstep(.4,.58,n1.g*.5+n2.r*.5),smoothstep(.73,.79,n2.b*.6+n1.r*.4));
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.36,.27),worn);
       diffuseColor.rgb=mix(diffuseColor.rgb,mix(uOld,vec3(.3,.26,.2),.18)*(.55+.5*n1.r),mO);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.6+vec3(.075,.065,.05),mW*(.55+.45*n1.a));
@@ -134,7 +136,8 @@ function patch(mat, u) {
       diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.045,.03,.016),vec3(.175,.15,.105),n0.r*.55+n1.a*.3+n2.a*.15)*(.7+.6*n0.g),mD*(.58+.34*smoothstep(.3,.7,n0.b)));
       diffuseColor.a=mix(diffuseColor.a,1.,max(mD*.93,max(mR,max(mO,mN))));`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-      roughnessFactor=mix(roughnessFactor,.3,mN); metalnessFactor*=1.-mN; metalnessFactor=mix(metalnessFactor,.8,worn);
+      if(uKind>1.5) roughnessFactor=clamp(roughnessFactor*(1.+grain*.4)+.05*real,.04,1.); else if(uKind>.5) roughnessFactor=clamp(roughnessFactor-grain*.3,.2,1.);
+      roughnessFactor=mix(roughnessFactor,mix(.2,.3,uCut),mN); metalnessFactor*=1.-mN; metalnessFactor=mix(metalnessFactor,.8,worn);
       roughnessFactor=mix(roughnessFactor,.8,mO); metalnessFactor*=1.-mO;
       roughnessFactor=mix(roughnessFactor,max(roughnessFactor,.62+.2*n1.g),mW);
       float cover=max(mR,mD); roughnessFactor=mix(roughnessFactor,.96,cover); metalnessFactor*=1.-cover;`)
@@ -143,12 +146,12 @@ function patch(mat, u) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       normal=normalize(normal+(texture(uNoise,vP*.8).rgb-.5)*(mD*.55+mR*1.+mO*.35+mW*.05)*mix(1.,.3,uCut));`)
       .replace('#include <opaque_fragment>', `
-      { vec3 W=vec3(.3,.55,.15); float E=dot(outgoingLight,W)/(dot(diffuseColor.rgb,W)*.85+.1), q=dot(vP,vec3(.36,1.,-.36)), fw=max(1e-6,length(vec2(dFdx(q),dFdy(q)))), lv=log2(fw*uPitch), f=exp2(-floor(lv)), aa=min(.9,2.*fw*f);
+      if(uCut>.01){ vec3 W=vec3(.3,.55,.15); float E=dot(outgoingLight,W)/(dot(diffuseColor.rgb,W)*.85+.1), q=dot(vP,vec3(.36,1.,-.36)), fw=max(1e-6,length(vec2(dFdx(q),dFdy(q)))), lv=log2(fw*uPitch), f=exp2(-floor(lv)), aa=min(.9,2.*fw*f);
         float pool=clamp(.86+.55*dot(-vViewPosition.xy/uSize,vec2(-.62,.78)),.36,1.3); E*=mix(1.,pool,uCut); q+=(n0.a-.5)*.16+(n2.g-.5)*.012; float v=smoothstep(.03,.7,E)+(n2.a-.5)*.2*smoothstep(0.,.2,E), c=mix(ln(q*f,v,aa),ln(q*f*.5,v,aa*.5),fract(lv)); c=max(c,smoothstep(.15,.6,dot(totalEmissiveRadiance,W)));
         outgoingLight*=1.-uCut*.42*smoothstep(.35,.85,dot(diffuseColor.rgb,W))*(1.-metalnessFactor); outgoingLight=mix(outgoingLight,mix(outgoingLight*.07,(outgoingLight*1.35+diffuseColor.rgb*.1)*mix(.8,1.1,min(1.,pool)),c),uCut); }
       #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'dz2';
+  mat.customProgramCacheKey = () => 'dz3';
 }
 
 /* ---------- elementy złączne ---------- */
@@ -207,6 +210,8 @@ export function vnoise(x, y, z) {
   const h = (a, b, c) => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return s - Math.floor(s); }, i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = x - i, g = y - j, e = z - k, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), w = e * e * (3 - 2 * e), m = (a, b, t) => a + (b - a) * t;
   return m(m(m(h(i, j, k), h(i + 1, j, k), u), m(h(i, j + 1, k), h(i + 1, j + 1, k), u), v), m(m(h(i, j, k + 1), h(i + 1, j, k + 1), u), m(h(i, j + 1, k + 1), h(i + 1, j + 1, k + 1), u), v), w);
 }
+// Plamy rdzy: duże zacieki z postrzępionym brzegiem
+const blotch = (x, y, z) => .5 + ((vnoise(x * 1.5 + y * .5, y * 1.5 - x * .4, z * 1.6 + y * .3) - .5) * .7 + (vnoise(x * 4.1, y * 4.1 + z, z * 4.1) - .5) * .42) * 1.25;
 export const CH = { wash: 0, rust: 1, strip: 2, polish: 3, bath: 1 };
 
 // Części wnętrza (razem ze śrubami mostków) i te z nich, których nie widać w zamkniętym przedmiocie
@@ -216,23 +221,25 @@ export class Model {
   constructor(def, inst, at = 0, colors, outer = false) { // outer: bez mechanizmu (miniatury)
     this.def = def; this.inst = inst; this.t = template(def); this.root = new T.Group(); this.inner = new T.Group(); this.root.add(this.inner); this.inner.position.copy(this.t.center).negate();
     this.parts = {}; this.meshes = []; this.mats = {}; this.colors = colors;
-    this.u = { uOld: { value: new T.Color(colors[inst.old].hex) }, uNew: { value: new T.Color(colors[inst.color ?? 0].hex) } };
+    this.u = { uOld: { value: new T.Color(colors[inst.old].hex) }, uNew: { value: new T.Color() } };
     this.u.uSize = { value: this.t.radius }; this.hint = { value: new T.Vector4(0, 0, 0, 0) }; this.hintN = { value: 0 };
     for (const p of this.t.parts) if (!outer || !hidden(p, this.t)) this.parts[p.id] = this.make(p, this.inner);
     this.setStage(at);
   }
-  mat(name) {
-    if (this.mats[name]) return this.mats[name]; const as = this.def.variants?.[this.inst.v ?? 0]?.mats?.[name] ?? name;
+  // Każda część ma własny lakier, reszta materiałów jest wspólna
+  mat(name, id = '') {
+    const key = name === 'paint' ? 'paint:' + id : name; if (this.mats[key]) return this.mats[key]; const as = this.def.variants?.[this.inst.v ?? 0]?.mats?.[name] ?? name;
     let [color, metalness, roughness] = M[as] ?? ['#ffffff', 0, .55];
     if (name === 'fix') [metalness, roughness] = [.9, .3];
-    if (name === 'paint') { if (this.inst.stages.includes('strip') || this.inst.chip) [color, metalness, roughness] = RAW[this.def.raw]; else color = this.colors[this.inst.old].hex; }
+    if (name === 'paint') { if (this.inst.strip || this.inst.chip) [color, metalness, roughness] = RAW[this.def.raw]; else color = this.colors[this.inst.old].hex; }
     const m = new T.MeshStandardMaterial({ color, metalness, roughness });
     if (name === 'glass') { m.transparent = true; m.opacity = .22; m.depthWrite = false; }
     if (name.startsWith('glow') || name === 'holo') { m.emissive = new T.Color(name === 'glow' ? '#ff8a1e' : name === 'glowM' ? '#ff1f8f' : '#12cfff'); m.emissiveIntensity = .15; } if (name === 'holo') { m.transparent = true; m.opacity = .5; m.depthWrite = false; } if (name === 'water') { m.transparent = true; m.opacity = .72; }
     if (name === 'fix') m.vertexColors = true;
     if (name.startsWith('decal')) { m.map = this.t.decals[name]; m.transparent = true; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.side = T.DoubleSide; }
-    patch(m, { ...this.u, uHint: this.hint, uHintN: name === 'paint' ? this.hintN : { value: 0 }, uCoat: { value: name === 'paint' ? 1 : 0 } }); return this.mats[name] = m;
+    const wood = /^(wood|walnut|oak)$/.test(as) || (name === 'paint' && this.def.raw === 'wood' && (this.inst.strip || this.inst.chip)); const uNew = { value: new T.Color(this.colors[this.colorOf(id)].hex) }; patch(m, { ...this.u, uNew, uHint: this.hint, uHintN: name === 'paint' ? this.hintN : { value: 0 }, uCoat: { value: name === 'paint' ? 1 : 0 } }, wood ? 1 : metalness > .8 ? 2 : 0); m.uNew = uNew; return this.mats[key] = m;
   }
+  colorOf(id) { return this.inst.colors?.[id] ?? this.inst.color ?? 0; }
   make(p, parent) {
     const g = new T.Group(); g.position.set(...p.at); if (p.q) g.quaternion.copy(p.q); parent.add(g);
     if (p.fix) { g.quaternion.setFromUnitVectors(V(0, 1, 0), V(...p.dir).normalize()); g.scale.setScalar(p.s); }
@@ -240,21 +247,25 @@ export class Model {
     for (const q of p.meshes) {
       const geo = new T.BufferGeometry(); for (const k in q.geo.attributes) geo.setAttribute(k, q.geo.attributes[k]); geo.setIndex(q.geo.index); geo.boundingSphere = q.geo.boundingSphere; geo.boundingBox = q.geo.boundingBox;
       const n = q.geo.attributes.position.count, aM = new T.BufferAttribute(new Float32Array(n * 4), 4), aN = new T.BufferAttribute(new Float32Array(n), 1); geo.setAttribute('aM', aM); geo.setAttribute('aN', aN);
-      const m = new T.Mesh(geo, this.mat(q.mat)); m.castShadow = q.mat !== 'glass' && !q.mat.startsWith('decal'); m.receiveShadow = true; if (q.mat === 'glass') m.renderOrder = 2; if (!/^(glass|decal|holo|water)/.test(q.mat)) m.layers.enable(2); // warstwa 2 dostaje ołówkowy kontur
+      const m = new T.Mesh(geo, this.mat(q.mat, p.id)); m.castShadow = q.mat !== 'glass' && !q.mat.startsWith('decal'); m.receiveShadow = true; if (q.mat === 'glass') m.renderOrder = 2; if (!/^(glass|decal|holo|water)/.test(q.mat)) m.layers.enable(2); // warstwa 2 dostaje ołówkowy kontur
       m.userData = { part: o, mat: q.mat, src: q.geo }; g.add(m); o.meshes.push(m); if (parent === this.inner) this.meshes.push(m);
     }
     return o;
   }
-  // Ustawia maski tak, jak wyglądają po ukończeniu etapów o indeksie < at
+  // Jak wygląda przedmiot po ukończeniu etapów o indeksie < at. Powierzchnie zmienia tylko praca nad częściami.
   setStage(at) {
-    const s = this.inst.stages, left = k => s.indexOf(k) >= at, pat = this.inst.finish === 'patyna', painted = s.includes('paint') && s.indexOf('paint') < at;
-    for (const k in this.parts) { const p = this.parts[k].def; if (p.ghost) this.parts[k].g.visible = at >= s.length; if (inner(p, this.t) || p.ghost) continue; for (const m of this.parts[k].meshes) this.fill(m, { wash: left('wash'), rust: metalNames.includes(m.userData.mat) && (left('bath') ? .22 : left('rust') ? .34 : pat ? .57 : 0), strip: (left('strip') || (pat && this.inst.chip)) && m.userData.mat === 'paint', polish: at < s.length || pat }, painted && m.userData.mat === 'paint'); }
+    const i = this.inst, raw = at <= i.stages.indexOf('parts'), pre = i.pre ?? {}; for (const k in this.parts) if (this.parts[k].def.ghost) this.parts[k].g.visible = at >= i.stages.length;
+    this.masks({ wash: raw && !pre.wash, rust: raw && !pre.rust, strip: raw && !pre.strip, paint: !raw || !!pre.paint, polish: at < i.stages.length });
+  }
+  // on: co jeszcze widać (brud, rdza, stara farba, zmatowienie) i czy jest nowy lakier; ids – tylko te części
+  masks(on, ids) {
+    const i = this.inst, pat = i.finish === 'patyna'; for (const k of ids ?? Object.keys(this.parts)) { const p = this.parts[k]; if (!p || inner(p.def, this.t) || p.def.ghost) continue; for (const m of p.meshes) { const pt = m.userData.mat === 'paint'; this.fill(m, { wash: on.wash, rust: metalNames.includes(m.userData.mat) && (pat ? .57 : on.rust && i.rust ? i.rust === 'bath' ? .22 : .34 : 0), strip: pt && ((on.strip && i.strip) || (pat && i.chip)), polish: on.polish || pat }, pt && i.strip && on.paint); } }
   }
   fill(m, on, neu) {
     const a = m.geometry.attributes, p = a.position, P = m.userData.part.def.at, sd = this.inst.seed % 97;
     for (let i = 0; i < p.count; i++) {
       a.aM.array[i * 4] = on.wash ? 1 : 0; a.aM.array[i * 4 + 2] = on.strip ? 1 : 0; a.aM.array[i * 4 + 3] = on.polish ? this.inst.finish === 'patyna' ? .62 : 1 : 0; a.aN.array[i] = neu ? 1 : 0;
-      a.aM.array[i * 4 + 1] = on.rust && vnoise((p.getX(i) + P[0]) * 1.7 + sd, (p.getY(i) + P[1]) * 1.7, (p.getZ(i) + P[2]) * 1.7) > on.rust ? 1 : 0;
+      a.aM.array[i * 4 + 1] = on.rust && blotch(p.getX(i) + P[0] + sd, p.getY(i) + P[1], p.getZ(i) + P[2]) > on.rust ? 1 : 0;
     }
     a.aM.needsUpdate = a.aN.needsUpdate = true;
   }

@@ -1,10 +1,11 @@
 // Film z renowacji: ten sam przedmiot przechodzi jeszcze raz wszystkie etapy, tym razem w kilkanaście sekund.
 import * as T from '../vendor/three.js';
 import { Model, CH, inner } from './kit.js';
-import { STAGES } from './workshop.js';
+const NAMES = { wash: 'Mycie', strip: 'Stara farba', rust: 'Rdza', bath: 'Kąpiel z prądem', open: 'Rozbieranie', repair: 'Mechanizm', close: 'Składanie', sharp: 'Ostrzenie', paint: 'Nowy lakier' };
 import { itemById, COLORS } from './data/items.js';
 import { canvas, view, glow } from './render.js';
 import * as snd from './audio.js';
+const ws0 = i => i.rust ?? '-';
 const LEN = { wash: 1.5, strip: 1.2, rust: 1.4, bath: 1.6, open: 1.1, repair: 2.6, close: 1, sharp: 1, paint: 1.4 }, V = (...a) => new T.Vector3(...a), ease = k => k * k * (3 - 2 * k), W = 720, Hh = 1280;
 export const canFilm = () => typeof MediaRecorder === 'function' && !!HTMLCanvasElement.prototype.captureStream;
 const mime = () => ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) ?? '';
@@ -13,12 +14,13 @@ export class Film {
   constructor(ws, inst, name, end) {
     this.ws = ws; this.name = name; this.end = end; ws.stop(); ws.inst = inst; ws.levels = {}; ws.def = itemById[inst.type]; const m = ws.m = new Model(ws.def, inst, 0, COLORS); ws.scene.add(m.root); ws.mode = 'film'; ws.film = this; ws.inset = [0, 0]; ws.resize(); ws.pan.set(0, 0, 0); ws.to = null; ws.uz = ws.zoom = .86; [ws.ty, ws.tp] = ws.def.view; ws.yaw = ws.ty; ws.pitch = ws.tp;
     this.outer = m.meshes.filter(q => !inner(q.userData.part.def, m.t) && !q.userData.part.def.ghost); this.covers = Object.values(m.parts).filter(p => (p.def.cover || p.def.fix) && !inner(p.def, m.t)); this.ins = Object.values(m.parts).filter(p => inner(p.def, m.t)); this.mech = this.ins.filter(p => p.def.kind);
-    this.seg = [...inst.stages.map(s => ({ s, d: LEN[s] })), { s: null, d: 3.4 }]; this.total = this.seg.reduce((a, b) => a + b.d, 0); this.i = -1; this.t = 0; this.all = 0; this.c = document.createElement('canvas'); this.c.width = W; this.c.height = Hh; this.g = this.c.getContext('2d'); this.next();
+    const st = ['wash', inst.strip && 'strip', inst.rust, 'open', 'repair', 'close', ws.def.blade && 'sharp', inst.strip && 'paint'].filter(Boolean); this.order = st;
+    this.seg = [...st.map(s => ({ s, d: LEN[s] })), { s: null, d: 3.4 }]; this.total = this.seg.reduce((a, b) => a + b.d, 0); this.i = -1; this.t = 0; this.all = 0; this.c = document.createElement('canvas'); this.c.width = W; this.c.height = Hh; this.g = this.c.getContext('2d'); this.next();
     if (canFilm()) try { const st = this.c.captureStream(30); this.aud = snd.record(); if (this.aud?.track) st.addTrack(this.aud.track); this.type = mime(); this.rec = new MediaRecorder(st, { mimeType: this.type || undefined, videoBitsPerSecond: 5e6 }); this.parts = []; this.rec.ondataavailable = e => e.data.size && this.parts.push(e.data); this.rec.onstop = () => { this.aud?.stop(); if (!this.dead) this.end(new Blob(this.parts, { type: this.rec.mimeType || this.type || 'video/webm' })); }; this.rec.start(500); } catch { this.rec = null; }
   }
   vis(open) { for (const p of this.ins) p.g.visible = open || !!p.def.peek; }
   next() {
-    const m = this.ws.m; this.i++; this.t = 0; const q = this.seg[this.i]; if (!q) return this.stop(); m.setStage(this.i); for (const p of Object.values(m.parts)) { this.ws.rest(p); if (!p.def.ghost) p.g.visible = true; } const s = q.s, fly = ['repair'].includes(s); for (const p of this.covers) p.g.visible = !fly; this.vis(['open', 'repair', 'close'].includes(s)); this.done = -1;
+    const m = this.ws.m; this.i++; this.t = 0; const q = this.seg[this.i]; if (!q) return this.stop(); { const L = k => this.order.indexOf(k) >= this.i; m.masks({ wash: L('wash'), strip: L('strip'), rust: L(ws0(this.ws.inst)), paint: !L('paint') && this.ws.inst.strip, polish: q.s !== null }); } for (const p of Object.values(m.parts)) { this.ws.rest(p); if (!p.def.ghost) p.g.visible = true; } const s = q.s, fly = ['repair'].includes(s); for (const p of this.covers) p.g.visible = !fly; this.vis(['open', 'repair', 'close'].includes(s)); this.done = -1;
     if (s === 'repair') this.ws.turn(...this.ws.def.open); else if (s === 'open' || s === 'close') this.ws.turn(...this.ws.def.open); else this.ws.turn(...this.ws.def.view); this.ws.uz = s === 'repair' ? 1.25 : .86; if (s === 'open' || s === 'close') snd.fx.pop(); else if (!s) { m.setStage(99); snd.play(this.ws.def.sound); } else snd.fx.stage();
   }
   tick(dt) {
@@ -31,8 +33,8 @@ export class Film {
     if (this.t >= q.d) this.next();
   }
   shot() { // jedna klatka: obraz 3D i podpis
-    if (this.over) return; const g = this.g, q = this.seg[this.i], cw = canvas.width, h = Math.min(canvas.height, cw * Hh / W), w = h * W / Hh; g.fillStyle = '#0d0c0d'; g.fillRect(0, 0, W, Hh); const z = g.createRadialGradient(W / 2, 600, 60, W / 2, 600, 560); z.addColorStop(0, '#393330'); z.addColorStop(1, '#0d0c0d'); g.fillStyle = z; g.fillRect(0, 0, W, Hh); g.drawImage(canvas, (cw - w) / 2, (canvas.height - h) / 2, w, h, 0, 0, W, Hh);
-    g.fillStyle = '#e9e0cd'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.font = '600 62px "Grenze",serif'; g.fillText(q?.s ? STAGES[q.s].name : 'Działa', 48, 1128); let f = 36; g.font = `400 ${f}px "Alegreya Sans",sans-serif`; while (g.measureText(this.name).width > 620) g.font = `400 ${--f}px "Alegreya Sans",sans-serif`; g.fillStyle = '#c9c0ae'; g.fillText(this.name, 48, 1176); g.fillStyle = '#4a4541'; g.fillRect(48, 1206, 624, 5); g.fillStyle = '#ffb231'; g.fillRect(48, 1206, 624 * Math.min(1, this.all / this.total), 5); g.font = '600 40px "Grenze",serif'; g.fillStyle = '#e9e0cd'; g.fillText('Drugie Życie', 48, 96);
+    if (this.over) return; const g = this.g, q = this.seg[this.i], cw = canvas.width, h = Math.min(canvas.height, cw * Hh / W), w = h * W / Hh; g.fillStyle = '#0d0c0d'; g.fillRect(0, 0, W, Hh); const z = g.createRadialGradient(W / 2, 600, 60, W / 2, 600, 560); z.addColorStop(0, '#393330'); z.addColorStop(1, '#0d0c0d'); g.fillStyle = z; g.fillRect(0, 0, W, Hh); g.drawImage(canvas, (cw - w) / 2, (canvas.height - h) / 2, w, h, 0, 0, W, Hh); const f0 = g.createLinearGradient(0, 940, 0, Hh); f0.addColorStop(0, '#0d0c0d00'); f0.addColorStop(.5, '#0d0c0dcc'); f0.addColorStop(1, '#0d0c0d'); g.fillStyle = f0; g.fillRect(0, 940, W, Hh - 940);
+    g.fillStyle = '#e9e0cd'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.font = '600 62px "Grenze",serif'; g.fillText(q?.s ? NAMES[q.s] : 'Działa', 48, 1128); let f = 36; g.font = `400 ${f}px "Alegreya Sans",sans-serif`; while (g.measureText(this.name).width > 620) g.font = `400 ${--f}px "Alegreya Sans",sans-serif`; g.fillStyle = '#c9c0ae'; g.fillText(this.name, 48, 1176); g.fillStyle = '#4a4541'; g.fillRect(48, 1206, 624, 5); g.fillStyle = '#ffb231'; g.fillRect(48, 1206, 624 * Math.min(1, this.all / this.total), 5); g.font = '600 40px "Grenze",serif'; g.fillStyle = '#e9e0cd'; g.fillText('Drugie Życie', 48, 96);
   }
   stop() { if (this.over) return; this.over = true; if (this.rec?.state === 'recording') this.rec.stop(); else { this.aud?.stop(); if (!this.dead) this.end(null); } }
   cancel() { this.dead = true; this.stop(); }

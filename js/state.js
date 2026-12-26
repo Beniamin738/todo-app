@@ -19,19 +19,20 @@ export const nameOf = i => { const d = itemById[i.type]; return i.odd && !i.done
 const pools = {}; // jakie usterki mogą trafić się w danym modelu; wypełniane przy pierwszym użyciu
 export let pool = () => [['a', 'worn'], ['b', 'dry'], ['c', 'bent'], ['d', 'dust'], ['e', 'tune']].map(([id, k]) => ({ id, kinds: [k] })); export const setPool = f => { pool = t => pools[t] ??= f(t); };
 const TUT = [{ p: 'posr', k: 'dry' }, { p: 'slimak', k: 'worn' }];
-// 3–5 usterek, każda innego rodzaju i w innej części
-export function makeFaults(d, n = 3 + (d.value > 157) + (d.value > 270)) {
+// 2–4 usterki, każda innego rodzaju i w innej części
+export function makeFaults(d, n = 2 + (d.value > 157)) {
   const P = pool(d.id), must = P.filter(p => p.must); let best = [];
   for (let t = 0; t < 40 && best.length < n; t++) { const out = must.map(p => ({ p: p.id, k: p.must })); for (const k of [...new Set(P.flatMap(p => p.kinds))].sort(() => Math.random() - .5)) { if (out.some(f => f.k === k)) continue; const o = P.filter(p => p.kinds.includes(k) && !out.some(f => f.p === p.id)); if (o.length && out.length < n) out.push({ p: pick(o).id, k }); } if (out.length > best.length) best = out; }
   return best;
 }
+// Etapy są zawsze te same: rozbieranie, praca nad częściami, mechanizm, składanie. Ostrza dochodzą na końcu do kamienia.
+export const stagesOf = d => ['open', 'parts', 'repair', 'close', ...(d.blade ? ['sharp'] : [])];
 export function makeItem(type, { junk = false, tutorial = false, strip, rare = !junk && !tutorial && chance(.05), night = false } = {}) {
-  const d = itemById[type], st = !d.nopaint && (strip ?? (!tutorial && chance(.35))), ru = night || (!tutorial && chance(d.blade ? .85 : .4)), rk = night || (S.stats.restored >= 3 && chance(d.blade ? .5 : .4)) ? 'bath' : 'rust', faults = tutorial ? TUT.map(f => ({ ...f })) : makeFaults(d, night ? 5 : undefined);
-  const stages = ['wash', ...(st ? ['strip'] : []), ...(ru ? [rk] : []), 'open', 'repair', 'close', ...(d.blade ? ['sharp'] : []), ...(st ? ['paint'] : [])];
-  const margin = .7 + .15 * (st + ru) + .07 * faults.length + Math.random() * .16 - .08, value = Math.round(d.value * (.9 + Math.random() * .2) * (rare ? 2.2 : 1) * (junk ? .55 : 1));
-  const hide = night ? [] : [st && 'strip', ru && rk].filter(Boolean);
+  const d = itemById[type], st = !d.nopaint && (strip ?? true), ru = night || (!tutorial && chance(d.blade ? .85 : .5)), rk = night || (S.stats.restored >= 3 && chance(d.blade ? .5 : .4)) ? 'bath' : 'rust', faults = tutorial ? TUT.map(f => ({ ...f })) : makeFaults(d, night ? 4 : undefined);
+  const stages = stagesOf(d);
+  const margin = .78 + .15 * ru + .07 * faults.length + Math.random() * .16 - .08, value = Math.round(d.value * (.9 + Math.random() * .2) * (rare ? 2.2 : 1) * (junk ? .55 : 1));
   const seen = S.album[type]?.v ?? [], fresh = (d.variants ?? []).map((_, k) => k).filter(k => !seen.includes(k)), v = !d.variants ? 0 : fresh.length && chance(.75) ? pick(fresh) : Math.random() * d.variants.length | 0;
-  return { id: ++S.uid, v, type, seed: Math.random() * 1e5 | 0, rare, junk, stages, faults, hidden: hide.length && chance(.4) ? pick(hide) : null, old: Math.random() * 8 | 0, color: null, value, price: junk || tutorial ? 0 : Math.max(5, Math.round(value / (1 + margin))), at: 0, scores: [], prog: null, stars: 0, story: Math.random() * d.stories.length | 0, tutorial };
+  return { id: ++S.uid, v, type, seed: Math.random() * 1e5 | 0, rare, junk, stages, strip: st, rust: ru ? rk : null, faults, hidden: ru && !night && chance(.4) ? 'rust' : null, old: Math.random() * 8 | 0, color: null, value, price: junk || tutorial ? 0 : Math.max(5, Math.round(value / (1 + margin))), at: 0, scores: [], prog: null, stars: 0, story: Math.random() * d.stories.length | 0, tutorial };
 }
 // Los z wagami: rzadziej to, co było ostatnio na stole, częściej to, czego jeszcze nie było
 const weigh = d => (S.recent.includes(d.id) ? .06 : 1) * (S.album[d.id] ? 1 / (1 + .35 * S.album[d.id].n) : 2.2);
@@ -77,8 +78,8 @@ export function returnNight(id) { const i = S.stock.find(x => x.id === id); if (
 export const progressOf = c => { if (c.odd) return [Math.min(c.odd, S.odds.length), c.odd]; if (c.set) return [c.set.filter(t => S.album[t]).length, c.set.length]; const n = itemById[c.of].variants.length; return [Math.min(n, (S.album[c.of]?.v ?? []).length), n]; };
 export function claimSets() { const l = COLLECTIONS.filter(c => { const [a, b] = progressOf(c); return a >= b && !S.sets.includes(c.id); }); for (const c of l) { S.sets.push(c.id); gain(c.gold); } return l; }
 export function keepVise(id) { const i = S.stock.find(x => x.id === id); if (!i?.done || i.type !== 'imadlo' || S.vise) return false; S.coins = Math.max(0, S.coins - (i.owed ?? 0)); drop(i); S.vise = 1; return true; }
-// Jak nowe czy z patyną: patyna zostawia starą farbę i rdzawy nalot, więc odpadają trzy etapy
-export function setFinish(i, how) { i.finish = how; if (how === 'patyna') { i.chip = i.stages.includes('strip'); i.stages = i.stages.filter(s => !['strip', 'rust', 'bath', 'paint'].includes(s)); i.hidden = null; } }
+// Jak nowe czy z patyną: patyna zostawia starą farbę i rdzawy nalot, więc części tylko się myje
+export function setFinish(i, how) { i.finish = how; if (how === 'patyna') { i.chip = i.strip; i.strip = false; i.rust = i.hidden = null; } }
 
 // Na kreskę: biorę bez pieniędzy, płacę 20% więcej po sprzedaży. Jedna taka rzecz naraz.
 export const creditPrice = i => Math.ceil(i.price * 1.2), hasDebt = () => [...S.stock, ...S.shelf].some(i => i?.owed);
@@ -99,7 +100,9 @@ export function newOrder() {
   const d = pick(openItems()), color = !d.nopaint && chance(.5) ? Math.random() * colorsOpen() | 0 : null;
   S.order = { type: d.id, color, line: pick(ORDER_LINES), pay: Math.round(d.value * (color != null ? 1.75 : 1.5) * decorMul()) };
 }
-export const fitsOrder = i => !!(S.order && i.done && !i.job && !i.night && i.letter == null && i.hot !== 1 && i.type === S.order.type && (S.order.color == null || (i.color ?? -1) === S.order.color));
+export const fitsOrder = i => !!(S.order && i.done && !i.job && !i.night && i.letter == null && i.hot !== 1 && i.type === S.order.type && (S.order.color == null || hasColor(i, S.order.color)));
+// Kolor zamówienia liczy się, gdy ma go choć jedna pomalowana część
+export const hasColor = (i, c) => (i.color ?? -1) === c || Object.values(i.colors ?? {}).includes(c);
 
 export function finishItem(i) {
   const avg = i.scores.reduce((a, b) => a + b, 0) / Math.max(1, i.scores.length);
@@ -141,15 +144,9 @@ export function spawnCustomer() {
   const items = forSale(); if (S.stats.sold && canJob() && (!items.length || chance(.38))) return newJob(); if (!items.length) return null;
   const c = pick(CUSTOMERS.filter(c => c.id !== S.lastWho)), fav = Math.random() * colorsOpen() | 0, scored = items.map(i => ({ i, w: 1 + 6 * Math.max(0, c.bonus(i, itemById[i.type])) }));
   let r = Math.random() * scored.reduce((a, b) => a + b.w, 0), t = scored[0].i; for (const s of scored) if ((r -= s.w) < 0) { t = s.i; break; }
-  return S.customer = { type: c.id, item: t.id, offer: offerFor(t, c, fav), line: pick(c.lines), haggled: false };
+  return S.customer = { type: c.id, item: t.id, offer: offerFor(t, c, fav), line: pick(c.lines) };
 }
 export const dismiss = () => { S.lastWho = S.customer?.type ?? S.lastWho; S.customer = null; };
-export function haggle() {
-  const c = S.customer, d = customerById[c.type]; c.haggled = true;
-  if (chance(d.haggle)) { c.offer = Math.ceil(c.offer * (1.1 + Math.random() * .1 + (d.extra ?? 0))); c.line = pick(['Niech stracę.', 'Uczciwie. Tyle mogę dołożyć.', 'Twarda sztuka. Zgoda.']); return 'up'; }
-  if (chance(d.stay)) { c.line = pick(['Więcej nie ma i nie będzie.', 'To moja ostatnia oferta.']); return 'same'; }
-  dismiss(); return 'gone';
-}
 export function sell(id, price) {
   const k = S.shelf.findIndex(i => i?.id === id), i = k >= 0 ? S.shelf[k] : S.stock.find(x => x.id === id); if (!i) return;
   if (k >= 0) S.shelf[k] = null; else S.stock = S.stock.filter(x => x.id !== id);
@@ -189,7 +186,15 @@ export function load() {
 function migrate() {
   const old = i => i && !i.faults, done = i => { i.stages = i.stages.filter(s => s !== 'polish'); i.at = i.stages.length; i.prog = null; i.faults = []; delete i.broken; delete i.lost; };
   for (const i of [...S.shelf, ...Object.values(S.album).map(a => a.snap)]) if (old(i)) done(i);
-  for (const i of [...S.stock, ...S.market]) if (old(i)) { if (i.done) { done(i); continue; } const n = makeItem(i.type, { junk: i.junk, tutorial: i.tutorial, strip: i.stages.includes('strip'), rare: i.rare }); Object.assign(i, { stages: n.stages, faults: n.faults, hidden: n.hidden, at: 0, prog: null, scores: [] }); delete i.broken; delete i.lost; }
+  for (const i of [...S.stock, ...S.market]) if (old(i)) { if (i.done) { done(i); continue; } const n = makeItem(i.type, { junk: i.junk, tutorial: i.tutorial, strip: i.stages.includes('strip'), rare: i.rare }); Object.assign(i, { stages: n.stages, strip: n.strip, rust: n.rust, faults: n.faults, hidden: n.hidden, at: 0, prog: null, scores: [] }); delete i.broken; delete i.lost; }
+  for (const i of [...S.shelf, ...S.stock, ...S.market, ...Object.values(S.album).map(a => a.snap), S.customer?.job, S.parcel?.item]) modern(i);
+}
+// Wersja 8 czyściła i malowała całą rzecz naraz. Co już zrobione, zostaje zrobione: pre to etapy zaliczone dla wszystkich części.
+export function modern(i) {
+  if (!i || i.stages.includes('parts')) return; const o = i.stages, at = i.at ?? 0, was = o[at], past = k => o.includes(k) && o.indexOf(k) < at, rk = o.find(k => k === 'rust' || k === 'bath') ?? null; i.strip = o.includes('strip'); i.rust = rk; i.stages = stagesOf(itemById[i.type]);
+  if (i.done) { i.at = i.stages.length; return; } if (i.hidden) i.hidden = i.hidden === rk ? 'rust' : null;
+  const pre = {}; if (past('wash')) pre.wash = 1; if (past('strip')) pre.strip = 1; if (rk && past(rk)) pre.rust = 1; if (past('paint') || (at >= o.length && i.strip)) pre.paint = 1; if (Object.keys(pre).length) i.pre = pre;
+  const open = o.indexOf('open'), fixed = was === 'repair' ? i.prog?.fixed ?? [] : at > o.indexOf('repair') ? i.faults.map(f => f.p) : []; i.faults = i.faults.filter(f => !fixed.includes(f.p)); i.at = at > open ? 1 : 0; i.prog = null;
 }
 export function reset() { const set = S.set; fresh(); S.set = set; save(); }
 // Sprzedaż pod nieobecność: najwyżej 3 rzeczy, mniej więcej jedna na 20 minut.

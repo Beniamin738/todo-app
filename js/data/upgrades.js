@@ -1,8 +1,8 @@
 // Ulepszenia. costs[i] to cena przejścia z poziomu i na i+1.
 export const TOOLS = [
   { id: 'wash', name: 'Gąbka', levels: ['Zwykła gąbka', 'Gruba gąbka', 'Szczotka z pianą', 'Myjka parowa'], costs: [60, 260, 720] },
-  { id: 'rust', name: 'Odrdzewiacz', levels: ['Ocet z kuchni', 'Zwykły odrdzewiacz', 'Mocny odrdzewiacz', 'Odrdzewiacz z laboratorium'], costs: [60, 260, 720] },
-  { id: 'strip', name: 'Opalarka', levels: ['Stara suszarka', 'Prosta opalarka', 'Szeroka dysza', 'Opalarka z nadmuchem'], costs: [80, 300, 760] },
+  { id: 'rust', name: 'Kwas na rdzę', levels: ['Ocet z kuchni', 'Zwykły odrdzewiacz', 'Mocny odrdzewiacz', 'Odrdzewiacz z laboratorium'], costs: [60, 260, 720] },
+  { id: 'strip', name: 'Piaskarka', levels: ['Piaskarka z ogłoszenia', 'Równy strumień', 'Szeroka dysza', 'Piaskarka z warsztatu'], costs: [80, 300, 760] },
   { id: 'repair', name: 'Wkrętaki i klucze', levels: ['Wkrętak z bazaru', 'Klucz z grzechotką', 'Wkrętarka', 'Zestaw mechanika'], costs: [80, 300, 760] },
   { id: 'paint', name: 'Pistolet', levels: ['Pistolet z targu', 'Równa dysza', 'Większy zbiornik', 'Pistolet lakierniczy'], costs: [80, 300, 760] },
   { id: 'polish', name: 'Precyzja', levels: ['Gołe oko', 'Okulary', 'Lupa na głowę', 'Pewna ręka mistrza'], costs: [60, 260, 720] },
