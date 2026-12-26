@@ -3,11 +3,15 @@ import * as T from '../vendor/three.js';
 import { Model, cut } from './kit.js';
 import { itemById, COLORS } from './data/items.js';
 import { outline, dpr, res, width } from './sketch.js';
+import { bake } from './efekty.js';
 
 export const canvas = document.getElementById('gl');
 export const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
 renderer.toneMapping = T.NeutralToneMapping; renderer.toneMappingExposure = 1.08; cut.k.value = 0;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.setClearColor(0, 0);
+bake(renderer);
+// Po powrocie z tła telefon potrafi skasować tekstury policzone na karcie graficznej
+canvas.addEventListener('webglcontextrestored', () => { bake(renderer); env = dark = null; });
 let env; export function environment() { if (!env) { const p = new T.PMREMGenerator(renderer); env = p.fromScene(new T.RoomEnvironment(), .03).texture; p.dispose(); } return env; }
 // Odbicia: czarny pokój, wąskie okno z boku, lampa u góry i zimna smuga z tyłu
 let dark; function night() {
@@ -71,7 +75,7 @@ export function partShot(m, id, size = 150, s = 1) { // miniatura części do ta
   const v = m.def.open, c = shot(root, b.radius * .9, size, v[0] + .3, v[1] * .85 + .1, null, 1, true); o.meshes.forEach(q => q.geometry.dispose()); return c;
 }
 // Miniatury: najpierw z pamięci, potem z bazy w telefonie, a dopiero na końcu renderowane, po jednej na klatkę.
-const VER = 'v7|'; let base; const db = () => base ??= new Promise(ok => { try { const q = indexedDB.open('drugie-zycie-mini', 1); q.onupgradeneeded = () => q.result.createObjectStore('m'); q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => ok(null); } catch { ok(null); } });
+const VER = 'v8|'; let base; const db = () => base ??= new Promise(ok => { try { const q = indexedDB.open('drugie-zycie-mini', 1); q.onupgradeneeded = () => q.result.createObjectStore('m'); q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => ok(null); } catch { ok(null); } });
 const read = async k => { const d = await db(); return d && new Promise(ok => { const q = d.transaction('m').objectStore('m').get(VER + k); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); };
 async function write(k, c) { const d = await db(); if (d) c.toBlob(b => { if (!b) return; const s = d.transaction('m', 'readwrite').objectStore('m'), n = s.count(); n.onsuccess = () => { if (n.result > 240) s.clear(); s.put(b, VER + k); }; }, 'image/webp', .9); }
 export async function thumb(el, inst, which) {

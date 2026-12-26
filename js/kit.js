@@ -2,6 +2,7 @@
 // Każdy wierzchołek modelu pamięta, ile zostało na nim brudu, rdzy, starej farby i zmatowienia,
 // dlatego powierzchnia czyści się dokładnie tam, gdzie dotknie jej narzędzie.
 import * as T from '../vendor/three.js';
+import { FX } from './efekty.js';
 
 const D = .115; // odstęp siatki na dużych powierzchniach
 const V = (x, y, z) => new T.Vector3(x, y, z);
@@ -102,17 +103,11 @@ const M = {
 export const metalNames = Object.keys(M).filter(k => M[k][3]).concat('fix');
 export const RAW = { steel: ['#a9afb2', .85, .5], wood: ['#8d6541', 0, .75] };
 
-let noise;
-function noiseTex() {
-  if (noise) return noise;
-  const n = 32, d = new Uint8Array(n ** 3 * 4); let s = 12345; for (let i = 0; i < d.length; i++) d[i] = (s = s * 1103515245 + 12345 & 0x7fffffff) >> 16 & 255;
-  noise = new T.Data3DTexture(d, n, n, n); noise.format = T.RGBAFormat; noise.minFilter = noise.magFilter = T.LinearFilter; noise.wrapS = noise.wrapT = noise.wrapR = T.RepeatWrapping; noise.needsUpdate = true; return noise;
-}
 // Styl drzeworytu na przedmiotach: k – siła (mniejsza przy otwartym mechanizmie), pitch – odstęp kresek w pikselach
 export const cut = { k: { value: 1 }, pitch: { value: 5 } };
 function patch(mat, u, kind = 0) { // kind: 1 – słoje drewna, 2 – szczotkowany metal
   mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, u, { uNoise: { value: noiseTex() }, uCut: cut.k, uPitch: cut.pitch, uKind: { value: kind } });
+    Object.assign(sh.uniforms, u, { uNoise: FX.noise, uCut: cut.k, uPitch: cut.pitch, uKind: { value: kind } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aM; attribute float aN; varying vec4 vM; varying float vN; varying vec3 vP;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aM; vN=aN; vP=position;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
