@@ -2,7 +2,7 @@
 // Kamera patrzy zawsze wzdłuż osi Z, a cały stół jest pochylony w jej stronę: n to kierunek „w górę” od blatu.
 import * as T from '../vendor/three.js';
 import { lathe, fixGeo } from './kit.js';
-import { dress } from './efekty.js';
+import { dress, floorShade, FLOOR } from './efekty.js';
 export const TILT = .56, N = new T.Vector3(0, Math.cos(TILT), Math.sin(TILT)), FLAT = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), TILT);
 const K = .6, WK = .5, WALL = 6.6; // skala obrazów względem przedmiotów i odległość ściany od środka podkładki
 const load = f => { const t = new T.TextureLoader().load(`art/${f}.webp`); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
@@ -19,9 +19,9 @@ export class Room {
     const back = new T.Mesh(new T.PlaneGeometry(80, 60), new T.MeshBasicMaterial({ color: '#0a0706', toneMapped: false })); back.position.set(0, 0, -.2); wall.add(back);
     this.rain = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { t: { value: 0 } }, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: RAIN });
     const r = new T.Mesh(new T.PlaneGeometry(10.6 * WK, 9.2 * WK), this.rain); r.position.set(-1.2 * WK, 7.4 * WK, .02); wall.add(r);
-    const sh = new T.Mesh(new T.PlaneGeometry(26, 26), new T.ShadowMaterial({ opacity: .62, color: '#0a0503' })); sh.rotation.set(...flat); sh.position.y = .012; sh.receiveShadow = true; g.add(sh);
+    const sh = new T.Mesh(new T.PlaneGeometry(26, 26), floorShade(new T.ShadowMaterial({ opacity: .62, color: '#0a0503' }))); sh.layers.enable(FLOOR); sh.rotation.set(...flat); sh.position.y = .012; sh.receiveShadow = true; g.add(sh);
     // Blaszany spodek na śrubki
-    this.dish = new T.Group(); this.dish.add(new T.Mesh(lathe([[0, 0], [.52, 0], [.6, .03], [.68, .14], [.71, .14], [.63, 0], [.55, -.03], [0, -.03]], 40), dress(new T.MeshStandardMaterial({ color: '#8d8a84', metalness: .9, roughness: .38, side: T.DoubleSide }), [0, 1.6, .06]))); this.dish.children[0].castShadow = this.dish.children[0].receiveShadow = true; this.dish.visible = false; g.add(this.dish); this.bits = []; this.fixMat = dress(new T.MeshStandardMaterial({ color: '#fff', metalness: .9, roughness: .3, vertexColors: true }), [0, 1.6, .06]);
+    this.dish = new T.Group(); this.dish.add(new T.Mesh(lathe([[0, 0], [.52, 0], [.6, .03], [.68, .14], [.71, .14], [.63, 0], [.55, -.03], [0, -.03]], 40), dress(new T.MeshStandardMaterial({ color: '#8d8a84', metalness: .9, roughness: .38, side: T.DoubleSide }), [0, 1.6, .06]))); this.dish.children[0].layers.enable(FLOOR); this.dish.children[0].castShadow = this.dish.children[0].receiveShadow = true; this.dish.visible = false; g.add(this.dish); this.bits = []; this.fixMat = dress(new T.MeshStandardMaterial({ color: '#fff', metalness: .9, roughness: .3, vertexColors: true }), [0, 1.6, .06]);
     this.lift(-2.5);
   }
   // h – wysokość blatu pod środkiem przedmiotu
@@ -29,7 +29,7 @@ export class Room {
   // Punkt blatu pod promieniem z kamery
   hit(cam, dir) { const p = new T.Vector3(0, this.h, 0), k = p.sub(cam).dot(N) / dir.dot(N); return cam.clone().addScaledVector(dir, k); }
   screws(list) { // śrubki, które leżą na spodku
-    for (const b of this.bits) b.removeFromParent(); this.bits = list.map((f, i) => { const m = new T.Mesh(fixGeo(f.kind), this.fixMat), a = i * 2.4, r = .1 + .34 * Math.sqrt((i + .5) / Math.max(6, list.length)); m.scale.setScalar(f.s * .8); m.position.set(Math.cos(a) * r, .07 + (i % 3) * .03, Math.sin(a) * r); m.rotation.set(Math.PI / 2 + Math.sin(i * 7) * .3, i * 1.3, i * 2.1); m.castShadow = true; this.dish.add(m); return m; });
+    for (const b of this.bits) b.removeFromParent(); this.bits = list.map((f, i) => { const m = new T.Mesh(fixGeo(f.kind), this.fixMat), a = i * 2.4, r = .1 + .34 * Math.sqrt((i + .5) / Math.max(6, list.length)); m.scale.setScalar(f.s * .8); m.position.set(Math.cos(a) * r, .07 + (i % 3) * .03, Math.sin(a) * r); m.rotation.set(Math.PI / 2 + Math.sin(i * 7) * .3, i * 1.3, i * 2.1); m.castShadow = true; m.layers.enable(FLOOR); this.dish.add(m); return m; });
   }
   tick(dt) { this.rain.uniforms.t.value += dt; }
 }

@@ -2,7 +2,7 @@
 // Każdy wierzchołek modelu pamięta, ile zostało na nim brudu, rdzy, starej farby i zmatowienia,
 // dlatego powierzchnia czyści się dokładnie tam, gdzie dotknie jej narzędzie.
 import * as T from '../vendor/three.js';
-import { FX, FACE, TRIPLANAR } from './efekty.js';
+import { FX, FACE, TRIPLANAR, AO_HEAD, AO_USE } from './efekty.js';
 
 const D = .115; // odstęp siatki na dużych powierzchniach
 const V = (x, y, z) => new T.Vector3(x, y, z);
@@ -111,11 +111,11 @@ export const RAW = { steel: ['#a9afb2', .85, .5], wood: ['#8d6541', 0, .75] };
 export const cut = { k: { value: 1 }, pitch: { value: 5 } };
 function patch(mat, u, kind = 0, face = [3, .7, .3]) { // kind: 1 – słoje drewna, 2 – szczotkowany metal
   mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, u, { uNoise: FX.noise, uCut: cut.k, uPitch: cut.pitch, uKind: { value: kind }, uFaces: FX.faces, uFace: { value: new T.Vector3(...face) } });
+    Object.assign(sh.uniforms, u, { uNoise: FX.noise, uCut: cut.k, uPitch: cut.pitch, uKind: { value: kind }, uFaces: FX.faces, uAO: FX.ao, uAOk: FX.aoK, uFace: { value: new T.Vector3(...face) } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aM; attribute float aN; varying vec4 vM; varying float vN; varying vec3 vP, vO;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aM; vN=aN; vP=position; vO=normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      precision highp sampler3D; precision highp sampler2DArray; uniform sampler3D uNoise; uniform vec3 uOld, uNew; uniform vec4 uHint; uniform float uHintN, uCut, uPitch, uCoat, uSize, uKind; varying vec4 vM; varying float vN; varying vec3 vP; uniform mat3 normalMatrix; ${TRIPLANAR}
+      precision highp sampler3D; precision highp sampler2DArray; uniform sampler3D uNoise; uniform vec3 uOld, uNew; uniform vec4 uHint; uniform float uHintN, uCut, uPitch, uCoat, uSize, uKind; varying vec4 vM; varying float vN; varying vec3 vP; uniform mat3 normalMatrix; ${AO_HEAD} ${TRIPLANAR}
       float mk(float v, float n){ return smoothstep(.4,.6, v*1.5-.25+(n-.5)*.85); }
       float ln(float x, float v, float aa){ float t=1.-abs(fract(x)-.5)*2.; v=v*(1.+2.*aa)-aa; return smoothstep(v+aa,v-aa,t); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -128,6 +128,7 @@ function patch(mat, u, kind = 0, face = [3, .7, .3]) { // kind: 1 – słoje dre
         if(ov<.98) fb=face(lak?3.:uFace.x,lak?.7:uFace.y,tw,dx,dy,dn,(lak?.22:uFace.z)*(1.-ov)*real);
         if(ov>.02) fo=face(mD>=max(mR,mO)?5.:mR>mO?4.:3.,mO>max(mR,mD)?.45:.75,tw,dx,dy,dn,(mD>=max(mR,mO)?.62:mR>mO?.95:.6)*ov*real); }
       if(uKind>.5&&real>0.){ vec4 g1=texture(uNoise,vP*vec3(.05,.62,.62)+.13), g2=texture(uNoise,vP*vec3(.22,3.4,3.4)+.31); if(uKind<1.5){ float s=g1.r*.55+g1.g*.2+g2.b*.25, l=abs(fract(s*7.)-.5)*2.; grain=(l*.55+g2.r*.45-.5)*real; diffuseColor.rgb*=1.+grain*.85; } else { grain=(texture(uNoise,vP*vec3(.7,15.,15.)).r-.5)*real; diffuseColor.rgb*=1.+grain*.1; } }
+      float cav=mix(1.,mix(1.,fb.a,.55)*(1.-ov)+fo.a*ov,real);
       diffuseColor.rgb=mix(diffuseColor.rgb,uNew,mN);
       float bend=length(fwidth(normalize(vNormal)))/max(1e-5,length(fwidth(vP)));
       float worn=uCut*uCoat*mN*max(smoothstep(5.,16.,bend)*smoothstep(.4,.58,n1.g*.5+n2.r*.5),smoothstep(.73,.79,n2.b*.6+n1.r*.4));
@@ -150,13 +151,14 @@ function patch(mat, u, kind = 0, face = [3, .7, .3]) { // kind: 1 – słoje dre
       normal=normalize(normal+(texture(uNoise,vP*.8).rgb-.5)*(mD*.55+mR*1.+mO*.35+mW*.05)*mix(.45,.3,uCut));
       if(real>0.){ normal=normalize(normal+normalMatrix*dn/length(normalMatrix[0])*faceDirection);
         float hh=mO*.55+mN*.35+mD*.5+mR*.4; vec3 sx=dFdx(vViewPosition), sy=dFdy(vViewPosition), r1=cross(sy,normal), r2=cross(normal,sx); float det=dot(sx,r1); vec3 gr=sign(det)*(dFdx(hh)*r1+dFdy(hh)*r2); normal=normalize(abs(det)*normal+gr*.011*real); }`)
+      .replace('#include <aomap_fragment>', `if(uCut<.5) ${AO_USE}`)
       .replace('#include <opaque_fragment>', `
       if(uCut>.01){ vec3 W=vec3(.3,.55,.15); float E=dot(outgoingLight,W)/(dot(diffuseColor.rgb,W)*.85+.1), q=dot(vP,vec3(.36,1.,-.36)), fw=max(1e-6,length(vec2(dFdx(q),dFdy(q)))), lv=log2(fw*uPitch), f=exp2(-floor(lv)), aa=min(.9,2.*fw*f);
         float pool=clamp(.86+.55*dot(-vViewPosition.xy/uSize,vec2(-.62,.78)),.36,1.3); E*=mix(1.,pool,uCut); q+=(n0.a-.5)*.16+(n2.g-.5)*.012; float v=smoothstep(.03,.7,E)+(n2.a-.5)*.2*smoothstep(0.,.2,E), c=mix(ln(q*f,v,aa),ln(q*f*.5,v,aa*.5),fract(lv)); c=max(c,smoothstep(.15,.6,dot(totalEmissiveRadiance,W)));
         outgoingLight*=1.-uCut*.42*smoothstep(.35,.85,dot(diffuseColor.rgb,W))*(1.-metalnessFactor); outgoingLight=mix(outgoingLight,mix(outgoingLight*.07,(outgoingLight*1.35+diffuseColor.rgb*.1)*mix(.8,1.1,min(1.,pool)),c),uCut); }
       #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'dz5';
+  mat.customProgramCacheKey = () => 'dz6';
 }
 
 /* ---------- elementy złączne ---------- */

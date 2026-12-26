@@ -20,7 +20,7 @@ const soft = t => { t.wrapS = t.wrapT = t.wrapR = T.RepeatWrapping; t.minFilter 
 const N3 = 64, noise = new T.WebGL3DRenderTarget(N3, N3, N3, { depthBuffer: false }); soft(noise.texture);
 
 /* ---------- 2. mapy normalnych ---------- */
-// Osiem powtarzalnych faktur w jednej tablicy: r, g – nachylenie powierzchni, b – szorstkość (.5 = bez zmian). Wysokość liczy HEIGHT, a normalna to jej pochodna.
+// Osiem powtarzalnych faktur w jednej tablicy: r, g – nachylenie powierzchni, b – szorstkość (.5 = bez zmian), a – zagłębienia (ciemniejsze). Wysokość liczy HEIGHT, a normalna to jej pochodna.
 export const FACE = { szczotka: 0, odlew: 1, drewno: 2, lakier: 3, rdza: 4, brud: 5, splot: 6, pory: 7 };
 const HEIGHT = `${HASH}
   float n2(vec2 u, ivec2 per, int s){ vec2 p=u*vec2(per); ivec2 i=ivec2(floor(p)); vec2 f=fract(p), w=f*f*f*(f*(f*6.-15.)+10.); float r[4]; for(int k=0;k<4;k++){ ivec2 o=ivec2(k&1,k>>1), c=((i+o)%per+per)%per; uint n=hh(uvec3(c,s)); r[k]=dot(normalize(vec2(n&1023u,(n>>10)&1023u)/511.5-1.+1e-4),f-vec2(o)); } return mix(mix(r[0],r[1],w.x),mix(r[2],r[3],w.x),w.y); }
@@ -49,7 +49,7 @@ const ROUGH = `
     if(z==6) return .55+(.4-h)*.25;
     return .5+sm*.35+(.35-h)*.4; }`;
 const FN = 256, faces = new T.WebGLArrayRenderTarget(FN, FN, 8, { depthBuffer: false }); soft(faces.texture); faces.texture.anisotropy = 4;
-export const FX = { noise: { value: noise.texture }, faces: { value: faces.texture } };
+export const FX = { noise: { value: noise.texture }, faces: { value: faces.texture }, ao: { value: null }, aoK: { value: new T.Vector3() } };
 // Rzutowanie z trzech stron, bo bryły z kodu nie mają współrzędnych tekstury. tw – waga każdej strony, dn – przechył normalnej.
 export const TRIPLANAR = `
   uniform sampler2DArray uFaces; uniform vec3 uFace; varying vec3 vO;
@@ -58,14 +58,46 @@ export const TRIPLANAR = `
     if(tw.y>.04){ vec4 t=textureGrad(uFaces,vec3(vP.xz*s,l),dx.xz*s,dy.xz*s); r+=t*tw.y; dn.xz+=(t.rg*2.-1.)*tw.y*k; }
     if(tw.z>.04){ vec4 t=textureGrad(uFaces,vec3(vP.xy*s,l),dx.xy*s,dy.xy*s); r+=t*tw.z; dn.xy+=(t.rg*2.-1.)*tw.z*k; }
     return r; }`;
+/* ---------- 4. okluzja otoczenia ---------- */
+// Ile otoczenia widzi każdy punkt. Liczona z głębi obrazu w połowie rozdzielczości i odejmowana od światła odbitego, nie od lampy.
+export const FLOOR = 2; // warstwa z bryłami, które zasłaniają (bez szkła i kalkomanii)
+const depthOnly = new T.MeshBasicMaterial({ side: T.DoubleSide, colorWrite: false }), R8 = { depthBuffer: false, format: T.RGBAFormat };
+const DEPTH = `uniform sampler2D tD; uniform mat4 P; float vz(vec2 u){ return -P[3][2]/(texture(tD,u).r*2.-1.+P[2][2]); } vec3 vp(vec2 u){ float z=vz(u); vec2 n=u*2.-1.; return vec3((n*-z-vec2(P[2][0],P[2][1])*z)/vec2(P[0][0],P[1][1]),z); }`;
+class Occlusion {
+  constructor() {
+    this.d = new T.WebGLRenderTarget(4, 4, { depthTexture: new T.DepthTexture(4, 4, T.UnsignedIntType), minFilter: T.NearestFilter, magFilter: T.NearestFilter }); this.a = new T.WebGLRenderTarget(4, 4, { ...R8, minFilter: T.NearestFilter, magFilter: T.NearestFilter }); this.b = new T.WebGLRenderTarget(4, 4, R8); this.size = new T.Vector2();
+    const u = { tD: { value: this.d.depthTexture }, P: { value: new T.Matrix4() }, px: { value: new T.Vector2() }, tA: { value: this.a.texture } };
+    this.ao = pass(`uniform vec2 px; ${DEPTH} void main(){ if(texture(tD,v).r>=1.){ o=vec4(1.); return; } vec3 p=vp(v), l=p-vp(v-vec2(px.x,0.)), r=vp(v+vec2(px.x,0.))-p, d=p-vp(v-vec2(0.,px.y)), t=vp(v+vec2(0.,px.y))-p;
+      vec3 n=normalize(cross(abs(l.z)<abs(r.z)?l:r,abs(d.z)<abs(t.z)?d:t)); float R=.9, s=min(.13,R*P[0][0]*.5/-p.z), sum=0.; ivec2 q=ivec2(gl_FragCoord.xy)&3; float a0=float((q.x*4+q.y*7+q.x*q.y*3)&15)/16.*6.2832, j=float((q.x*5+q.y*11)&15)/16.;
+      for(int i=0;i<12;i++){ float k=(float(i)+j+.3)/12., a=a0+float(i)*2.4; vec2 u=v+vec2(cos(a),sin(a)*px.y/px.x)*s*k; vec3 e=vp(u)-p; float dd=dot(e,e), f=max(0.,1.-dd/(R*R)); sum+=f*f*max(0.,dot(e,n)-.012)/(dd+.004)*sqrt(dd+.004); }
+      float A=pow(clamp(1.-sum/12.*3.4,0.,1.),2.1), z=clamp(-p.z/40.,0.,.999)*255.; o=vec4(A,floor(z)/255.,fract(z),1.); }`, u);
+    this.blur = pass(`uniform sampler2D tA; uniform vec2 px; void main(){ vec4 c=texture(tA,v); float z=c.g*255.+c.b, s=0., w=0.; for(int y=-2;y<2;y++) for(int x=-2;x<2;x++){ vec4 t=texture(tA,v+(vec2(x,y)+.5)*px); float k=max(.001,1.-abs(t.g*255.+t.b-z)*3.2); s+=t.r*k; w+=k; } o=vec4(vec3(s/w),1.); }`, u); this.u = u;
+  }
+  run(r, scene, cam) {
+    const s = r.getDrawingBufferSize(this.size), w = Math.ceil(s.x / 2), h = Math.ceil(s.y / 2); if (this.d.width !== w || this.d.height !== h) { for (const t of [this.d, this.a, this.b]) t.setSize(w, h); this.u.px.value.set(1 / w, 1 / h); } this.u.P.value.copy(cam.projectionMatrix);
+    const old = r.getRenderTarget(), au = r.shadowMap.autoUpdate, mask = cam.layers.mask, om = scene.overrideMaterial; r.shadowMap.autoUpdate = false; cam.layers.set(FLOOR); scene.overrideMaterial = depthOnly; r.setRenderTarget(this.d); r.render(scene, cam); scene.overrideMaterial = om; cam.layers.mask = mask; r.setRenderTarget(old); r.shadowMap.autoUpdate = au;
+    blit(r, this.ao, this.a); blit(r, this.blur, this.b); FX.ao.value = this.b.texture; FX.aoK.value.set(1 / s.x, 1 / s.y, 1);
+  }
+}
+let occ;
+// Obraz stołu ze wszystkimi efektami; miniatury i drzeworyt rysują się bez nich
+export function scenic(r, scene, cam) {
+  (occ ??= new Occlusion()).run(r, scene, cam); r.render(scene, cam); FX.aoK.value.z = 0;
+}
+export const AO_HEAD = 'uniform sampler2D uAO; uniform vec3 uAOk;';
+export const AO_USE = `{ float oc=mix(1.,texture(uAO,gl_FragCoord.xy*uAOk.xy).r,uAOk.z*step(.99,opacity))*cav; reflectedLight.indirectDiffuse*=computeMultiBounceOcclusion(oc,material.diffuseContribution); float nv=saturate(dot(geometryNormal,geometryViewDir));
+      reflectedLight.indirectSpecular*=saturate(pow(nv+oc,exp2(-16.*material.roughness-1.))-1.+oc); reflectedLight.directDiffuse*=mix(1.,oc,.68); reflectedLight.directSpecular*=mix(1.,oc,.8); }`;
+// Cień i okluzja na blacie
+export function floorShade(mat) { mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uAO: FX.ao, uAOk: FX.aoK }); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${AO_HEAD}`).replace('opacity * ( 1.0 - getShadowMask() )', '1.-(1.-opacity*(1.-getShadowMask()))*mix(1.,texture(uAO,gl_FragCoord.xy*uAOk.xy).r,uAOk.z)'); }; return mat; }
+
 // Narzędzia i drobiazgi na stole: te same faktury, ale bez brudu i lakieru
 export function dress(mat, face = [3, .7, .2]) {
   mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uFaces: FX.faces, uFace: { value: new T.Vector3(...face) } });
+    Object.assign(sh.uniforms, { uFaces: FX.faces, uAO: FX.ao, uAOk: FX.aoK, uFace: { value: new T.Vector3(...face) } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP, vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position; vO=normal;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nprecision highp sampler2DArray; varying vec3 vP; uniform mat3 normalMatrix; ${TRIPLANAR}`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nprecision highp sampler2DArray; varying vec3 vP; uniform mat3 normalMatrix; ${AO_HEAD} ${TRIPLANAR}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      vec3 dn=vec3(0.), tw=pow(abs(normalize(vO)),vec3(6.)); tw/=tw.x+tw.y+tw.z; vec4 fc=face(uFace.x,uFace.y,tw,dFdx(vP),dFdy(vP),dn,uFace.z);`)
+      vec3 dn=vec3(0.), tw=pow(abs(normalize(vO)),vec3(6.)); tw/=tw.x+tw.y+tw.z; vec4 fc=face(uFace.x,uFace.y,tw,dFdx(vP),dFdy(vP),dn,uFace.z); float cav=mix(1.,fc.a,.6);`).replace('#include <aomap_fragment>', AO_USE)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor*exp2((fc.b-.5)*1.3),.04,1.);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(normal+normalMatrix*dn/length(normalMatrix[0])*faceDirection);');
   };
@@ -73,5 +105,5 @@ export function dress(mat, face = [3, .7, .2]) {
 }
 export function bake(r) {
   layers(r, noise, N3, `uniform float z; ${HASH} void main(){ vec3 p=vec3(v,(z+.5)/${N3}.); vec4 c; for(int k=0;k<3;k++) c[k]=.5+.78*(gn(p*14.,14,k)+.5*gn(p*28.,28,k+5)); c.a=1.12-1.15*cell(p*12.,12,9).x; o=clamp(c,0.,1.); }`);
-  layers(r, faces, 8, `uniform float z; ${HEIGHT}${ROUGH} void main(){ int l=int(z+.5); float e=1./${FN}., h=height(v,l); vec2 d=vec2(height(v+vec2(e,0.),l)-height(v-vec2(e,0.),l),height(v+vec2(0.,e),l)-height(v-vec2(0.,e),l)); vec3 n=normalize(vec3(-d*2.2,1.)); o=vec4(n.xy*.5+.5,clamp(rough(v,l,h),0.,1.),1.); }`);
+  layers(r, faces, 8, `uniform float z; ${HEIGHT}${ROUGH} void main(){ int l=int(z+.5); float e=1./${FN}., h=height(v,l); vec2 d=vec2(height(v+vec2(e,0.),l)-height(v-vec2(e,0.),l),height(v+vec2(0.,e),l)-height(v-vec2(0.,e),l)); vec3 n=normalize(vec3(-d*2.2,1.)); o=vec4(n.xy*.5+.5,clamp(rough(v,l,h),0.,1.),clamp(h*(l==5||l==4?.4:.9)+.9,0.,1.)); }`);
 }
