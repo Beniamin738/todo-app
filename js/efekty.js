@@ -49,7 +49,7 @@ const ROUGH = `
     if(z==6) return .55+(.4-h)*.25;
     return .5+sm*.35+(.35-h)*.4; }`;
 const FN = 256, faces = new T.WebGLArrayRenderTarget(FN, FN, 8, { depthBuffer: false }); soft(faces.texture); faces.texture.anisotropy = 4;
-export const FX = { noise: { value: noise.texture }, faces: { value: faces.texture }, ao: { value: null }, aoK: { value: new T.Vector3() }, mir: { value: null }, mirK: { value: 0 }, mirM: { value: new T.Matrix4() }, t: { value: 0 }, water: { value: new T.Vector2(0, 0) }, waterC: { value: new T.Vector4() }, glass: { value: new T.Vector3(0, 0, 0) } };
+export const FX = { noise: { value: noise.texture }, faces: { value: faces.texture }, ao: { value: null }, aoK: { value: new T.Vector3() }, rim: { value: 0 }, mir: { value: null }, mirK: { value: 0 }, mirM: { value: new T.Matrix4() }, t: { value: 0 }, water: { value: new T.Vector2(0, 0) }, waterC: { value: new T.Vector4() }, glass: { value: new T.Vector3(0, 0, 0) } };
 // Rzutowanie z trzech stron, bo bryły z kodu nie mają współrzędnych tekstury. tw – waga każdej strony, dn – przechył normalnej.
 export const TRIPLANAR = `
   uniform sampler2DArray uFaces; uniform vec3 uFace; varying vec3 vO;
@@ -82,10 +82,13 @@ class Occlusion {
 let occ, mir;
 // Obraz stołu ze wszystkimi efektami; miniatury i drzeworyt rysują się bez nich
 export function scenic(r, scene, cam, room) {
-  FX.aoK.value.z = 0; FX.mirK.value = 0; if (room) (mir ??= new Mirror()).run(r, scene, cam, room); (occ ??= new Occlusion()).run(r, scene, cam); r.render(scene, cam); FX.aoK.value.z = 0;
+  FX.aoK.value.z = 0; FX.mirK.value = 0; if (room) (mir ??= new Mirror()).run(r, scene, cam, room); (occ ??= new Occlusion()).run(r, scene, cam); FX.rim.value = 1; r.render(scene, cam); FX.aoK.value.z = FX.rim.value = 0;
 }
-export const AO_HEAD = 'uniform sampler2D uAO; uniform vec3 uAOk;';
-export const AO_USE = `{ float oc=mix(1.,texture(uAO,gl_FragCoord.xy*uAOk.xy).r,uAOk.z*step(.99,opacity))*cav; reflectedLight.indirectDiffuse*=computeMultiBounceOcclusion(oc,material.diffuseContribution); float nv=saturate(dot(geometryNormal,geometryViewDir));
+export const AO_HEAD = 'uniform sampler2D uAO; uniform vec3 uAOk; uniform float uRim;';
+// 9. Obrys Fresnela: na krawędziach zwróconych od oka zbiera się chłodne światło okna, a od strony lampy ciepłe. Zakamarki i chropowate miejsca mają go mniej.
+export const AO_USE = `if(uRim>0.){ vec3 wn=inverseTransformDirection(geometryNormal,viewMatrix); float f=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),4.4)*1.5, sh=mix(1.,texture(uAO,gl_FragCoord.xy*uAOk.xy).r,uAOk.z);
+    vec3 w=vec3(.34,.56,1.)*smoothstep(-.55,.75,wn.x*.55+wn.y*.75-wn.z*.3)*1.15+vec3(1.,.55,.24)*smoothstep(.1,.9,-wn.x*.85+wn.y*.25)*.75; reflectedLight.directSpecular+=w*f*uRim*sh*sh*mix(1.05,.42,material.roughness)*mix(vec3(.6),material.specularColor+.35,.6); }
+  { float oc=mix(1.,texture(uAO,gl_FragCoord.xy*uAOk.xy).r,uAOk.z*step(.99,opacity))*cav; reflectedLight.indirectDiffuse*=computeMultiBounceOcclusion(oc,material.diffuseContribution); float nv=saturate(dot(geometryNormal,geometryViewDir));
       reflectedLight.indirectSpecular*=saturate(pow(nv+oc,exp2(-16.*material.roughness-1.))-1.+oc); reflectedLight.directDiffuse*=mix(1.,oc,.68); reflectedLight.directSpecular*=mix(1.,oc,.8); }`;
 // Cień i okluzja na blacie
 export function floorShade(mat) { mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uAO: FX.ao, uAOk: FX.aoK }); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${AO_HEAD}`).replace('opacity * ( 1.0 - getShadowMask() )', '1.-(1.-opacity*(1.-getShadowMask()))*mix(1.,texture(uAO,gl_FragCoord.xy*uAOk.xy).r,uAOk.z)'); }; return mat; }
@@ -181,7 +184,7 @@ export function polish(mat, gloss, lod, bump, off = 0) {
 // Narzędzia i drobiazgi na stole: te same faktury, ale bez brudu i lakieru
 export function dress(mat, face = [3, .7, .2], sss = [0, 0, 0, 0]) {
   mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uFaces: FX.faces, uAO: FX.ao, uAOk: FX.aoK, uFace: { value: new T.Vector3(...face) }, uSss: { value: new T.Vector4(...sss) } });
+    Object.assign(sh.uniforms, { uFaces: FX.faces, uAO: FX.ao, uAOk: FX.aoK, uRim: FX.rim, uFace: { value: new T.Vector3(...face) }, uSss: { value: new T.Vector4(...sss) } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP, vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position; vO=normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nprecision highp sampler2DArray; varying vec3 vP; uniform mat3 normalMatrix; ${AO_HEAD} ${TRIPLANAR}`).replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${SSS_HEAD}`).replace('#include <lights_fragment_begin>', sssLights('uSss.a'))
       .replace('#include <color_fragment>', `#include <color_fragment>

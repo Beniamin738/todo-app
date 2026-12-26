@@ -113,7 +113,7 @@ export const RAW = { steel: ['#a9afb2', .85, .5], wood: ['#8d6541', 0, .75] };
 export const cut = { k: { value: 1 }, pitch: { value: 5 } };
 function patch(mat, u, kind = 0, face = [3, .7, .3], sss = [0, 0, 0, 0]) { // kind: 1 – słoje drewna, 2 – szczotkowany metal
   mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, u, { uNoise: FX.noise, uCut: cut.k, uPitch: cut.pitch, uKind: { value: kind }, uFaces: FX.faces, uAO: FX.ao, uAOk: FX.aoK, uWater: FX.water, uWaterC: FX.waterC, uT: FX.t, uFace: { value: new T.Vector3(...face) }, uSss: { value: new T.Vector4(...sss) } });
+    Object.assign(sh.uniforms, u, { uNoise: FX.noise, uCut: cut.k, uPitch: cut.pitch, uKind: { value: kind }, uFaces: FX.faces, uAO: FX.ao, uAOk: FX.aoK, uRim: FX.rim, uWater: FX.water, uWaterC: FX.waterC, uT: FX.t, uFace: { value: new T.Vector3(...face) }, uSss: { value: new T.Vector4(...sss) } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aM; attribute float aN; varying vec4 vM; varying float vN; varying vec3 vP, vO;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aM; vN=aN; vP=position; vO=normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
@@ -163,7 +163,7 @@ function patch(mat, u, kind = 0, face = [3, .7, .3], sss = [0, 0, 0, 0]) { // ki
       ${WATER_USE}
       #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'dz8';
+  mat.customProgramCacheKey = () => 'dz9';
 }
 
 /* ---------- elementy złączne ---------- */
