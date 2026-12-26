@@ -2,6 +2,7 @@
 // Kamera patrzy zawsze wzdłuż osi Z, a cały stół jest pochylony w jej stronę: n to kierunek „w górę” od blatu.
 import * as T from '../vendor/three.js';
 import { lathe, fixGeo } from './kit.js';
+import { dress } from './efekty.js';
 export const TILT = .56, N = new T.Vector3(0, Math.cos(TILT), Math.sin(TILT)), FLAT = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), TILT);
 const K = .6, WK = .5, WALL = 6.6; // skala obrazów względem przedmiotów i odległość ściany od środka podkładki
 const load = f => { const t = new T.TextureLoader().load(`art/${f}.webp`); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
@@ -20,7 +21,7 @@ export class Room {
     const r = new T.Mesh(new T.PlaneGeometry(10.6 * WK, 9.2 * WK), this.rain); r.position.set(-1.2 * WK, 7.4 * WK, .02); wall.add(r);
     const sh = new T.Mesh(new T.PlaneGeometry(26, 26), new T.ShadowMaterial({ opacity: .62, color: '#0a0503' })); sh.rotation.set(...flat); sh.position.y = .012; sh.receiveShadow = true; g.add(sh);
     // Blaszany spodek na śrubki
-    this.dish = new T.Group(); this.dish.add(new T.Mesh(lathe([[0, 0], [.52, 0], [.6, .03], [.68, .14], [.71, .14], [.63, 0], [.55, -.03], [0, -.03]], 40), new T.MeshStandardMaterial({ color: '#8d8a84', metalness: .9, roughness: .42, side: T.DoubleSide }))); this.dish.children[0].castShadow = this.dish.children[0].receiveShadow = true; this.dish.visible = false; g.add(this.dish); this.bits = []; this.fixMat = new T.MeshStandardMaterial({ color: '#fff', metalness: .9, roughness: .3, vertexColors: true });
+    this.dish = new T.Group(); this.dish.add(new T.Mesh(lathe([[0, 0], [.52, 0], [.6, .03], [.68, .14], [.71, .14], [.63, 0], [.55, -.03], [0, -.03]], 40), dress(new T.MeshStandardMaterial({ color: '#8d8a84', metalness: .9, roughness: .38, side: T.DoubleSide }), [0, 1.6, .06]))); this.dish.children[0].castShadow = this.dish.children[0].receiveShadow = true; this.dish.visible = false; g.add(this.dish); this.bits = []; this.fixMat = dress(new T.MeshStandardMaterial({ color: '#fff', metalness: .9, roughness: .3, vertexColors: true }), [0, 1.6, .06]);
     this.lift(-2.5);
   }
   // h – wysokość blatu pod środkiem przedmiotu

@@ -20,7 +20,7 @@ const soft = t => { t.wrapS = t.wrapT = t.wrapR = T.RepeatWrapping; t.minFilter 
 const N3 = 64, noise = new T.WebGL3DRenderTarget(N3, N3, N3, { depthBuffer: false }); soft(noise.texture);
 
 /* ---------- 2. mapy normalnych ---------- */
-// Osiem powtarzalnych faktur w jednej tablicy: r, g – nachylenie powierzchni. Wysokość liczy HEIGHT, a normalna to jej pochodna.
+// Osiem powtarzalnych faktur w jednej tablicy: r, g – nachylenie powierzchni, b – szorstkość (.5 = bez zmian). Wysokość liczy HEIGHT, a normalna to jej pochodna.
 export const FACE = { szczotka: 0, odlew: 1, drewno: 2, lakier: 3, rdza: 4, brud: 5, splot: 6, pory: 7 };
 const HEIGHT = `${HASH}
   float n2(vec2 u, ivec2 per, int s){ vec2 p=u*vec2(per); ivec2 i=ivec2(floor(p)); vec2 f=fract(p), w=f*f*f*(f*(f*6.-15.)+10.); float r[4]; for(int k=0;k<4;k++){ ivec2 o=ivec2(k&1,k>>1), c=((i+o)%per+per)%per; uint n=hh(uvec3(c,s)); r[k]=dot(normalize(vec2(n&1023u,(n>>10)&1023u)/511.5-1.+1e-4),f-vec2(o)); } return mix(mix(r[0],r[1],w.x),mix(r[2],r[3],w.x),w.y); }
@@ -36,6 +36,18 @@ const HEIGHT = `${HASH}
     if(z==6){ vec2 q=u*36.; float a=step(.5,fract((floor(q.x)+floor(q.y))*.5)); vec2 f=abs(fract(q)-.5)*2.; return mix(sqrt(max(0.,1.-f.x*f.x)),sqrt(max(0.,1.-f.y*f.y)),a)*.7+n2(u,ivec2(90),22)*.35; }
     vec2 c=c2(u+n2(u,ivec2(14),23)*.02,17,24); return smoothstep(0.,.3,c.y-c.x)*.55+n2(u,ivec2(48),25)*.3;
   }`;
+/* ---------- 3. mapa szorstkości ---------- */
+// Smugi po palcach, rysy i pory: gładkie miejsca łapią ostre odbicie, zmatowione je rozmywają
+const ROUGH = `
+  float rough(vec2 u, int z, float h){ float sm=n2(u,ivec2(4),30)+n2(u,ivec2(9),31)*.6, f=n2(u+n2(u,ivec2(6),32)*.06,ivec2(16),33);
+    if(z==0) return .5+sm*.55+n2(u,ivec2(4,64),34)*.35+hair(u,14,.0035,1)*.35;
+    if(z==1) return .5+sm*.3-h*.3;
+    if(z==2) return .52+sm*.35-h*.32;
+    if(z==3) return .42+sm*.42+max(0.,f)*.35+hair(u,22,.003,2)*.5;
+    if(z==4) return .62-h*.12;
+    if(z==5) return .6+sm*.3;
+    if(z==6) return .55+(.4-h)*.25;
+    return .5+sm*.35+(.35-h)*.4; }`;
 const FN = 256, faces = new T.WebGLArrayRenderTarget(FN, FN, 8, { depthBuffer: false }); soft(faces.texture); faces.texture.anisotropy = 4;
 export const FX = { noise: { value: noise.texture }, faces: { value: faces.texture } };
 // Rzutowanie z trzech stron, bo bryły z kodu nie mają współrzędnych tekstury. tw – waga każdej strony, dn – przechył normalnej.
@@ -46,7 +58,20 @@ export const TRIPLANAR = `
     if(tw.y>.04){ vec4 t=textureGrad(uFaces,vec3(vP.xz*s,l),dx.xz*s,dy.xz*s); r+=t*tw.y; dn.xz+=(t.rg*2.-1.)*tw.y*k; }
     if(tw.z>.04){ vec4 t=textureGrad(uFaces,vec3(vP.xy*s,l),dx.xy*s,dy.xy*s); r+=t*tw.z; dn.xy+=(t.rg*2.-1.)*tw.z*k; }
     return r; }`;
+// Narzędzia i drobiazgi na stole: te same faktury, ale bez brudu i lakieru
+export function dress(mat, face = [3, .7, .2]) {
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, { uFaces: FX.faces, uFace: { value: new T.Vector3(...face) } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP, vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position; vO=normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nprecision highp sampler2DArray; varying vec3 vP; uniform mat3 normalMatrix; ${TRIPLANAR}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      vec3 dn=vec3(0.), tw=pow(abs(normalize(vO)),vec3(6.)); tw/=tw.x+tw.y+tw.z; vec4 fc=face(uFace.x,uFace.y,tw,dFdx(vP),dFdy(vP),dn,uFace.z);`)
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor*exp2((fc.b-.5)*1.3),.04,1.);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(normal+normalMatrix*dn/length(normalMatrix[0])*faceDirection);');
+  };
+  mat.customProgramCacheKey = () => 'dzN'; return mat;
+}
 export function bake(r) {
   layers(r, noise, N3, `uniform float z; ${HASH} void main(){ vec3 p=vec3(v,(z+.5)/${N3}.); vec4 c; for(int k=0;k<3;k++) c[k]=.5+.78*(gn(p*14.,14,k)+.5*gn(p*28.,28,k+5)); c.a=1.12-1.15*cell(p*12.,12,9).x; o=clamp(c,0.,1.); }`);
-  layers(r, faces, 8, `uniform float z; ${HEIGHT} void main(){ int l=int(z+.5); float e=1./${FN}., h=height(v,l); vec2 d=vec2(height(v+vec2(e,0.),l)-height(v-vec2(e,0.),l),height(v+vec2(0.,e),l)-height(v-vec2(0.,e),l)); vec3 n=normalize(vec3(-d*2.2,1.)); o=vec4(n.xy*.5+.5,.5,1.); }`);
+  layers(r, faces, 8, `uniform float z; ${HEIGHT}${ROUGH} void main(){ int l=int(z+.5); float e=1./${FN}., h=height(v,l); vec2 d=vec2(height(v+vec2(e,0.),l)-height(v-vec2(e,0.),l),height(v+vec2(0.,e),l)-height(v-vec2(0.,e),l)); vec3 n=normalize(vec3(-d*2.2,1.)); o=vec4(n.xy*.5+.5,clamp(rough(v,l,h),0.,1.),1.); }`);
 }

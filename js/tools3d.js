@@ -1,5 +1,6 @@
 // Narzędzia w stylu drzeworytu. Końcówka robocza leży w punkcie (0,0,0), a oś Y wskazuje od powierzchni.
 import * as T from '../vendor/three.js';
+import { dress } from './efekty.js';
 import { box, cyl, lathe, ring, tube, tor, merge, around, extr, H, AX, AZ } from './kit.js';
 import { engraved } from './sketch.js';
 const L = engraved(1), M1 = engraved(.75), D = engraved(.35), W = engraved(.6);
@@ -65,7 +66,7 @@ export const toolLevel = (id, tools = {}) => tools[RULE[id] ?? id] ?? 0;
 const cache = {};
 // Na stole narzędzia są prawdziwe: stal, guma i kolorowe rękojeści. W sklepie z ulepszeniami zostają rycinami.
 const ACC = { lens: ['#7a4a26', .45, 0], wash: ['#d9a93a', .9, 0], strip: ['#c4502a', .4, .1], rust: ['#7d9a3c', .35, 0], bath: ['#4f9fc4', .08, 0], paint: ['#2f6f86', .32, .1], screw: ['#d98a1c', .35, 0], wrench: ['#a8322a', .4, 0], pliers: ['#b8332b', .45, 0], hammer: ['#8a5a30', .55, 0], oil: ['#b9812e', .3, .6], lut: ['#3f5f8c', .4, 0], air: ['#a5402f', .5, 0], magnet: ['#b32626', .35, .1], crank: ['#7a4a26', .5, 0], meter: ['#d8a326', .45, 0], link: ['#3aa7b0', .4, 0], file: ['#a86a30', .5, 0] };
-const std = (color, roughness, metalness, o) => new T.MeshStandardMaterial({ color, roughness, metalness, ...o }), steel = std('#c9ced2', .24, 1), dark = std('#6d7278', .38, .9), rubber = std('#1c1b1d', .7, 0), glass = std('#dff0f4', .04, 0, { transparent: true, opacity: .28, depthWrite: false }), acc = {}, soft = { wash: std('#e8c25a', .95, 0), strip: std('#d9d2c4', .4, .2), paint: std('#d9d2c4', .35, .2), rust: std('#e9e4d6', .5, 0), meter: std('#2c2d30', .5, .1), oil: std('#b9812e', .28, .8), air: std('#b5452f', .55, 0) };
+const std = (color, roughness, metalness, o) => dress(new T.MeshStandardMaterial({ color, roughness, metalness, ...o }), metalness > .6 ? [0, 2.2, .06] : o?.opacity ? [3, .5, .03] : roughness > .65 ? [7, 2.4, .5] : [3, 1.6, .16]), steel = std('#c9ced2', .24, 1), dark = std('#6d7278', .38, .9), rubber = std('#1c1b1d', .7, 0), glass = std('#dff0f4', .04, 0, { transparent: true, opacity: .28, depthWrite: false }), acc = {}, soft = { wash: std('#e8c25a', .95, 0), strip: std('#d9d2c4', .4, .2), paint: std('#d9d2c4', .35, .2), rust: std('#e9e4d6', .5, 0), meter: std('#2c2d30', .5, .1), oil: std('#b9812e', .28, .8), air: std('#b5452f', .55, 0) };
 const realize = (g, id) => { const o = g.clone(); o.traverse(m => { if (!m.isMesh) return; const k = m.material; m.castShadow = true; if (id === 'lens' && k === L) { m.geometry.computeBoundingBox(); const s = m.geometry.boundingBox.getSize(new T.Vector3()); if (Math.min(s.x, s.y, s.z) <= .035) { m.material = glass; m.castShadow = false; return; } } m.material = k === W ? acc[id] ??= std(...(ACC[id] ?? ACC.screw)) : k === D ? rubber : k === M1 ? dark : soft[id] ?? steel; }); return o; };
 export const tool3d = (id, lv = 0, real = false) => { while (lv > 0 && !LV[id]?.[lv]) lv--; const g = cache[id + lv] ??= (LV[id]?.[lv] ?? M[id])(); return real ? cache[id + lv + 'r'] ??= realize(g, id) : g; };
 

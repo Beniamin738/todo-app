@@ -3,6 +3,7 @@
 import * as T from '../vendor/three.js';
 import { box, cyl, vnoise, H, AX } from './kit.js';
 import { CUE as C, BONE, INK } from './sketch.js';
+import { dress } from './efekty.js';
 import * as snd from './audio.js';
 const PI2 = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), wrap = a => ((a + Math.PI) % PI2 + PI2) % PI2 - Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), R = Math.random;
 const gauge = (o, x, t, h, lo, hi, v, ok) => { const w = 26, y = k => t + h * (1 - k); o.rect(x - w / 2, t, w, h, { fill: C.paper, w: 2.6 }); o.path([[x - w / 2, y(hi)], [x + w / 2, y(hi)], [x + w / 2, y(lo)], [x - w / 2, y(lo)]], { fill: C.green, w: 0, close: 1, a: .55 }); o.line([x - w / 2 - 7, y(v)], [x + w / 2 + 7, y(v)], { w: 4, c: ok ? C.green : BONE }); };
@@ -36,7 +37,7 @@ export function bath(ws) {
 }
 
 /* ---------- ostrzenie: kamień, dwie strony i kartka papieru ---------- */
-const STONE = [['#6f7478', .75, 0], ['#a08a63', .8, 0], ['#4a2c18', .55, 0], ['#9fc4d2', .08, .1]].map(([color, roughness, metalness]) => new T.MeshStandardMaterial({ color, roughness, metalness }));
+const STONE = [['#6f7478', .75, 0], ['#a08a63', .8, 0], ['#4a2c18', .55, 0], ['#9fc4d2', .08, .1]].map(([color, roughness, metalness]) => dress(new T.MeshStandardMaterial({ color, roughness, metalness }), roughness === .55 ? [2, .6, .3] : roughness > .7 ? [1, 1, .4] : [3, .5, .05]));
 const EDGE = { scyzoryk: ['ostrze', -.82], bagnet: ['glownia', 0], katana: ['klinga', 0] };
 export function sharp(ws) {
   const pr = ws.pr, m = ws.m, S = m.t.radius / 2.4, lv = ws.levels.polish + (ws.levels.vise ? 1 : 0), [pid, rot] = EDGE[ws.def.id], bench = new T.Group(), hold = new T.Group(), tilt = new T.Group(); pr.a ??= 0; pr.b ??= 0; pr.sc ??= 1; let on = null, t = 0, off = 0, warn = 0, z = 0, flip = pr.a >= 1 ? 1 : 0, spark = 0, cut = 0, paper = null, ending = false, lift = 1, rub = 0; const own = [], add = (g, mat, p, par) => { const k = new T.Mesh(g, mat); k.position.set(...p); k.castShadow = k.receiveShadow = true; par.add(k); own.push(g); return k; };

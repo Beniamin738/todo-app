@@ -115,7 +115,7 @@ function patch(mat, u, kind = 0, face = [3, .7, .3]) { // kind: 1 – słoje dre
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aM; attribute float aN; varying vec4 vM; varying float vN; varying vec3 vP, vO;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aM; vN=aN; vP=position; vO=normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      precision highp sampler3D; uniform sampler3D uNoise; uniform vec3 uOld, uNew; uniform vec4 uHint; uniform float uHintN, uCut, uPitch, uCoat, uSize, uKind; varying vec4 vM; varying float vN; varying vec3 vP; uniform mat3 normalMatrix; ${TRIPLANAR}
+      precision highp sampler3D; precision highp sampler2DArray; uniform sampler3D uNoise; uniform vec3 uOld, uNew; uniform vec4 uHint; uniform float uHintN, uCut, uPitch, uCoat, uSize, uKind; varying vec4 vM; varying float vN; varying vec3 vP; uniform mat3 normalMatrix; ${TRIPLANAR}
       float mk(float v, float n){ return smoothstep(.4,.6, v*1.5-.25+(n-.5)*.85); }
       float ln(float x, float v, float aa){ float t=1.-abs(fract(x)-.5)*2.; v=v*(1.+2.*aa)-aa; return smoothstep(v+aa,v-aa,t); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -123,10 +123,10 @@ function patch(mat, u, kind = 0, face = [3, .7, .3]) { // kind: 1 – słoje dre
       float nn=n1.r*.45+n2.r*.55;
       float mD=mk(vM.x,nn), mR=mk(vM.y,n1.g*.6+n2.g*.4), mO=mk(vM.z,n1.b*.5+n2.b*.5), mW=smoothstep(.1,.9,vM.w), mN=mk(vN,nn);
       mO*=1.-smoothstep(.6,.66,n0.g*.45+n1.a*.55)*.95;
-      float real=1.-uCut, grain=0., ov=max(mD,max(mR,mO*.9)); vec3 dn=vec3(0.);
+      float real=1.-uCut, grain=0., ov=max(mD,max(mR,mO*.9)); vec3 dn=vec3(0.); vec4 fb=vec4(.5,.5,.5,1.), fo=fb;
       if(real>0.){ vec3 dx=dFdx(vP), dy=dFdy(vP), tw=pow(abs(normalize(vO)),vec3(6.)); tw/=tw.x+tw.y+tw.z; bool lak=mN>.5;
-        if(ov<.98) face(lak?3.:uFace.x,lak?.7:uFace.y,tw,dx,dy,dn,(lak?.22:uFace.z)*(1.-ov)*real);
-        if(ov>.02) face(mD>=max(mR,mO)?5.:mR>mO?4.:3.,mO>max(mR,mD)?.45:.75,tw,dx,dy,dn,(mD>=max(mR,mO)?.62:mR>mO?.95:.6)*ov*real); }
+        if(ov<.98) fb=face(lak?3.:uFace.x,lak?.7:uFace.y,tw,dx,dy,dn,(lak?.22:uFace.z)*(1.-ov)*real);
+        if(ov>.02) fo=face(mD>=max(mR,mO)?5.:mR>mO?4.:3.,mO>max(mR,mD)?.45:.75,tw,dx,dy,dn,(mD>=max(mR,mO)?.62:mR>mO?.95:.6)*ov*real); }
       if(uKind>.5&&real>0.){ vec4 g1=texture(uNoise,vP*vec3(.05,.62,.62)+.13), g2=texture(uNoise,vP*vec3(.22,3.4,3.4)+.31); if(uKind<1.5){ float s=g1.r*.55+g1.g*.2+g2.b*.25, l=abs(fract(s*7.)-.5)*2.; grain=(l*.55+g2.r*.45-.5)*real; diffuseColor.rgb*=1.+grain*.85; } else { grain=(texture(uNoise,vP*vec3(.7,15.,15.)).r-.5)*real; diffuseColor.rgb*=1.+grain*.1; } }
       diffuseColor.rgb=mix(diffuseColor.rgb,uNew,mN);
       float bend=length(fwidth(normalize(vNormal)))/max(1e-5,length(fwidth(vP)));
@@ -142,7 +142,8 @@ function patch(mat, u, kind = 0, face = [3, .7, .3]) { // kind: 1 – słoje dre
       roughnessFactor=mix(roughnessFactor,mix(.2,.3,uCut),mN); metalnessFactor*=1.-mN; metalnessFactor=mix(metalnessFactor,.8,worn);
       roughnessFactor=mix(roughnessFactor,.8,mO); metalnessFactor*=1.-mO;
       roughnessFactor=mix(roughnessFactor,max(roughnessFactor,.62+.2*n1.g),mW);
-      float cover=max(mR,mD); roughnessFactor=mix(roughnessFactor,.96,cover); metalnessFactor*=1.-cover;`)
+      float cover=max(mR,mD); roughnessFactor=mix(roughnessFactor,.96,cover); metalnessFactor*=1.-cover;
+      if(real>0.) roughnessFactor=clamp(roughnessFactor*exp2((mix(fb.b,fo.b,ov)-.5)*mix(mix(.7,1.5,mW),.8,ov)),.04,1.);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       totalEmissiveRadiance+=vec3(1.,.62,.12)*(dot(uHint,vec4(mD,mR,mO,mW))+uHintN*(1.-mN));`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -155,7 +156,7 @@ function patch(mat, u, kind = 0, face = [3, .7, .3]) { // kind: 1 – słoje dre
         outgoingLight*=1.-uCut*.42*smoothstep(.35,.85,dot(diffuseColor.rgb,W))*(1.-metalnessFactor); outgoingLight=mix(outgoingLight,mix(outgoingLight*.07,(outgoingLight*1.35+diffuseColor.rgb*.1)*mix(.8,1.1,min(1.,pool)),c),uCut); }
       #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'dz4';
+  mat.customProgramCacheKey = () => 'dz5';
 }
 
 /* ---------- elementy złączne ---------- */
