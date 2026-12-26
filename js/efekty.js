@@ -49,7 +49,7 @@ const ROUGH = `
     if(z==6) return .55+(.4-h)*.25;
     return .5+sm*.35+(.35-h)*.4; }`;
 const FN = 256, faces = new T.WebGLArrayRenderTarget(FN, FN, 8, { depthBuffer: false }); soft(faces.texture); faces.texture.anisotropy = 4;
-export const FX = { noise: { value: noise.texture }, faces: { value: faces.texture }, ao: { value: null }, aoK: { value: new T.Vector3() }, mir: { value: null }, mirK: { value: 0 }, mirM: { value: new T.Matrix4() } };
+export const FX = { noise: { value: noise.texture }, faces: { value: faces.texture }, ao: { value: null }, aoK: { value: new T.Vector3() }, mir: { value: null }, mirK: { value: 0 }, mirM: { value: new T.Matrix4() }, t: { value: 0 }, water: { value: new T.Vector2(0, 0) }, waterC: { value: new T.Vector4() }, glass: { value: new T.Vector3(0, 0, 0) } };
 // Rzutowanie z trzech stron, bo bryły z kodu nie mają współrzędnych tekstury. tw – waga każdej strony, dn – przechył normalnej.
 export const TRIPLANAR = `
   uniform sampler2DArray uFaces; uniform vec3 uFace; varying vec3 vO;
@@ -119,6 +119,30 @@ export const SSS_HEAD = `uniform vec4 uSss; vec3 dzSss(vec3 C, vec3 S, vec3 L, v
 const LIGHTS = T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); gap = -1.; { vec3 full = directLight.color;').replace(/(vDirectionalShadowCoord\[ i \] \) : 1\.0;\s*#endif)/, '$1\n if ( sssK > 0. ) reflectedLight.directDiffuse += dzSss( full, directLight.color, directLight.direction, geometryNormal, geometryViewDir, gap, sssK ) * BRDF_Lambert( material.diffuseContribution ); }');
 export const sssLights = k => `float sssK=${k};\n${LIGHTS}`;
 
+/* ---------- 8. kaustyki wodne ---------- */
+// Fale skupiają światło w ruchomą siatkę jasnych linii. Linie to granice komórek szumu, a dwie warstwy płyną z różną prędkością.
+export const CAUSTIC = `float caust(vec2 p, float t){ vec3 w=texture(uNoise,vec3(p*.5,t*.021)).rgb-.5; float a=texture(uNoise,vec3(p+w.xy*.1,t*.045)).a, b=texture(uNoise,vec3(p*1.27+.37-w.yz*.1,.5-t*.055)).a; a=smoothstep(.62,.12,a); b=smoothstep(.62,.12,b); return a*a*.55+b*b*.55+a*b*2.2; }`;
+// Woda w wannie: water.x – wysokość lustra, water.y – ile wody widać
+export const WATER_HEAD = `uniform vec2 uWater; uniform vec4 uWaterC; uniform float uT; ${CAUSTIC}`;
+export const WATER_USE = `if(uWater.y*real>0.){ vec3 W=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz; float y=uWater.x+.03*sin(W.x*5.+uT*3.)+.02*sin(W.x*11.-uT*4.), u=smoothstep(.02,-.02,W.y-y)*uWater.y*step(distance(W,uWaterC.xyz),uWaterC.w), d=max(0.,y-W.y);
+      outgoingLight=mix(outgoingLight,outgoingLight*exp(-d*vec3(.42,.13,.08))*vec3(.72,.94,1.)+vec3(.004,.02,.03),u); vec3 up=(vec4(normal,0.)*viewMatrix).xyz; outgoingLight+=(diffuseColor.rgb*.8+.1)*vec3(.6,.95,1.)*caust(W.xz*vec2(.2,.2)-W.y*vec2(.07,-.05),uT)*(.3+.9*max(0.,up.y+.25))*exp(-d*.25)*u*.95; outgoingLight+=vec3(.7,.95,1.)*smoothstep(.045,0.,abs(W.y-y))*.45*uWater.y*step(distance(W,uWaterC.xyz),uWaterC.w); }`;
+// Szkło bez podwójnego rysowania sceny: środek prawie niewidoczny, brzegi jasne, a na nich odbite okno (chłodne) i lampa (ciepła)
+export const glassy = (color, mid, rim, o) => new T.ShaderMaterial({ transparent: true, depthWrite: false, ...o, uniforms: { c: { value: new T.Color(color) }, k: { value: new T.Vector2(mid, rim) } }, vertexShader: 'varying vec3 n, e; void main(){ vec4 w=modelMatrix*vec4(position,1.); n=mat3(modelMatrix)*normal; e=cameraPosition-w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
+  fragmentShader: `uniform vec3 c; uniform vec2 k; varying vec3 n, e; void main(){ vec3 N=normalize(n), E=normalize(e); float v=dot(N,E); if(v<0.){ N=-N; v=-v; } float F=pow(1.-v,2.2); vec3 R=reflect(-E,N); float w=smoothstep(.55,.75,R.x)*smoothstep(.98,.85,R.x), l=smoothstep(-.62,-.74,R.x)*smoothstep(-.95,-.85,R.x);
+    vec3 s=vec3(.7,.85,1.)*w*.5+vec3(1.,.72,.4)*l*.8; gl_FragColor=vec4(c*(.35+F)+s,clamp(mix(k.x,k.y,F)+(w+l)*.3,0.,1.));
+    #include <colorspace_fragment>
+  }` });
+// Akwarium: tył zakrywa stół za częścią, a zanurzona część (renderOrder 2) rysuje się na nim. Przód to szyba, smugi światła i lustro.
+export function tank() {
+  const g = new T.Group(), mk = front => { const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ transparent: front, depthWrite: !front, depthFunc: T.AlwaysDepth, uniforms: { uNoise: FX.noise, uT: FX.t, uWater: FX.water, uWaterC: FX.waterC, f: { value: 1 } }, vertexShader: 'varying vec2 v; varying vec3 W; void main(){ v=uv; vec4 w=modelMatrix*vec4(position,1.); W=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
+    fragmentShader: `precision highp sampler3D; uniform sampler3D uNoise; uniform float f; varying vec2 v; varying vec3 W; ${WATER_HEAD}
+      void main(){ vec2 P=cameraPosition.xy+(W.xy-cameraPosition.xy)/f; float y=uWater.x+.03*sin(P.x*5.+uT*3.)+.02*sin(P.x*11.-uT*4.), d=y-P.y, e=min(v.x,1.-v.x)/fwidth(v.x), b=v.y/fwidth(v.y), rim=max(smoothstep(5.,3.5,e),smoothstep(9.,6.,b)), in1=smoothstep(14.,4.,min(e,b));
+        float c=caust(vec2(P.x*.2+d*.03,d*.1+P.x*.02),uT), ray=caust(vec2(P.x*.33-d*.06,.3),uT*.7)*exp(-d*.5)*step(0.,d);
+        ${front ? `float s=smoothstep(.07,0.,abs(d-.02)); vec4 k=d<0.?vec4(.8,.95,1.,.05):vec4(mix(vec3(.12,.36,.44),vec3(.75,.95,1.),clamp(ray*1.3,0.,1.)),.05+.13*ray); k=mix(k,vec4(.8,.97,1.,.75),s); k=mix(k,vec4(.62,.85,.9,.55+.35*smoothstep(.2,1.,v.y)),max(rim,in1*.28)); gl_FragColor=vec4(k.rgb,k.a*uWater.y);` : `if(d<0.||uWater.y<.5) discard; vec3 k=mix(vec3(.03,.155,.2),vec3(.005,.028,.045),smoothstep(0.,3.6,d)); k+=vec3(.35,.8,.9)*(c*.13*exp(-d*.4)+ray*.12); float fl=smoothstep(.75,0.,v.y*4.); k+=vec3(.3,.6,.65)*fl*(.05+.35*caust(vec2(P.x*.3,v.y*2.2),uT)); gl_FragColor=vec4(k,1.);`}
+        #include <colorspace_fragment>
+      }` })); m.renderOrder = front ? 6 : 1; m.frustumCulled = false; g.add(m); return m; }; g.userData.back = mk(false); g.userData.front = mk(true); g.visible = false; return g;
+}
+
 /* ---------- 7. odbicie w płaszczyźnie ---------- */
 // Scena rysowana drugi raz z kamery odbitej pod blatem, w mniejszej rozdzielczości. Mipmapy dają rozmycie zależne od połysku.
 // isXRRenderTarget: te same programy cieniujące co na ekranie, więc telefon nie kompiluje ich drugi raz.
@@ -135,15 +159,20 @@ class Mirror {
 }
 const FLIP = new T.Matrix4().makeScale(-1, 1, 1);
 // Blat i mata: kolor z obrazu, a na nim odbicie. gloss – siła, lod – rozmycie, bump – jak bardzo słoje łamią odbicie
-export function polish(mat, gloss, lod, bump) {
+export function polish(mat, gloss, lod, bump, off = 0) {
   mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uMir: FX.mir, uMirK: FX.mirK, uMirM: FX.mirM, uGl: { value: new T.Vector3(gloss, lod, bump) } });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uMirM; varying vec4 vR; varying vec3 vE, vNf;').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wp=modelMatrix*vec4(position,1.); vR=uMirM*wp; vE=cameraPosition-wp.xyz; vNf=mat3(modelMatrix)*normal;');
+    Object.assign(sh.uniforms, { uMir: FX.mir, uMirK: FX.mirK, uMirM: FX.mirM, uGl: { value: new T.Vector3(gloss, lod, bump) }, uNoise: FX.noise, uT: FX.t, uGlass: FX.glass, uOff: { value: new T.Vector2(0, off) } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uMirM; varying vec4 vR; varying vec3 vE, vNf; varying vec2 vF; uniform vec2 uOff;').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wp=modelMatrix*vec4(position,1.); vR=uMirM*wp; vE=cameraPosition-wp.xyz; vNf=mat3(modelMatrix)*normal; vF=vec2(position.x,-position.y)+uOff;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      uniform sampler2D uMir; uniform float uMirK; uniform vec3 uGl; varying vec4 vR; varying vec3 vE, vNf;`).replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nfloat lu(vec2 u){ return dot(texture2D(map,u).rgb,vec3(.33)); }')
+      uniform sampler2D uMir; uniform float uMirK; uniform vec3 uGl, uGlass; varying vec4 vR; varying vec3 vE, vNf; varying vec2 vF; precision highp sampler3D; uniform sampler3D uNoise; uniform float uT; ${CAUSTIC}`).replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nfloat lu(vec2 u){ return dot(texture2D(map,u).rgb,vec3(.33)); }')
       .replace('#include <opaque_fragment>', `if(uMirK>0.){ vec2 e=vec2(.0012,0.), g=vec2(lu(vMapUv+e)-lu(vMapUv-e),lu(vMapUv+e.yx)-lu(vMapUv-e.yx)); vec2 u=vR.xy/vR.w+g*uGl.z; float c=saturate(dot(normalize(vE),normalize(vNf))), F=.07+.93*pow(1.-c,3.5), q=exp2(uGl.y)/384.*.8; vec3 s=vec3(0.);
         for(int i=0;i<4;i++){ vec2 o=vec2(float(i&1)-.5,float(i>>1)-.5); vec3 t=textureLod(uMir,u+o*q*vec2(1.,.6),uGl.y).rgb; s+=t*t*(t*.31+.69); }
         outgoingLight=outgoingLight*(1.-F*uGl.x*.5)+s*.25*F*uGl.x*(.55+1.6*lu(vMapUv)); }
+      { // szklanka: cień, w nim zbiegające się światło i drżąca siatka; od okna idzie słaby blask deszczu
+        vec2 q=(vF-uGlass.xy)*mat2(.986,.167,-.167,.986)/uGlass.z; float x=(q.x-.7)/3.2, r=length(vec2((q.x-1.3)/2.1,q.y/1.25)), sh=smoothstep(1.05,.55,r), e=abs(q.y)-.95*pow(clamp(1.-x,0.,1.),1.6), in0=smoothstep(.05,-.25,e)*smoothstep(-.12,.1,x)*smoothstep(1.02,.7,x);
+        float cu=exp(-abs(e)*9.)*smoothstep(-.05,.2,x)*smoothstep(1.05,.6,x), ca=caust(q*.13+vec2(0.,uT*.004),uT*1.5);
+        outgoingLight*=1.-.55*sh*(1.-in0*.6)-.35*smoothstep(1.25,.9,length(q)); outgoingLight+=(diffuseColor.rgb*1.6+.05)*vec3(1.,.86,.62)*(cu*1.5+in0*(.35+ca*1.5));
+        float far=smoothstep(-1.2,-6.4,vF.y); outgoingLight+=(diffuseColor.rgb+.02)*mix(vec3(.45,.65,1.),vec3(1.,.4,.75),smoothstep(-2.,2.5,vF.x+sin(uT*.2)))*caust(vF*vec2(.13,.09)+vec2(0.,uT*.012),uT*.8)*far*.55; }
       #include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => 'dzP'; return mat;

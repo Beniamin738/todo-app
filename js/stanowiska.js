@@ -4,6 +4,7 @@ import * as T from '../vendor/three.js';
 import { box, cyl, vnoise, H, AX } from './kit.js';
 import { CUE as C, BONE, INK } from './sketch.js';
 import { dress } from './efekty.js';
+import { view } from './render.js';
 import * as snd from './audio.js';
 const PI2 = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), wrap = a => ((a + Math.PI) % PI2 + PI2) % PI2 - Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), R = Math.random;
 const gauge = (o, x, t, h, lo, hi, v, ok) => { const w = 26, y = k => t + h * (1 - k); o.rect(x - w / 2, t, w, h, { fill: C.paper, w: 2.6 }); o.path([[x - w / 2, y(hi)], [x + w / 2, y(hi)], [x + w / 2, y(lo)], [x - w / 2, y(lo)]], { fill: C.green, w: 0, close: 1, a: .55 }); o.line([x - w / 2 - 7, y(v)], [x + w / 2 + 7, y(v)], { w: 4, c: ok ? C.green : BONE }); };
@@ -14,11 +15,14 @@ export function bath(ws) {
   for (const q of ws.work) { const a = q.geometry.attributes.aM, p = q.geometry.attributes.position, l = []; for (let k = 0; k < a.count; k++) if (a.array[k * 4 + 1] > .5) l.push(k, vnoise(p.getX(k) * 4 + 9, p.getY(k) * 4, p.getZ(k) * 4) * .55 + ((k * 7919) % 101) / 101 * .4); if (l.length) L.push({ q, a, l }); }
   const paint = i => { const { a, l } = L[i]; for (let j = 0; j < l.length; j += 2) a.array[l[j] * 4 + 1] = clamp((l[j + 1] - pr.p) / .1 + .5, 0, 1); a.needsUpdate = true; }; if (pr.p) L.forEach((_, i) => paint(i)); let n = 0;
   const zone = () => { const c = .56 + .17 * Math.sin(t * .7) + .06 * Math.sin(t * 1.9), h = .13 + .022 * lv; return [c - h, c + h]; };
+  // Prostokąt wanny na ekranie i ta sama wanna w świecie
+  const box2 = w => { const G = ws.grip.p, a = ws.screen(V(G.x - Q * 1.08, G.y + Q * .98, G.z)), b = ws.screen(V(G.x + Q * 1.08, G.y - Q * 1.04, G.z)), l = Math.max(14, a[0]); return [l, Math.min(w - 60, Math.max(b[0], l + 120)), a[1], b[1], (b[0] - a[0]) / (Q * 2.16), a[0]]; };
+  const water = () => { const G = ws.grip.p, [l, r, , , u, a0] = box2(view.w), x = G.x - Q * 1.08 + ((l + r) / 2 - a0) / u; see = Math.min(1, see + .05); ws.room.bath(see, V(x, G.y, G.z), Q, (r - l) / u, Q * 2.06, G.y + Q * .98, ws.cam.position); }; let see = 0; const deep = k => pc.g.traverse(o => { if (o.isMesh) o.renderOrder += k; }); deep(2);
   return {
     get tip() { return sub < 1 ? 'Przeciągnij w dół, żeby zanurzyć' : 'Przytrzymaj, żeby dodać prądu. Trzymaj wskaźnik w zielonym polu'; }, get progress() { return pr.p; },
     down(x, y) { on = [x, y, sub]; return true; }, move(x, y) { if (on && sub < 1) { const s = sub; sub = Math.max(sub, clamp(on[2] + (y - on[1]) / 170, 0, 1)); if (sub >= 1 && s < 1) { pr.sub = 1; on = null; snd.hiss(700, 0, .5, .4, .7); snd.hiss(1800, .1, .6, .2, 1); snd.haptic(20); ws.cb.save(); ws.cb.ui(); } } }, up() { on = null; if (sub >= 1) ws.cb.save(); },
     tick(dt) {
-      t += dt; warn -= dt; ws.dip = (1 - sub) * Q * .9 + (sub >= 1 ? Math.sin(t * 1.3) * .03 : 0); if (done) return; if (sub < 1) { if (!on && sub) sub = Math.max(0, sub - dt * .8); return; } ws.ty += dt * .35;
+      t += dt; warn -= dt; water(); ws.dip = (1 - sub) * Q * .9 + (sub >= 1 ? Math.sin(t * 1.3) * .03 : 0); if (done) return; if (sub < 1) { if (!on && sub) sub = Math.max(0, sub - dt * .8); return; } ws.ty += dt * .35;
       amp = clamp(amp + dt * (on ? .62 : -.5), 0, 1); const [lo, hi] = zone(), ok = amp >= lo && amp <= hi; pr.p += dt * (ok ? .125 + .018 * lv : amp > hi ? 0 : .02 + .05 * amp);
       if (amp > hi) { hot += dt; if (hot > .55 && warn <= 0) { pr.sc -= .03; warn = 1.2; hot = 0; amp = lo * .5; snd.fx.no(); snd.haptic(30); } } else hot = Math.max(0, hot - dt);
       if ((hum -= dt) < 0) { hum = .11; snd.tone(48 + amp * 46, 0, .16, .035 + .03 * amp, 'sawtooth'); if (R() < .3 + amp * .6) snd.tone(500 + R() * 900, 0, .06, .025, 'sine', 1300 + R() * 900); }
@@ -27,12 +31,11 @@ export function bath(ws) {
       if (pr.p >= 1) { done = true; pr.p = 1; L.forEach((_, i) => paint(i)); snd.fx.part(4); const sc = clamp(pr.sc, .6, 1); delete ws.pr.bath; ws.anim(.8, k => { ws.dip = Math.sin(k * Math.PI) * Q * .5; }, () => { ws.dip = 0; if (ws.held === pc) ws.opDone(sc); }); }
     },
     draw(o) {
-      const G = ws.grip.p, a = ws.screen(V(G.x - Q * 1.08, G.y + Q * .98, G.z)), b = ws.screen(V(G.x + Q * 1.08, G.y - Q * 1.04, G.z)), l = Math.max(14, a[0]), r = Math.min(o.w - 60, Math.max(b[0], l + 120)), y = a[1], bt = b[1], wv = i => 3.5 * Math.sin(i * .9 + t * 3) * (.4 + amp), top = [...Array(15)].map((_, i) => [l + (r - l) * i / 14, y + wv(i)]);
-      o.path([...top, [r, bt], [l, bt]], { fill: '#1e5a78', w: 0, halo: 0, close: 1, a: .34 }); for (let i = 0; i < 7; i++) { const u = y + 26 + i * (bt - y) / 7.5, s = 18 * Math.sin(i * 2.3 + t * .6); o.path([[l + 8 + (i % 3) * 14, u], [l + 40 + s + (i % 2) * 30, u + 2]], { c: '#8fc4dd', w: 1.4, halo: 0, a: .5 }); o.path([[r - 52 - s, u + 9], [r - 10 - (i % 2) * 16, u + 9]], { c: '#8fc4dd', w: 1.4, halo: 0, a: .5 }); }
-      o.path(top, { w: 2.6, c: '#cfe6ee' }); o.path([[l, y - 22], [l, bt], [r, bt], [r, y - 22]], { w: 4 }); const c = ws.screen(pc.g.position), k = sub >= 1 ? 1 : .4; o.path([[l + 26, y - 40], [l + 40, y + 10], [c[0] - 34, c[1] - 26]], { c: C.red, w: 4, a: k }); o.path([[r - 12, y - 40], [r - 12, bt - 30]], { c: '#7f868c', w: 11, a: 1 }); o.text('+', r - 12, y - 52, 26, C.blue); o.text('–', l + 26, y - 52, 26, C.red);
+      const [l, r, y, bt] = box2(o.w);
+      const c = ws.screen(pc.g.position), k = sub >= 1 ? 1 : .4; o.path([[l + 26, y - 40], [l + 40, y + 10], [c[0] - 34, c[1] - 26]], { c: C.red, w: 4, a: k }); o.path([[r - 12, y - 40], [r - 12, bt - 30]], { c: '#5d646a', w: 11, a: 1 }); o.path([[r - 14, y - 38], [r - 14, bt - 32]], { c: '#c4ccd2', w: 3, halo: 0, a: .8 }); o.text('+', r - 12, y - 52, 26, C.blue); o.text('–', l + 26, y - 52, 26, C.red);
       if (sub < 1) { if (ws.help <= 0) return; const h = 26 + 8 * Math.sin(t * 5); o.line([c[0], c[1] - 20], [c[0], c[1] + h], { c: C.blue, w: 4 }); o.path([[c[0] - 13, c[1] + h - 13], [c[0], c[1] + h], [c[0] + 13, c[1] + h - 13]], { c: C.blue, w: 4 }); } else { const [lo, hi] = zone(), h = Math.min(230, bt - y - 20); gauge(o, o.w - 32, (y + bt - h) / 2, h, lo, hi, amp, amp >= lo && amp <= hi); }
     },
-    auto() { const [lo, hi] = zone(); return sub < 1 ? { dunk: 1 } : { press: amp < (lo + hi) / 2 }; }, end() { ws.dip = 0; },
+    auto() { const [lo, hi] = zone(); return sub < 1 ? { dunk: 1 } : { press: amp < (lo + hi) / 2 }; }, end() { ws.dip = 0; ws.room.bath(0); deep(-2); },
   };
 }
 
