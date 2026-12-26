@@ -126,7 +126,7 @@ function patch(mat, u, kind = 0, face = [3, .7, .3], sss = [0, 0, 0, 0]) { // ki
       float mD=mk(vM.x,nn), mR=mk(vM.y,n1.g*.6+n2.g*.4), mO=mk(vM.z,n1.b*.5+n2.b*.5), mW=smoothstep(.1,.9,vM.w), mN=mk(vN,nn);
       mO*=1.-smoothstep(.6,.66,n0.g*.45+n1.a*.55)*.95;
       float real=1.-uCut, grain=0., ov=max(mD,max(mR,mO*.9)); vec3 dn=vec3(0.); vec4 fb=vec4(.5,.5,.5,1.), fo=fb;
-      if(real>0.){ vec3 dx=dFdx(vP), dy=dFdy(vP), tw=pow(abs(normalize(vO)),vec3(6.)); tw/=tw.x+tw.y+tw.z; bool lak=mN>.5;
+      if(real>0.){ vec3 dx=dFdx(vP), dy=dFdy(vP), tw=pow(abs(normalize(vO)),vec3(6.)); tw=max(tw/(tw.x+tw.y+tw.z)-.12,0.); tw/=tw.x+tw.y+tw.z; bool lak=mN>.5;
         if(ov<.98) fb=face(lak?3.:uFace.x,lak?.7:uFace.y,tw,dx,dy,dn,(lak?.22:uFace.z)*(1.-ov)*real);
         if(ov>.02) fo=face(mD>=max(mR,mO)?5.:mR>mO?4.:3.,mO>max(mR,mD)?.45:.75,tw,dx,dy,dn,(mD>=max(mR,mO)?.62:mR>mO?.95:.6)*ov*real); }
       if(uKind>.5&&uKind<2.5&&real>0.){ vec4 g1=texture(uNoise,vP*vec3(.05,.62,.62)+.13), g2=texture(uNoise,vP*vec3(.22,3.4,3.4)+.31); if(uKind<1.5){ float s=g1.r*.55+g1.g*.2+g2.b*.25, l=abs(fract(s*7.)-.5)*2.; grain=(l*.55+g2.r*.45-.5)*real; diffuseColor.rgb*=1.+grain*.85; } else { grain=(texture(uNoise,vP*vec3(.7,15.,15.)).r-.5)*real; diffuseColor.rgb*=1.+grain*.1; } }
@@ -153,7 +153,7 @@ function patch(mat, u, kind = 0, face = [3, .7, .3], sss = [0, 0, 0, 0]) { // ki
       normal=normalize(normal+(texture(uNoise,vP*.8).rgb-.5)*(mD*.55+mR*1.+mO*.35+mW*.05)*mix(.45,.3,uCut));
       if(real>0.){ normal=normalize(normal+normalMatrix*dn/length(normalMatrix[0])*faceDirection);
         float hh=mO*.55+mN*.35+mD*.5+mR*.4; vec3 sx=dFdx(vViewPosition), sy=dFdy(vViewPosition), r1=cross(sy,normal), r2=cross(normal,sx); float det=dot(sx,r1); vec3 gr=sign(det)*(dFdx(hh)*r1+dFdy(hh)*r2); normal=normalize(abs(det)*normal+gr*.011*real); }`)
-      .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${SSS_HEAD}`).replace('#include <lights_fragment_begin>', sssLights('uSss.a*real*(1.-ov)*(1.-mN)'))
+      .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${SSS_HEAD}`).replace('#include <lights_fragment_begin>', sssLights('uSss.a*uRim*real*(1.-ov)*(1.-mN)'))
       .replace('#include <aomap_fragment>', `if(uCut<.5) ${AO_USE}`)
       .replace('#include <opaque_fragment>', `
       if(uCut>.01){ vec3 W=vec3(.3,.55,.15); float E=dot(outgoingLight,W)/(dot(diffuseColor.rgb,W)*.85+.1), q=dot(vP,vec3(.36,1.,-.36)), fw=max(1e-6,length(vec2(dFdx(q),dFdy(q)))), lv=log2(fw*uPitch), f=exp2(-floor(lv)), aa=min(.9,2.*fw*f);
@@ -163,7 +163,7 @@ function patch(mat, u, kind = 0, face = [3, .7, .3], sss = [0, 0, 0, 0]) { // ki
       ${WATER_USE}
       #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'dz9';
+  mat.customProgramCacheKey = () => 'dz10';
 }
 
 /* ---------- elementy złączne ---------- */

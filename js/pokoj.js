@@ -13,7 +13,7 @@ export class Room {
   constructor(scene) {
     const g = this.g = new T.Group(); g.quaternion.copy(FLAT); scene.add(g); this.mats = []; const basic = (map, o) => { const m = new T.MeshBasicMaterial({ map, toneMapped: false, ...o }); this.mats.push(m); return m; };
     const plane = (w, h, m, p, r) => { const q = new T.Mesh(new T.PlaneGeometry(w, h), m); q.position.set(...p); q.rotation.set(...r); g.add(q); return q; }, flat = [-Math.PI / 2, 0, 0];
-    this.flat = [plane(18 * K, 30 * K, polish(basic(load('r-blat')), 6, .4, .02, -4 * K), [0, 0, -4 * K], flat), plane(11 * K, 13 * K, polish(basic(load('r-mata'), { polygonOffset: true, polygonOffsetFactor: -1 }), 2, 3.1, .12), [0, .004, 0], flat)];
+    this.flat = [plane(18 * K, 30 * K, polish(basic(load('r-blat')), 6, .1, .02, -4 * K), [0, 0, -4 * K], flat), plane(11 * K, 13 * K, polish(basic(load('r-mata'), { polygonOffset: true, polygonOffsetFactor: -1 }), 2, 2.7, .12), [0, .004, 0], flat)]; this.flat[1].renderOrder = -2; this.flat[0].renderOrder = -1;
     const wall = new T.Group(); wall.position.set(0, 0, -WALL); g.add(wall); const w = new T.Mesh(new T.PlaneGeometry(24 * WK, 16 * WK), basic(load('r-sciana'), { color: '#c9c4c4' })); w.position.y = 8 * WK; wall.position.x = 1.1 * WK; wall.add(w);
     // za ścianą ciemność, żeby przy szerokim ekranie nie było widać końca świata
     const back = new T.Mesh(new T.PlaneGeometry(80, 60), new T.MeshBasicMaterial({ color: '#0a0706', toneMapped: false })); back.position.set(0, 0, -.2); wall.add(back);

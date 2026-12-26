@@ -54,9 +54,9 @@ export const FX = { noise: { value: noise.texture }, faces: { value: faces.textu
 export const TRIPLANAR = `
   uniform sampler2DArray uFaces; uniform vec3 uFace; varying vec3 vO;
   vec4 face(float l, float s, vec3 tw, vec3 dx, vec3 dy, inout vec3 dn, float k){ vec4 r=vec4(0.);
-    if(tw.x>.04){ vec4 t=textureGrad(uFaces,vec3(vP.zy*s,l),dx.zy*s,dy.zy*s); r+=t*tw.x; dn.zy+=(t.rg*2.-1.)*tw.x*k; }
-    if(tw.y>.04){ vec4 t=textureGrad(uFaces,vec3(vP.xz*s,l),dx.xz*s,dy.xz*s); r+=t*tw.y; dn.xz+=(t.rg*2.-1.)*tw.y*k; }
-    if(tw.z>.04){ vec4 t=textureGrad(uFaces,vec3(vP.xy*s,l),dx.xy*s,dy.xy*s); r+=t*tw.z; dn.xy+=(t.rg*2.-1.)*tw.z*k; }
+    if(tw.x>0.){ vec4 t=textureGrad(uFaces,vec3(vP.zy*s,l),dx.zy*s,dy.zy*s); r+=t*tw.x; dn.zy+=(t.rg*2.-1.)*tw.x*k; }
+    if(tw.y>0.){ vec4 t=textureGrad(uFaces,vec3(vP.xz*s,l),dx.xz*s,dy.xz*s); r+=t*tw.y; dn.xz+=(t.rg*2.-1.)*tw.y*k; }
+    if(tw.z>0.){ vec4 t=textureGrad(uFaces,vec3(vP.xy*s,l),dx.xy*s,dy.xy*s); r+=t*tw.z; dn.xy+=(t.rg*2.-1.)*tw.z*k; }
     return r; }`;
 /* ---------- 4. okluzja otoczenia ---------- */
 // Ile otoczenia widzi każdy punkt. Liczona z głębi obrazu w połowie rozdzielczości i odejmowana od światła odbitego, nie od lampy.
@@ -81,8 +81,10 @@ class Occlusion {
 }
 let occ, mir;
 // Obraz stołu ze wszystkimi efektami; miniatury i drzeworyt rysują się bez nich
-export function scenic(r, scene, cam, room) {
-  FX.aoK.value.z = 0; FX.mirK.value = 0; if (room) (mir ??= new Mirror()).run(r, scene, cam, room); (occ ??= new Occlusion()).run(r, scene, cam); FX.rim.value = 1; r.render(scene, cam); FX.aoK.value.z = FX.rim.value = 0;
+// Stopnie jakości: 3 – wszystko, 2 – bez odbicia w blacie, 1 – także bez okluzji i z prostym cieniem. Odbicie odświeża się co drugą klatkę.
+export const level = { q: 3 }; let turn = 0;
+export function scenic(r, scene, cam, room, both) {
+  FX.aoK.value.z = 0; if (level.q < 3) FX.mirK.value = 0; else if (both || !(turn++ & 1) || !FX.mirK.value) (mir ??= new Mirror()).run(r, scene, cam, room); if (level.q > 1) (occ ??= new Occlusion()).run(r, scene, cam); FX.rim.value = level.q > 1 ? 1 : 0; r.render(scene, cam); FX.aoK.value.z = FX.rim.value = 0;
 }
 export const AO_HEAD = 'uniform sampler2D uAO; uniform vec3 uAOk; uniform float uRim;';
 // 9. Obrys Fresnela: na krawędziach zwróconych od oka zbiera się chłodne światło okna, a od strony lampy ciepłe. Zakamarki i chropowate miejsca mają go mniej.
@@ -152,12 +154,12 @@ export function tank() {
 class Mirror {
   constructor() { const t = this.t = new T.WebGLRenderTarget(4, 4, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, colorSpace: T.SRGBColorSpace }); t.isXRRenderTarget = true; t.texture.internalFormat = 'RGBA8'; this.cam = new T.PerspectiveCamera(); this.size = new T.Vector2(); this.p = new T.Vector3(); this.n = new T.Vector3(); this.m = new T.Matrix4(); }
   run(r, scene, cam, room) {
-    const s = r.getDrawingBufferSize(this.size), k = 384 / Math.max(s.x, 1), w = Math.round(s.x * k), h = Math.round(s.y * k), c = this.cam, { p, n, m } = this; if (this.t.width !== w || this.t.height !== h) this.t.setSize(w, h);
+    const s = r.getDrawingBufferSize(this.size), k = 288 / Math.max(s.x, 1), w = Math.round(s.x * k), h = Math.round(s.y * k), c = this.cam, { p, n, m } = this; if (this.t.width !== w || this.t.height !== h) this.t.setSize(w, h);
     n.set(0, 1, 0).applyQuaternion(room.g.quaternion); p.copy(room.g.position); const d = -p.dot(n); m.set(1 - 2 * n.x * n.x, -2 * n.x * n.y, -2 * n.x * n.z, -2 * n.x * d, -2 * n.x * n.y, 1 - 2 * n.y * n.y, -2 * n.y * n.z, -2 * n.y * d, -2 * n.x * n.z, -2 * n.y * n.z, 1 - 2 * n.z * n.z, -2 * n.z * d, 0, 0, 0, 1);
     // Odbicie zmienia skrętność, więc obraz kamery jest jeszcze odwrócony w poziomie; ta sama macierz służy do odczytu
     c.matrixAutoUpdate = c.matrixWorldAutoUpdate = false; c.matrixWorld.multiplyMatrices(m, cam.matrixWorld).multiply(FLIP); c.matrixWorldInverse.copy(c.matrixWorld).invert(); c.projectionMatrix.copy(cam.projectionMatrix); c.projectionMatrix.elements[8] *= -1; c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
     FX.mirM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
-    const old = r.getRenderTarget(), sc = r.getScissorTest(); room.flat.forEach(q => q.visible = false); FX.mir.value = null; r.setScissorTest(false); r.setRenderTarget(this.t); r.clear(); r.render(scene, c); r.setRenderTarget(old); r.setScissorTest(sc); room.flat.forEach(q => q.visible = true); FX.mir.value = this.t.texture; FX.mirK.value = 1;
+    const old = r.getRenderTarget(), sc = r.getScissorTest(); room.flat.forEach(q => q.visible = false); FX.mir.value = null; r.setScissorTest(false); r.setRenderTarget(this.t); r.clear(); const au = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; r.render(scene, c); r.shadowMap.autoUpdate = au; r.setRenderTarget(old); r.setScissorTest(sc); room.flat.forEach(q => q.visible = true); FX.mir.value = this.t.texture; FX.mirK.value = 1;
   }
 }
 const FLIP = new T.Matrix4().makeScale(-1, 1, 1);
@@ -168,14 +170,14 @@ export function polish(mat, gloss, lod, bump, off = 0) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uMirM; varying vec4 vR; varying vec3 vE, vNf; varying vec2 vF; uniform vec2 uOff;').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wp=modelMatrix*vec4(position,1.); vR=uMirM*wp; vE=cameraPosition-wp.xyz; vNf=mat3(modelMatrix)*normal; vF=vec2(position.x,-position.y)+uOff;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       uniform sampler2D uMir; uniform float uMirK; uniform vec3 uGl, uGlass; varying vec4 vR; varying vec3 vE, vNf; varying vec2 vF; precision highp sampler3D; uniform sampler3D uNoise; uniform float uT; ${CAUSTIC}`).replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nfloat lu(vec2 u){ return dot(texture2D(map,u).rgb,vec3(.33)); }')
-      .replace('#include <opaque_fragment>', `if(uMirK>0.){ vec2 e=vec2(.0012,0.), g=vec2(lu(vMapUv+e)-lu(vMapUv-e),lu(vMapUv+e.yx)-lu(vMapUv-e.yx)); vec2 u=vR.xy/vR.w+g*uGl.z; float c=saturate(dot(normalize(vE),normalize(vNf))), F=.07+.93*pow(1.-c,3.5), q=exp2(uGl.y)/384.*.8; vec3 s=vec3(0.);
+      .replace('#include <opaque_fragment>', `if(uMirK>0.){ vec2 e=vec2(.0012,0.), g=vec2(lu(vMapUv+e)-lu(vMapUv-e),lu(vMapUv+e.yx)-lu(vMapUv-e.yx)); vec2 u=vR.xy/vR.w+g*uGl.z; float c=saturate(dot(normalize(vE),normalize(vNf))), F=.07+.93*pow(1.-c,3.5), q=exp2(uGl.y)/288.*.8; vec3 s=vec3(0.);
         for(int i=0;i<4;i++){ vec2 o=vec2(float(i&1)-.5,float(i>>1)-.5); vec3 t=textureLod(uMir,u+o*q*vec2(1.,.6),uGl.y).rgb; s+=t*t*(t*.31+.69); }
         outgoingLight=outgoingLight*(1.-F*uGl.x*.5)+s*.25*F*uGl.x*(.55+1.6*lu(vMapUv)); }
       { // szklanka: cień, w nim zbiegające się światło i drżąca siatka; od okna idzie słaby blask deszczu
-        vec2 q=(vF-uGlass.xy)*mat2(.986,.167,-.167,.986)/uGlass.z; float x=(q.x-.7)/3.2, r=length(vec2((q.x-1.3)/2.1,q.y/1.25)), sh=smoothstep(1.05,.55,r), e=abs(q.y)-.95*pow(clamp(1.-x,0.,1.),1.6), in0=smoothstep(.05,-.25,e)*smoothstep(-.12,.1,x)*smoothstep(1.02,.7,x);
+        vec2 q=(vF-uGlass.xy)*mat2(.986,.167,-.167,.986)/uGlass.z; if(max(abs(q.x),abs(q.y))<5.){ float x=(q.x-.7)/3.2, r=length(vec2((q.x-1.3)/2.1,q.y/1.25)), sh=smoothstep(1.05,.55,r), e=abs(q.y)-.95*pow(clamp(1.-x,0.,1.),1.6), in0=smoothstep(.05,-.25,e)*smoothstep(-.12,.1,x)*smoothstep(1.02,.7,x);
         float cu=exp(-abs(e)*9.)*smoothstep(-.05,.2,x)*smoothstep(1.05,.6,x), ca=caust(q*.13+vec2(0.,uT*.004),uT*1.5);
-        outgoingLight*=1.-.55*sh*(1.-in0*.6)-.35*smoothstep(1.25,.9,length(q)); outgoingLight+=(diffuseColor.rgb*1.6+.05)*vec3(1.,.86,.62)*(cu*1.5+in0*(.35+ca*1.5));
-        float far=smoothstep(-1.2,-6.4,vF.y); outgoingLight+=(diffuseColor.rgb+.02)*mix(vec3(.45,.65,1.),vec3(1.,.4,.75),smoothstep(-2.,2.5,vF.x+sin(uT*.2)))*caust(vF*vec2(.13,.09)+vec2(0.,uT*.012),uT*.8)*far*.55; }
+        outgoingLight*=1.-.55*sh*(1.-in0*.6)-.35*smoothstep(1.25,.9,length(q)); outgoingLight+=(diffuseColor.rgb*1.6+.05)*vec3(1.,.86,.62)*(cu*1.5+in0*(.35+ca*1.5)); }
+        float far=smoothstep(-1.2,-6.4,vF.y); if(far>.02) outgoingLight+=(diffuseColor.rgb+.02)*mix(vec3(.45,.65,1.),vec3(1.,.4,.75),smoothstep(-2.,2.5,vF.x+sin(uT*.2)))*caust(vF*vec2(.13,.09)+vec2(0.,uT*.012),uT*.8)*far*.55; }
       #include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => 'dzP'; return mat;
@@ -186,9 +188,9 @@ export function dress(mat, face = [3, .7, .2], sss = [0, 0, 0, 0]) {
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { uFaces: FX.faces, uAO: FX.ao, uAOk: FX.aoK, uRim: FX.rim, uFace: { value: new T.Vector3(...face) }, uSss: { value: new T.Vector4(...sss) } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP, vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position; vO=normal;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nprecision highp sampler2DArray; varying vec3 vP; uniform mat3 normalMatrix; ${AO_HEAD} ${TRIPLANAR}`).replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${SSS_HEAD}`).replace('#include <lights_fragment_begin>', sssLights('uSss.a'))
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nprecision highp sampler2DArray; varying vec3 vP; uniform mat3 normalMatrix; ${AO_HEAD} ${TRIPLANAR}`).replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${SSS_HEAD}`).replace('#include <lights_fragment_begin>', sssLights('uSss.a*uRim'))
       .replace('#include <color_fragment>', `#include <color_fragment>
-      vec3 dn=vec3(0.), tw=pow(abs(normalize(vO)),vec3(6.)); tw/=tw.x+tw.y+tw.z; vec4 fc=face(uFace.x,uFace.y,tw,dFdx(vP),dFdy(vP),dn,uFace.z); float cav=mix(1.,fc.a,.6);`).replace('#include <aomap_fragment>', AO_USE)
+      vec3 dn=vec3(0.), tw=pow(abs(normalize(vO)),vec3(6.)); tw=max(tw/(tw.x+tw.y+tw.z)-.12,0.); tw/=tw.x+tw.y+tw.z; vec4 fc=face(uFace.x,uFace.y,tw,dFdx(vP),dFdy(vP),dn,uFace.z); float cav=mix(1.,fc.a,.6);`).replace('#include <aomap_fragment>', AO_USE)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor*exp2((fc.b-.5)*1.3),.04,1.);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(normal+normalMatrix*dn/length(normalMatrix[0])*faceDirection);');
   };

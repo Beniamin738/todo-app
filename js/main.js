@@ -12,6 +12,7 @@ import { GUIDE, PLACES } from './data/przewodnik.js';
 import { DECO, CAT, catIn } from './data/decor.js';
 import * as snd from './audio.js';
 import * as T from '../vendor/three.js';
+import { level } from './efekty.js';
 
 const $ = s => document.querySelector(s), zl = n => n.toLocaleString('pl-PL'), coin = '<i class="coin"></i>', plural = (n, a, b, c) => n === 1 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c;
 const stars = n => `<span class="stars" aria-label="${n} z 3 gwiazdek">${[1, 2, 3].map(i => `<svg viewBox="0 0 24 24" class="${i <= n ? 'on' : ''}"><path d="M12 2l3 6.7 7.2.8-5.4 4.9 1.5 7.1L12 17.9l-6.3 3.6 1.5-7.1L1.8 9.5 9 8.7z"/></svg>`).join('')}</span>`;
@@ -214,8 +215,8 @@ const act = {
   film: e => { const i = find(e.dataset.id) ?? ws.inst; if (!i) return; snd.unlock(); codePanel(null); ws.back = overlay === 'reveal' ? $('#reveal').innerHTML : ''; $('#reveal').innerHTML = `<button class="round back" data-a="nofilm" aria-label="Przerwij film">${X}</button><p class="rec">${canFilm() ? 'Nagrywam film' : 'Film z renowacji'}</p>`; ws.stop(); new Film(ws, i, st.nameOf(i), b => filmEnd(i, b)); }, nofilm: () => { snd.fx.tap(); const i = ws.inst; ws.stop(); backTo(i); },
   savefilm: async () => { if (!clip) return; const f = new File([clip.blob], clip.name, { type: clip.blob.type.split(';')[0] }); try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (x) { if (x.name === 'AbortError') return; } const a = document.createElement('a'); a.href = clip.url; a.download = clip.name; document.body.append(a); a.click(); a.remove(); toast('Zapisuję film w pobranych plikach'); }, closefilm: () => { closeSheet(); if (clip) URL.revokeObjectURL(clip.url); clip = null; },
   guide: () => { snd.fx.tap(); closeSheet(); guide(0); }, guidego: e => { snd.fx.tap(); guide(page + +e.dataset.d); }, guideend: () => { snd.fx.door(); $('#guide').hidden = true; $('#guide').innerHTML = ''; S().seen.guide = 1; st.save(); },
-  settings: () => { const s = S().set, sw = (k, t) => `<button class="sw" role="switch" aria-checked="${s[k]}" data-a="toggle" data-id="${k}"><span>${t}</span><i></i></button>`; sheet(`<h1>Ustawienia</h1><button data-a="guide">Co gdzie jest</button>${sw('sound', 'Dźwięk')}${sw('haptic', 'Wibracje')}${canInstall() ? '<button data-a="install">Dodaj do ekranu głównego</button>' : ''}<p class="note">Wibracje działają tylko na telefonach z Androidem.${st.saveOk ? '' : ' Uwaga: ta przeglądarka blokuje zapis postępu.'}</p><div class="row"><button class="go" data-a="close">Gotowe</button><button class="ghost" data-a="askreset">Zacznij od nowa</button></div>`); },
-  toggle: e => { const s = S().set, k = e.dataset.id; s[k] = !s[k]; snd.setSound(s.sound); snd.setHaptic(s.haptic); e.setAttribute('aria-checked', s[k]); snd.haptic(20); snd.fx.tap(); st.save(); }, askreset: () => sheet('<h1>Skasować cały postęp?</h1><p>Monety, narzędzia, album i wszystkie rzeczy przepadną. Tego nie da się cofnąć.</p><div class="row"><button class="go" data-a="close">Zostaw</button><button class="danger" data-a="reset">Skasuj wszystko</button></div>'), reset: () => { st.reset(); shown = null; closeSheet(); go('workshop'); },
+  settings: () => { const s = S().set, sw = (k, t) => `<button class="sw" role="switch" aria-checked="${s[k]}" data-a="toggle" data-id="${k}"><span>${t}</span><i></i></button>`; sheet(`<h1>Ustawienia</h1><button data-a="guide">Co gdzie jest</button>${sw('sound', 'Dźwięk')}${sw('haptic', 'Wibracje')}${sw('fx', 'Pełne efekty światła')}${canInstall() ? '<button data-a="install">Dodaj do ekranu głównego</button>' : ''}<p class="note">Wibracje działają tylko na telefonach z Androidem. Wyłącz pełne efekty, jeśli telefon się grzeje.${st.saveOk ? '' : ' Uwaga: ta przeglądarka blokuje zapis postępu.'}</p><div class="row"><button class="go" data-a="close">Gotowe</button><button class="ghost" data-a="askreset">Zacznij od nowa</button></div>`); },
+  toggle: e => { const s = S().set, k = e.dataset.id; s[k] = !s[k]; snd.setSound(s.sound); snd.setHaptic(s.haptic); if (k === 'fx') quality(3); e.setAttribute('aria-checked', s[k]); snd.haptic(20); snd.fx.tap(); st.save(); }, askreset: () => sheet('<h1>Skasować cały postęp?</h1><p>Monety, narzędzia, album i wszystkie rzeczy przepadną. Tego nie da się cofnąć.</p><div class="row"><button class="go" data-a="close">Zostaw</button><button class="danger" data-a="reset">Skasuj wszystko</button></div>'), reset: () => { st.reset(); shown = null; closeSheet(); go('workshop'); },
 };
 // Po filmie wraca karta wyniku
 let clip = null; function backTo(i) { overlay = 'reveal'; $('#reveal').innerHTML = ws.back; ws.compare(i); split(.5); layoutWork(); }
@@ -258,17 +259,22 @@ let page = 0; function guide(n) {
 
 /* ---------- pętla ---------- */
 let slow = 0, frames = 0, acc = 0, sec = 0;
+// Efekty światła: start o stopień wyżej, niż skończył się ostatni raz (telefon mógł być wtedy gorący), a gdy klatki się wloką, w dół
+function quality(q, keep = true) { level.q = S().set.fx ? Math.max(1, Math.min(3, q)) : 1; ws.key.shadow.radius = level.q > 1 ? 70 : -1; if (keep && S().set.fx) S().set.q = level.q; }
+function slower(f) {
+  if (f > .026 && level.q > 1) { quality(level.q - 1); st.save(); } else if (f > .026 && view.dpr > 1) { view.dpr = Math.max(1, view.dpr * .8); resize(); ws.resize(); } else if (f > .034 && renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; ws.key.castShadow = false; }
+}
 function loop(t) {
   requestAnimationFrame(loop); if (document.hidden) { last = t; return; } const raw = (t - last) / 1000; last = t; const dt = Math.min(.05, Math.max(.001, raw)); if (!overlay) pumpThumbs();
   if (overlay) {
     acc += dt; const lazy = ws.idle > 2.5 && ws.mode === 'work' && !ws.anims.length && !ws.act && !ws.gest && !ws.tr && !ws.waves.length && !ws.sp; if (lazy && acc < .03) return; const d = Math.min(.05, acc); acc = 0; if (ws.tick(d)) ws.render(); if (overlay === 'work') { prog(); if (ws.sp && ws.mode === 'use') workTip(); if ((sec += d) > .4) { sec = 0; workTip(); } }
-    if (!lazy && raw < .2) { frames++; slow += raw; if (frames >= 50) { const f = slow / frames; if (f > .026 && view.dpr > 1) { view.dpr = Math.max(1, view.dpr * .8); resize(); ws.resize(); } else if (f > .034 && renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; ws.key.castShadow = false; } frames = slow = 0; } }
+    if (!lazy && raw < .2) { frames++; slow += raw; if (frames >= 50) { slower(slow / frames); frames = slow = 0; } }
   }
   if (!S().customer && st.canSpawn()) { cool -= dt * (screen === 'shop' && !overlay ? 1 : .3); if (cool <= 0) { if (!overlay && !$('#sheet').hidden) { cool = 1; return; } const c = st.spawnCustomer(); cool = 5; if (c) { snd.fx.door(); st.save(); if (!overlay && $('#sheet').hidden) render(); } } }
 }
-canvas.hidden = true; resize(); for (const [id] of [...OUTSIDE, ...INSIDE]) toolShot(id, lvl(id), true); toolPics(document);
+canvas.hidden = true; resize(); quality((S().set.q ?? 3) + 1, false); for (const [id] of [...OUTSIDE, ...INSIDE]) toolShot(id, lvl(id), true); toolPics(document);
 render(); if (gone) awaySheet(gone); else if (st.newCats?.length) { news = [...st.newCats]; tellNews(); }
 if (!S().seen.guide) guide(0); $('#boot').classList.add('off'); setTimeout(() => $('#boot').remove(), 500); requestAnimationFrame(t => { last = t; loop(t); });
 document.fonts?.ready.then(() => { if (!overlay) render(); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !window.claude) navigator.serviceWorker.register('sw.js').catch(() => { });
-if (new URLSearchParams(location.search).has('test')) window.dz = { ws, st, T, act, toolPics, get overlay() { return overlay; }, get puzzle() { return puzzle; }, go, loop, view, find };
+if (new URLSearchParams(location.search).has('test')) window.dz = { ws, st, T, act, toolPics, get overlay() { return overlay; }, get puzzle() { return puzzle; }, go, loop, view, find, level, quality, slower };
