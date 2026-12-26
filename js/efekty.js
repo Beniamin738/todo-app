@@ -49,7 +49,7 @@ const ROUGH = `
     if(z==6) return .55+(.4-h)*.25;
     return .5+sm*.35+(.35-h)*.4; }`;
 const FN = 256, faces = new T.WebGLArrayRenderTarget(FN, FN, 8, { depthBuffer: false }); soft(faces.texture); faces.texture.anisotropy = 4;
-export const FX = { noise: { value: noise.texture }, faces: { value: faces.texture }, ao: { value: null }, aoK: { value: new T.Vector3() } };
+export const FX = { noise: { value: noise.texture }, faces: { value: faces.texture }, ao: { value: null }, aoK: { value: new T.Vector3() }, mir: { value: null }, mirK: { value: 0 }, mirM: { value: new T.Matrix4() } };
 // Rzutowanie z trzech stron, bo bryły z kodu nie mają współrzędnych tekstury. tw – waga każdej strony, dn – przechył normalnej.
 export const TRIPLANAR = `
   uniform sampler2DArray uFaces; uniform vec3 uFace; varying vec3 vO;
@@ -79,10 +79,10 @@ class Occlusion {
     blit(r, this.ao, this.a); blit(r, this.blur, this.b); FX.ao.value = this.b.texture; FX.aoK.value.set(1 / s.x, 1 / s.y, 1);
   }
 }
-let occ;
+let occ, mir;
 // Obraz stołu ze wszystkimi efektami; miniatury i drzeworyt rysują się bez nich
-export function scenic(r, scene, cam) {
-  (occ ??= new Occlusion()).run(r, scene, cam); r.render(scene, cam); FX.aoK.value.z = 0;
+export function scenic(r, scene, cam, room) {
+  FX.aoK.value.z = 0; FX.mirK.value = 0; if (room) (mir ??= new Mirror()).run(r, scene, cam, room); (occ ??= new Occlusion()).run(r, scene, cam); r.render(scene, cam); FX.aoK.value.z = 0;
 }
 export const AO_HEAD = 'uniform sampler2D uAO; uniform vec3 uAOk;';
 export const AO_USE = `{ float oc=mix(1.,texture(uAO,gl_FragCoord.xy*uAOk.xy).r,uAOk.z*step(.99,opacity))*cav; reflectedLight.indirectDiffuse*=computeMultiBounceOcclusion(oc,material.diffuseContribution); float nv=saturate(dot(geometryNormal,geometryViewDir));
@@ -118,6 +118,36 @@ export const SSS_HEAD = `uniform vec4 uSss; vec3 dzSss(vec3 C, vec3 S, vec3 L, v
     float t=g<0.?.45:g*25.; vec3 T=exp(-t*(3.6-3.*uSss.rgb))*clamp(.35-nl*.65,0.,1.)*(.6+2.2*pow(saturate(dot(E,-normalize(L+N*.35))),3.))*k; return max(vec3(0.),a)*mix(S,C,w*.45)+T*C; }`;
 const LIGHTS = T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); gap = -1.; { vec3 full = directLight.color;').replace(/(vDirectionalShadowCoord\[ i \] \) : 1\.0;\s*#endif)/, '$1\n if ( sssK > 0. ) reflectedLight.directDiffuse += dzSss( full, directLight.color, directLight.direction, geometryNormal, geometryViewDir, gap, sssK ) * BRDF_Lambert( material.diffuseContribution ); }');
 export const sssLights = k => `float sssK=${k};\n${LIGHTS}`;
+
+/* ---------- 7. odbicie w płaszczyźnie ---------- */
+// Scena rysowana drugi raz z kamery odbitej pod blatem, w mniejszej rozdzielczości. Mipmapy dają rozmycie zależne od połysku.
+// isXRRenderTarget: te same programy cieniujące co na ekranie, więc telefon nie kompiluje ich drugi raz.
+class Mirror {
+  constructor() { const t = this.t = new T.WebGLRenderTarget(4, 4, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, colorSpace: T.SRGBColorSpace }); t.isXRRenderTarget = true; t.texture.internalFormat = 'RGBA8'; this.cam = new T.PerspectiveCamera(); this.size = new T.Vector2(); this.p = new T.Vector3(); this.n = new T.Vector3(); this.m = new T.Matrix4(); }
+  run(r, scene, cam, room) {
+    const s = r.getDrawingBufferSize(this.size), k = 384 / Math.max(s.x, 1), w = Math.round(s.x * k), h = Math.round(s.y * k), c = this.cam, { p, n, m } = this; if (this.t.width !== w || this.t.height !== h) this.t.setSize(w, h);
+    n.set(0, 1, 0).applyQuaternion(room.g.quaternion); p.copy(room.g.position); const d = -p.dot(n); m.set(1 - 2 * n.x * n.x, -2 * n.x * n.y, -2 * n.x * n.z, -2 * n.x * d, -2 * n.x * n.y, 1 - 2 * n.y * n.y, -2 * n.y * n.z, -2 * n.y * d, -2 * n.x * n.z, -2 * n.y * n.z, 1 - 2 * n.z * n.z, -2 * n.z * d, 0, 0, 0, 1);
+    // Odbicie zmienia skrętność, więc obraz kamery jest jeszcze odwrócony w poziomie; ta sama macierz służy do odczytu
+    c.matrixAutoUpdate = c.matrixWorldAutoUpdate = false; c.matrixWorld.multiplyMatrices(m, cam.matrixWorld).multiply(FLIP); c.matrixWorldInverse.copy(c.matrixWorld).invert(); c.projectionMatrix.copy(cam.projectionMatrix); c.projectionMatrix.elements[8] *= -1; c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+    FX.mirM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
+    const old = r.getRenderTarget(), sc = r.getScissorTest(); room.flat.forEach(q => q.visible = false); FX.mir.value = null; r.setScissorTest(false); r.setRenderTarget(this.t); r.clear(); r.render(scene, c); r.setRenderTarget(old); r.setScissorTest(sc); room.flat.forEach(q => q.visible = true); FX.mir.value = this.t.texture; FX.mirK.value = 1;
+  }
+}
+const FLIP = new T.Matrix4().makeScale(-1, 1, 1);
+// Blat i mata: kolor z obrazu, a na nim odbicie. gloss – siła, lod – rozmycie, bump – jak bardzo słoje łamią odbicie
+export function polish(mat, gloss, lod, bump) {
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, { uMir: FX.mir, uMirK: FX.mirK, uMirM: FX.mirM, uGl: { value: new T.Vector3(gloss, lod, bump) } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uMirM; varying vec4 vR; varying vec3 vE, vNf;').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wp=modelMatrix*vec4(position,1.); vR=uMirM*wp; vE=cameraPosition-wp.xyz; vNf=mat3(modelMatrix)*normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      uniform sampler2D uMir; uniform float uMirK; uniform vec3 uGl; varying vec4 vR; varying vec3 vE, vNf;`).replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nfloat lu(vec2 u){ return dot(texture2D(map,u).rgb,vec3(.33)); }')
+      .replace('#include <opaque_fragment>', `if(uMirK>0.){ vec2 e=vec2(.0012,0.), g=vec2(lu(vMapUv+e)-lu(vMapUv-e),lu(vMapUv+e.yx)-lu(vMapUv-e.yx)); vec2 u=vR.xy/vR.w+g*uGl.z; float c=saturate(dot(normalize(vE),normalize(vNf))), F=.07+.93*pow(1.-c,3.5), q=exp2(uGl.y)/384.*.8; vec3 s=vec3(0.);
+        for(int i=0;i<4;i++){ vec2 o=vec2(float(i&1)-.5,float(i>>1)-.5); vec3 t=textureLod(uMir,u+o*q*vec2(1.,.6),uGl.y).rgb; s+=t*t*(t*.31+.69); }
+        outgoingLight=outgoingLight*(1.-F*uGl.x*.5)+s*.25*F*uGl.x*(.55+1.6*lu(vMapUv)); }
+      #include <opaque_fragment>`);
+  };
+  mat.customProgramCacheKey = () => 'dzP'; return mat;
+}
 
 // Narzędzia i drobiazgi na stole: te same faktury, ale bez brudu i lakieru
 export function dress(mat, face = [3, .7, .2], sss = [0, 0, 0, 0]) {

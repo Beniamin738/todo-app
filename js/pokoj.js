@@ -2,7 +2,7 @@
 // Kamera patrzy zawsze wzdłuż osi Z, a cały stół jest pochylony w jej stronę: n to kierunek „w górę” od blatu.
 import * as T from '../vendor/three.js';
 import { lathe, fixGeo } from './kit.js';
-import { dress, floorShade, FLOOR } from './efekty.js';
+import { dress, floorShade, polish, FLOOR } from './efekty.js';
 export const TILT = .56, N = new T.Vector3(0, Math.cos(TILT), Math.sin(TILT)), FLAT = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), TILT);
 const K = .6, WK = .5, WALL = 6.6; // skala obrazów względem przedmiotów i odległość ściany od środka podkładki
 const load = f => { const t = new T.TextureLoader().load(`art/${f}.webp`); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
@@ -13,13 +13,13 @@ export class Room {
   constructor(scene) {
     const g = this.g = new T.Group(); g.quaternion.copy(FLAT); scene.add(g); this.mats = []; const basic = (map, o) => { const m = new T.MeshBasicMaterial({ map, toneMapped: false, ...o }); this.mats.push(m); return m; };
     const plane = (w, h, m, p, r) => { const q = new T.Mesh(new T.PlaneGeometry(w, h), m); q.position.set(...p); q.rotation.set(...r); g.add(q); return q; }, flat = [-Math.PI / 2, 0, 0];
-    plane(18 * K, 30 * K, basic(load('r-blat')), [0, 0, -4 * K], flat); plane(11 * K, 13 * K, basic(load('r-mata'), { polygonOffset: true, polygonOffsetFactor: -1 }), [0, .004, 0], flat);
+    this.flat = [plane(18 * K, 30 * K, polish(basic(load('r-blat')), 6, .4, .02), [0, 0, -4 * K], flat), plane(11 * K, 13 * K, polish(basic(load('r-mata'), { polygonOffset: true, polygonOffsetFactor: -1 }), 2, 3.1, .12), [0, .004, 0], flat)];
     const wall = new T.Group(); wall.position.set(0, 0, -WALL); g.add(wall); const w = new T.Mesh(new T.PlaneGeometry(24 * WK, 16 * WK), basic(load('r-sciana'), { color: '#c9c4c4' })); w.position.y = 8 * WK; wall.position.x = 1.1 * WK; wall.add(w);
     // za ścianą ciemność, żeby przy szerokim ekranie nie było widać końca świata
     const back = new T.Mesh(new T.PlaneGeometry(80, 60), new T.MeshBasicMaterial({ color: '#0a0706', toneMapped: false })); back.position.set(0, 0, -.2); wall.add(back);
     this.rain = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { t: { value: 0 } }, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: RAIN });
     const r = new T.Mesh(new T.PlaneGeometry(10.6 * WK, 9.2 * WK), this.rain); r.position.set(-1.2 * WK, 7.4 * WK, .02); wall.add(r);
-    const sh = new T.Mesh(new T.PlaneGeometry(26, 26), floorShade(new T.ShadowMaterial({ opacity: .62, color: '#0a0503' }))); sh.layers.enable(FLOOR); sh.rotation.set(...flat); sh.position.y = .012; sh.receiveShadow = true; g.add(sh);
+    const sh = new T.Mesh(new T.PlaneGeometry(26, 26), floorShade(new T.ShadowMaterial({ opacity: .62, color: '#0a0503' }))); sh.layers.enable(FLOOR); sh.rotation.set(...flat); sh.position.y = .012; sh.receiveShadow = true; g.add(sh); this.flat.push(sh);
     // Blaszany spodek na śrubki
     this.dish = new T.Group(); this.dish.add(new T.Mesh(lathe([[0, 0], [.52, 0], [.6, .03], [.68, .14], [.71, .14], [.63, 0], [.55, -.03], [0, -.03]], 40), dress(new T.MeshStandardMaterial({ color: '#8d8a84', metalness: .9, roughness: .38, side: T.DoubleSide }), [0, 1.6, .06]))); this.dish.children[0].layers.enable(FLOOR); this.dish.children[0].castShadow = this.dish.children[0].receiveShadow = true; this.dish.visible = false; g.add(this.dish); this.bits = []; this.fixMat = dress(new T.MeshStandardMaterial({ color: '#fff', metalness: .9, roughness: .3, vertexColors: true }), [0, 1.6, .06]);
     this.lift(-2.5);

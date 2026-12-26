@@ -381,9 +381,9 @@ export class Workshop {
     this.mode = 'compare'; this.split = .5; this.resize(); this.m2 = new Model(this.def, inst, 0, COLORS, true); this.scene.add(this.m2.root);
   }
   render() {
-    if (!this.m) return; if (this.mode !== 'compare') { scenic(renderer, this.scene, this.cam); this.film?.shot(); return; }
+    if (!this.m) return; if (this.mode !== 'compare') { scenic(renderer, this.scene, this.cam, this.room); this.film?.shot(); return; }
     pose(this.m2.root, this.yaw, this.pitch); const w = view.w, h = view.h, x = Math.round(w * this.split); renderer.setScissorTest(true); this.fxp.obj.visible = false;
-    this.m.root.visible = false; this.m2.root.visible = true; renderer.setScissor(0, 0, x, h); scenic(renderer, this.scene, this.cam); this.m.root.visible = true; this.m2.root.visible = false; renderer.setScissor(x, 0, w - x, h); scenic(renderer, this.scene, this.cam); renderer.setScissorTest(false); this.fxp.obj.visible = true;
+    this.m.root.visible = false; this.m2.root.visible = true; renderer.setScissor(0, 0, x, h); scenic(renderer, this.scene, this.cam, this.room); this.m.root.visible = true; this.m2.root.visible = false; renderer.setScissor(x, 0, w - x, h); scenic(renderer, this.scene, this.cam, this.room); renderer.setScissorTest(false); this.fxp.obj.visible = true;
   }
 }
 Object.assign(Workshop.prototype, Object.defineProperties({}, Object.fromEntries(Object.entries(Object.getOwnPropertyDescriptors(Table)).filter(([, d]) => !d.get)))); for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(Table))) if (d.get) Object.defineProperty(Workshop.prototype, k, d);
