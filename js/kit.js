@@ -2,7 +2,7 @@
 // Każdy wierzchołek modelu pamięta, ile zostało na nim brudu, rdzy, starej farby i zmatowienia,
 // dlatego powierzchnia czyści się dokładnie tam, gdzie dotknie jej narzędzie.
 import * as T from '../vendor/three.js';
-import { FX } from './efekty.js';
+import { FX, FACE, TRIPLANAR } from './efekty.js';
 
 const D = .115; // odstęp siatki na dużych powierzchniach
 const V = (x, y, z) => new T.Vector3(x, y, z);
@@ -100,18 +100,22 @@ const M = {
   hair: ['#4d2c1e', 0, .6], cloth: ['#c9a366', 0, .95], velvet: ['#4f1826', 0, .95], leather: ['#3a3135', 0, .75], blue: ['#23365e', .4, .3], ceramic: ['#efe9dc', 0, .3], bread: ['#d99c55', 0, .9], coffee: ['#3a2015', 0, .95], ruby: ['#d1173f', .1, .1], board: ['#4d6b4a', 0, .6],
   glass: ['#dff2f5', .1, .05], glow: ['#ffb14a', 0, .4], window: ['#23384a', .4, .08], paint: ['#ffffff', .05, .34],
 };
+// Faktura powierzchni: [która, ile powtórzeń na jednostkę, siła]
+const F = { szczotka: ['steel', 'chrome', 'brass', 'gold', 'alu', 'copper', 'fix', 'mosiadz'], odlew: ['iron', 'bronze', 'patina', 'stone', 'clay', 'bread', 'coffee'], drewno: ['wood', 'walnut', 'oak'], splot: ['cloth', 'velvet', 'rope', 'hair', 'carbon'], pory: ['leather', 'skin', 'rubber'] }, FACES = {};
+for (const k in F) for (const m of F[k]) FACES[m] = [FACE[k], { szczotka: 1.1, odlew: .8, drewno: .6, splot: 1, pory: 1.1 }[k], { szczotka: .08, odlew: .55, drewno: .34, splot: .8, pory: .6 }[k]];
+Object.assign(FACES, { chrome: [0, 1.1, .05], gold: [0, 1.1, .08], alu: [0, 1.4, .09], stone: [1, .55, .5], ceramic: [3, .7, .3], glass: [3, .5, .05], water: [3, .5, .1], glow: [3, .5, .1], window: [3, .5, .1], ruby: [3, .5, .1] });
 export const metalNames = Object.keys(M).filter(k => M[k][3]).concat('fix');
 export const RAW = { steel: ['#a9afb2', .85, .5], wood: ['#8d6541', 0, .75] };
 
 // Styl drzeworytu na przedmiotach: k – siła (mniejsza przy otwartym mechanizmie), pitch – odstęp kresek w pikselach
 export const cut = { k: { value: 1 }, pitch: { value: 5 } };
-function patch(mat, u, kind = 0) { // kind: 1 – słoje drewna, 2 – szczotkowany metal
+function patch(mat, u, kind = 0, face = [3, .7, .3]) { // kind: 1 – słoje drewna, 2 – szczotkowany metal
   mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, u, { uNoise: FX.noise, uCut: cut.k, uPitch: cut.pitch, uKind: { value: kind } });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aM; attribute float aN; varying vec4 vM; varying float vN; varying vec3 vP;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aM; vN=aN; vP=position;');
+    Object.assign(sh.uniforms, u, { uNoise: FX.noise, uCut: cut.k, uPitch: cut.pitch, uKind: { value: kind }, uFaces: FX.faces, uFace: { value: new T.Vector3(...face) } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aM; attribute float aN; varying vec4 vM; varying float vN; varying vec3 vP, vO;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=aM; vN=aN; vP=position; vO=normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      precision highp sampler3D; uniform sampler3D uNoise; uniform vec3 uOld, uNew; uniform vec4 uHint; uniform float uHintN, uCut, uPitch, uCoat, uSize, uKind; varying vec4 vM; varying float vN; varying vec3 vP;
+      precision highp sampler3D; uniform sampler3D uNoise; uniform vec3 uOld, uNew; uniform vec4 uHint; uniform float uHintN, uCut, uPitch, uCoat, uSize, uKind; varying vec4 vM; varying float vN; varying vec3 vP; uniform mat3 normalMatrix; ${TRIPLANAR}
       float mk(float v, float n){ return smoothstep(.4,.6, v*1.5-.25+(n-.5)*.85); }
       float ln(float x, float v, float aa){ float t=1.-abs(fract(x)-.5)*2.; v=v*(1.+2.*aa)-aa; return smoothstep(v+aa,v-aa,t); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -119,7 +123,10 @@ function patch(mat, u, kind = 0) { // kind: 1 – słoje drewna, 2 – szczotkow
       float nn=n1.r*.45+n2.r*.55;
       float mD=mk(vM.x,nn), mR=mk(vM.y,n1.g*.6+n2.g*.4), mO=mk(vM.z,n1.b*.5+n2.b*.5), mW=smoothstep(.1,.9,vM.w), mN=mk(vN,nn);
       mO*=1.-smoothstep(.6,.66,n0.g*.45+n1.a*.55)*.95;
-      float real=1.-uCut, grain=0.;
+      float real=1.-uCut, grain=0., ov=max(mD,max(mR,mO*.9)); vec3 dn=vec3(0.);
+      if(real>0.){ vec3 dx=dFdx(vP), dy=dFdy(vP), tw=pow(abs(normalize(vO)),vec3(6.)); tw/=tw.x+tw.y+tw.z; bool lak=mN>.5;
+        if(ov<.98) face(lak?3.:uFace.x,lak?.7:uFace.y,tw,dx,dy,dn,(lak?.22:uFace.z)*(1.-ov)*real);
+        if(ov>.02) face(mD>=max(mR,mO)?5.:mR>mO?4.:3.,mO>max(mR,mD)?.45:.75,tw,dx,dy,dn,(mD>=max(mR,mO)?.62:mR>mO?.95:.6)*ov*real); }
       if(uKind>.5&&real>0.){ vec4 g1=texture(uNoise,vP*vec3(.05,.62,.62)+.13), g2=texture(uNoise,vP*vec3(.22,3.4,3.4)+.31); if(uKind<1.5){ float s=g1.r*.55+g1.g*.2+g2.b*.25, l=abs(fract(s*7.)-.5)*2.; grain=(l*.55+g2.r*.45-.5)*real; diffuseColor.rgb*=1.+grain*.85; } else { grain=(texture(uNoise,vP*vec3(.7,15.,15.)).r-.5)*real; diffuseColor.rgb*=1.+grain*.1; } }
       diffuseColor.rgb=mix(diffuseColor.rgb,uNew,mN);
       float bend=length(fwidth(normalize(vNormal)))/max(1e-5,length(fwidth(vP)));
@@ -139,14 +146,16 @@ function patch(mat, u, kind = 0) { // kind: 1 – słoje drewna, 2 – szczotkow
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       totalEmissiveRadiance+=vec3(1.,.62,.12)*(dot(uHint,vec4(mD,mR,mO,mW))+uHintN*(1.-mN));`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      normal=normalize(normal+(texture(uNoise,vP*.8).rgb-.5)*(mD*.55+mR*1.+mO*.35+mW*.05)*mix(1.,.3,uCut));`)
+      normal=normalize(normal+(texture(uNoise,vP*.8).rgb-.5)*(mD*.55+mR*1.+mO*.35+mW*.05)*mix(.45,.3,uCut));
+      if(real>0.){ normal=normalize(normal+normalMatrix*dn/length(normalMatrix[0])*faceDirection);
+        float hh=mO*.55+mN*.35+mD*.5+mR*.4; vec3 sx=dFdx(vViewPosition), sy=dFdy(vViewPosition), r1=cross(sy,normal), r2=cross(normal,sx); float det=dot(sx,r1); vec3 gr=sign(det)*(dFdx(hh)*r1+dFdy(hh)*r2); normal=normalize(abs(det)*normal+gr*.011*real); }`)
       .replace('#include <opaque_fragment>', `
       if(uCut>.01){ vec3 W=vec3(.3,.55,.15); float E=dot(outgoingLight,W)/(dot(diffuseColor.rgb,W)*.85+.1), q=dot(vP,vec3(.36,1.,-.36)), fw=max(1e-6,length(vec2(dFdx(q),dFdy(q)))), lv=log2(fw*uPitch), f=exp2(-floor(lv)), aa=min(.9,2.*fw*f);
         float pool=clamp(.86+.55*dot(-vViewPosition.xy/uSize,vec2(-.62,.78)),.36,1.3); E*=mix(1.,pool,uCut); q+=(n0.a-.5)*.16+(n2.g-.5)*.012; float v=smoothstep(.03,.7,E)+(n2.a-.5)*.2*smoothstep(0.,.2,E), c=mix(ln(q*f,v,aa),ln(q*f*.5,v,aa*.5),fract(lv)); c=max(c,smoothstep(.15,.6,dot(totalEmissiveRadiance,W)));
         outgoingLight*=1.-uCut*.42*smoothstep(.35,.85,dot(diffuseColor.rgb,W))*(1.-metalnessFactor); outgoingLight=mix(outgoingLight,mix(outgoingLight*.07,(outgoingLight*1.35+diffuseColor.rgb*.1)*mix(.8,1.1,min(1.,pool)),c),uCut); }
       #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'dz3';
+  mat.customProgramCacheKey = () => 'dz4';
 }
 
 /* ---------- elementy złączne ---------- */
@@ -232,7 +241,7 @@ export class Model {
     if (name.startsWith('glow') || name === 'holo') { m.emissive = new T.Color(name === 'glow' ? '#ff8a1e' : name === 'glowM' ? '#ff1f8f' : '#12cfff'); m.emissiveIntensity = .15; } if (name === 'holo') { m.transparent = true; m.opacity = .5; m.depthWrite = false; } if (name === 'water') { m.transparent = true; m.opacity = .72; }
     if (name === 'fix') m.vertexColors = true;
     if (name.startsWith('decal')) { m.map = this.t.decals[name]; m.transparent = true; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.side = T.DoubleSide; }
-    const wood = /^(wood|walnut|oak)$/.test(as) || (name === 'paint' && this.def.raw === 'wood' && (this.inst.strip || this.inst.chip)); const uNew = { value: new T.Color(this.colors[this.colorOf(id)].hex) }; patch(m, { ...this.u, uNew, uHint: this.hint, uHintN: name === 'paint' ? this.hintN : { value: 0 }, uCoat: { value: name === 'paint' ? 1 : 0 } }, wood ? 1 : metalness > .8 ? 2 : 0); m.uNew = uNew; return this.mats[key] = m;
+    const wood = /^(wood|walnut|oak)$/.test(as) || (name === 'paint' && this.def.raw === 'wood' && (this.inst.strip || this.inst.chip)); const uNew = { value: new T.Color(this.colors[this.colorOf(id)].hex) }; patch(m, { ...this.u, uNew, uHint: this.hint, uHintN: name === 'paint' ? this.hintN : { value: 0 }, uCoat: { value: name === 'paint' ? 1 : 0 } }, wood ? 1 : metalness > .8 ? 2 : 0, wood ? [2, .6, .34] : name === 'paint' && (this.inst.strip || this.inst.chip) ? FACES[this.def.raw] : FACES[as]); m.uNew = uNew; return this.mats[key] = m;
   }
   colorOf(id) { return this.inst.colors?.[id] ?? this.inst.color ?? 0; }
   make(p, parent) {

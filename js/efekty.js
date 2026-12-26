@@ -18,7 +18,35 @@ function layers(r, rt, n, frag) { const m = pass(frag, { z: { value: 0 } }); rt.
 const soft = t => { t.wrapS = t.wrapT = t.wrapR = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; };
 
 const N3 = 64, noise = new T.WebGL3DRenderTarget(N3, N3, N3, { depthBuffer: false }); soft(noise.texture);
-export const FX = { noise: { value: noise.texture } };
+
+/* ---------- 2. mapy normalnych ---------- */
+// Osiem powtarzalnych faktur w jednej tablicy: r, g – nachylenie powierzchni. Wysokość liczy HEIGHT, a normalna to jej pochodna.
+export const FACE = { szczotka: 0, odlew: 1, drewno: 2, lakier: 3, rdza: 4, brud: 5, splot: 6, pory: 7 };
+const HEIGHT = `${HASH}
+  float n2(vec2 u, ivec2 per, int s){ vec2 p=u*vec2(per); ivec2 i=ivec2(floor(p)); vec2 f=fract(p), w=f*f*f*(f*(f*6.-15.)+10.); float r[4]; for(int k=0;k<4;k++){ ivec2 o=ivec2(k&1,k>>1), c=((i+o)%per+per)%per; uint n=hh(uvec3(c,s)); r[k]=dot(normalize(vec2(n&1023u,(n>>10)&1023u)/511.5-1.+1e-4),f-vec2(o)); } return mix(mix(r[0],r[1],w.x),mix(r[2],r[3],w.x),w.y); }
+  vec2 c2(vec2 u, int per, int s){ vec2 p=u*float(per), f=fract(p), d=vec2(9.); ivec2 i=ivec2(floor(p)); for(int y=-1;y<2;y++) for(int x=-1;x<2;x++){ ivec2 o=ivec2(x,y), c=((i+o)%per+per)%per; uint n=hh(uvec3(c,s)); vec2 q=vec2(o)+vec2(n&1023u,(n>>10)&1023u)/1023.-f; float e=dot(q,q); if(e<d.x) d=vec2(e,d.x); else if(e<d.y) d.y=e; } return sqrt(d); }
+  float hair(vec2 u, int n, float w, int s){ float m=0.; for(int i=0;i<n;i++){ uint a=hh(uvec3(i,s,7)), b=hh(uvec3(i,s,11)); vec2 c=vec2(a&1023u,(a>>10)&1023u)/1023., d=fract(u-c+.5)-.5; float t=float(b&1023u)/1023.*6.283, l=.05+.3*float((b>>10)&255u)/255.; vec2 k=vec2(cos(t),sin(t)); float x=dot(d,k), y=dot(d,vec2(-k.y,k.x))+x*x*.6*(float((b>>18)&255u)/128.-1.); m=max(m,smoothstep(w,0.,abs(y))*smoothstep(l,l*.6,abs(x))); } return m; }
+  float height(vec2 u, int z){
+    if(z==0) return n2(u,ivec2(3,70),1)*.5+n2(u,ivec2(6,110),2)*.4+n2(u,ivec2(5,5),3)*.5-hair(u,14,.0035,1)*.7;
+    if(z==1) return n2(u,ivec2(28),4)*.6+n2(u,ivec2(60),5)*.35-smoothstep(.34,.1,c2(u,18,6).x)*.5;
+    if(z==2){ float a=n2(u,ivec2(2,9),7); return n2(u+vec2(0.,a*.05),ivec2(2,30),8)*.8+n2(u,ivec2(5,84),9)*.55-smoothstep(.12,.4,n2(u,ivec2(9,100),10))*.9; }
+    if(z==3) return n2(u,ivec2(20),11)*.55+n2(u,ivec2(40),12)*.14-hair(u,22,.003,2)*.3;
+    if(z==4){ vec2 c=c2(u+n2(u,ivec2(12),13)*.03,22,14); return n2(u,ivec2(9),15)*1.1+n2(u,ivec2(34),16)*.8+c.x*.8-smoothstep(.3,.05,c2(u,30,17).x)*.9; }
+    if(z==5) return n2(u,ivec2(7),18)*1.2+n2(u,ivec2(18),19)*.8+n2(u,ivec2(52),20)*.5+smoothstep(.32,.05,c2(u,26,21).x)*.55;
+    if(z==6){ vec2 q=u*36.; float a=step(.5,fract((floor(q.x)+floor(q.y))*.5)); vec2 f=abs(fract(q)-.5)*2.; return mix(sqrt(max(0.,1.-f.x*f.x)),sqrt(max(0.,1.-f.y*f.y)),a)*.7+n2(u,ivec2(90),22)*.35; }
+    vec2 c=c2(u+n2(u,ivec2(14),23)*.02,17,24); return smoothstep(0.,.3,c.y-c.x)*.55+n2(u,ivec2(48),25)*.3;
+  }`;
+const FN = 256, faces = new T.WebGLArrayRenderTarget(FN, FN, 8, { depthBuffer: false }); soft(faces.texture); faces.texture.anisotropy = 4;
+export const FX = { noise: { value: noise.texture }, faces: { value: faces.texture } };
+// Rzutowanie z trzech stron, bo bryły z kodu nie mają współrzędnych tekstury. tw – waga każdej strony, dn – przechył normalnej.
+export const TRIPLANAR = `
+  uniform sampler2DArray uFaces; uniform vec3 uFace; varying vec3 vO;
+  vec4 face(float l, float s, vec3 tw, vec3 dx, vec3 dy, inout vec3 dn, float k){ vec4 r=vec4(0.);
+    if(tw.x>.04){ vec4 t=textureGrad(uFaces,vec3(vP.zy*s,l),dx.zy*s,dy.zy*s); r+=t*tw.x; dn.zy+=(t.rg*2.-1.)*tw.x*k; }
+    if(tw.y>.04){ vec4 t=textureGrad(uFaces,vec3(vP.xz*s,l),dx.xz*s,dy.xz*s); r+=t*tw.y; dn.xz+=(t.rg*2.-1.)*tw.y*k; }
+    if(tw.z>.04){ vec4 t=textureGrad(uFaces,vec3(vP.xy*s,l),dx.xy*s,dy.xy*s); r+=t*tw.z; dn.xy+=(t.rg*2.-1.)*tw.z*k; }
+    return r; }`;
 export function bake(r) {
   layers(r, noise, N3, `uniform float z; ${HASH} void main(){ vec3 p=vec3(v,(z+.5)/${N3}.); vec4 c; for(int k=0;k<3;k++) c[k]=.5+.78*(gn(p*14.,14,k)+.5*gn(p*28.,28,k+5)); c.a=1.12-1.15*cell(p*12.,12,9).x; o=clamp(c,0.,1.); }`);
+  layers(r, faces, 8, `uniform float z; ${HEIGHT} void main(){ int l=int(z+.5); float e=1./${FN}., h=height(v,l); vec2 d=vec2(height(v+vec2(e,0.),l)-height(v-vec2(e,0.),l),height(v+vec2(0.,e),l)-height(v-vec2(0.,e),l)); vec3 n=normalize(vec3(-d*2.2,1.)); o=vec4(n.xy*.5+.5,.5,1.); }`);
 }
