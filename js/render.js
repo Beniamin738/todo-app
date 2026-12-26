@@ -8,7 +8,7 @@ import { bake } from './efekty.js';
 export const canvas = document.getElementById('gl');
 export const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
 renderer.toneMapping = T.NeutralToneMapping; renderer.toneMappingExposure = 1.08; cut.k.value = 0;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.setClearColor(0, 0);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.BasicShadowMap; renderer.setClearColor(0, 0);
 bake(renderer);
 // Po powrocie z tła telefon potrafi skasować tekstury policzone na karcie graficznej
 canvas.addEventListener('webglcontextrestored', () => { bake(renderer); env = dark = null; });
@@ -21,14 +21,14 @@ let dark; function night() {
 }
 export function lights(scene, size = 3.2) {
   scene.environment = environment();
-  const key = new T.DirectionalLight('#ffe9c8', 4); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0008; key.shadow.normalBias = .03; key.shadow.radius = 3;
+  const key = new T.DirectionalLight('#ffe9c8', 4); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0008; key.shadow.normalBias = .03; key.shadow.radius = 14;
   Object.assign(key.shadow.camera, { left: -size, right: size, top: size, bottom: -size, near: 1, far: 18 });
   const rim = new T.DirectionalLight('#dfe6f2', 6); rim.position.set(5, 2.2, -3.6); scene.add(key, rim, key.target); key.userData = { scene, rim }; mood(key, 1); return key;
 }
 // k = 1: jedna lampa z boku i głęboki cień; k = 0: jaśniejsze światło do pracy we wnętrzu
 export function mood(key, k) { const m = (a, b) => a + (b - a) * k; key.userData.k = k; key.position.set(m(-3.5, -5.2), m(6, 5), m(6, 3.4)); key.intensity = m(2.1, 4.4); key.userData.rim.intensity = m(3, 6.5); const sc = key.userData.scene; sc.environment = k > .5 ? night() : environment(); sc.environmentIntensity = k > .5 ? .75 : .5; }
 // Światło nad stołem: ciepła lampa kreślarska z lewej, chłodne okno z tyłu
-export function bench(key) { const c = key.shadow.camera; Object.assign(c, { left: -6.5, right: 6.5, top: 6.5, bottom: -6.5, near: 1, far: 26 }); c.updateProjectionMatrix(); key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 5; key.shadow.normalBias = .04; key.color.set('#ffe7cb'); key.position.set(-5.2, 9, 4.6); key.intensity = 3.7; const fill = new T.DirectionalLight('#fff0dd', 1.15); fill.position.set(1.5, 1.2, 8); key.userData.scene.add(fill); const { rim, scene } = key.userData; rim.color.set('#9fc0ff'); rim.position.set(3.5, 5, -6); rim.intensity = 3.2; scene.environment = night(); scene.environmentIntensity = 1; }
+export function bench(key) { const c = key.shadow.camera; Object.assign(c, { left: -6.5, right: 6.5, top: 6.5, bottom: -6.5, near: 1, far: 26 }); c.updateProjectionMatrix(); key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 70; key.shadow.normalBias = .04; key.color.set('#ffe7cb'); key.position.set(-5.2, 9, 4.6); key.intensity = 3.7; const fill = new T.DirectionalLight('#fff0dd', 1.15); fill.position.set(1.5, 1.2, 8); key.userData.scene.add(fill); const { rim, scene } = key.userData; rim.color.set('#9fc0ff'); rim.position.set(3.5, 5, -6); rim.intensity = 3.2; scene.environment = night(); scene.environmentIntensity = 1; }
 export const view = { w: 1, h: 1, dpr: Math.min(2, devicePixelRatio || 1) };
 // Drzeworyt: scena, a po niej czarne kontury z warstwy 2
 export function draw(scene, cam, w = 1.5) {

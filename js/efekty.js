@@ -90,6 +90,27 @@ export const AO_USE = `{ float oc=mix(1.,texture(uAO,gl_FragCoord.xy*uAOk.xy).r,
 // Cień i okluzja na blacie
 export function floorShade(mat) { mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uAO: FX.ao, uAOk: FX.aoK }); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${AO_HEAD}`).replace('opacity * ( 1.0 - getShadowMask() )', '1.-(1.-opacity*(1.-getShadowMask()))*mix(1.,texture(uAO,gl_FragCoord.xy*uAOk.xy).r,uAOk.z)'); }; return mat; }
 
+/* ---------- 5. miękki cień kierunkowy ---------- */
+// Lampa ma swoją wielkość: im dalej od rzeczy pada cień, tym szerszy półcień. Najpierw szukamy, co zasłania, potem rozmywamy.
+// shadowRadius to wielkość lampy; ujemna włącza tańszy wariant. gap – ile materiału jest między punktem a oświetloną stroną.
+{
+  const c = T.ShaderChunk, a = c.shadowmap_pars_fragment.lastIndexOf('float getShadow( sampler2D shadowMap'), b = c.shadowmap_pars_fragment.indexOf('#endif', c.shadowmap_pars_fragment.indexOf('return mix( 1.0, shadow, shadowIntensity );', a)); if (a < 0 || b < 0) throw new Error('inna wersja three.js');
+  c.shadowmap_pars_fragment = c.shadowmap_pars_fragment.slice(0, a) + `
+    vec2 dzDisk(int i, float n, float phi){ float r=sqrt((float(i)+.5)/n), t=float(i)*2.39996+phi; return vec2(cos(t),sin(t))*r; }
+    float dzTap(sampler2D m, vec2 u, float z, vec2 px){ vec2 q=u/px-.5, f=fract(q); vec2 b=(floor(q)+.5)*px; vec4 d=vec4(textureLod(m,b,0.).r,textureLod(m,b+vec2(px.x,0.),0.).r,textureLod(m,b+vec2(0.,px.y),0.).r,textureLod(m,b+px,0.).r); d=step(vec4(z),d); return mix(mix(d.x,d.y,f.x),mix(d.z,d.w,f.x),f.y); }
+    float getShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
+      gap=0.; vec3 s=shadowCoord.xyz/shadowCoord.w; s.z+=shadowBias; if(s.x<0.||s.x>1.||s.y<0.||s.y>1.||s.z>1.) return 1.;
+      vec2 px=1./shadowMapSize; if(shadowRadius<0.) return mix(1.,dzTap(shadowMap,s.xy,s.z,px),shadowIntensity);
+      float phi=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832, sum=0., n=0., R=shadowRadius*px.x;
+      for(int i=0;i<10;i++){ vec2 o=dzDisk(i,10.,phi)*R; float d=textureLod(shadowMap,s.xy+o,0.).r; if(d<s.z-length(o)*.12){ sum+=d; n+=1.; } }
+      if(n<.5) return 1.; float w=s.z-sum/n; gap=w; w=clamp(w*7.,.03,1.)*R; float v=0.;
+      if(w<px.x*7.){ for(int i=0;i<4;i++) v+=dzTap(shadowMap,s.xy+dzDisk(i,4.,1.)*w,s.z-w*.1,px); return mix(1.,v/4.,shadowIntensity); }
+      for(int i=0;i<18;i++){ vec2 o=dzDisk(i,18.,phi)*w; v+=step(s.z-length(o)*.12,textureLod(shadowMap,s.xy+o,0.).r); }
+      return mix(1.,v/18.,shadowIntensity); }
+  ` + c.shadowmap_pars_fragment.slice(b);
+  c.shadowmap_pars_fragment = 'float gap = 0.;\n' + c.shadowmap_pars_fragment;
+}
+
 // Narzędzia i drobiazgi na stole: te same faktury, ale bez brudu i lakieru
 export function dress(mat, face = [3, .7, .2]) {
   mat.onBeforeCompile = sh => {
