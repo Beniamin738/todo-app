@@ -381,7 +381,7 @@ export class Workshop {
     this.mode = 'compare'; this.split = .5; this.resize(); this.m2 = new Model(this.def, inst, 0, COLORS, true); this.scene.add(this.m2.root);
   }
   render() {
-    if (!this.m) return; if (this.mode !== 'compare') { scenic(renderer, this.scene, this.cam, this.room); this.film?.shot(); return; }
+    if (!this.m) return; if (this.mode !== 'compare') { scenic(renderer, this.scene, this.cam, this.film ? null : this.room); this.film?.shot(); return; }
     pose(this.m2.root, this.yaw, this.pitch); const w = view.w, h = view.h, x = Math.round(w * this.split); renderer.setScissorTest(true); this.fxp.obj.visible = false;
     this.m.root.visible = false; this.m2.root.visible = true; renderer.setScissor(0, 0, x, h); scenic(renderer, this.scene, this.cam, this.room, true); this.m.root.visible = true; this.m2.root.visible = false; renderer.setScissor(x, 0, w - x, h); scenic(renderer, this.scene, this.cam, this.room, true); renderer.setScissorTest(false); this.fxp.obj.visible = true;
   }

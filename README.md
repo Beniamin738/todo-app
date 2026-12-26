@@ -20,6 +20,7 @@ Nie ma kroku budowania. Postęp zapisuje się w przeglądarce (localStorage).
 | `js/models/` | modele 3D przedmiotów |
 | `js/data/` | kategorie i farby, historie przedmiotów, klienci i ich zlecenia, ulepszenia |
 | `js/kit.js` | bryły, materiały oraz ścieranie brudu, rdzy i farby |
+| `js/efekty.js` | światło i materiały przy stole: szum, mapy normalnych i szorstkości, okluzja, miękki cień, prześwitywanie, odbicie, kaustyki, obrys oraz stopnie jakości |
 | `js/mech.js` | części mechanizmów, zazębianie kół, usterki i przepływ energii |
 | `js/models/wnetrza.js` | wnętrza wszystkich przedmiotów |
 | `js/gestures.js` | gesty napraw i łamigłówka z obwodem |
@@ -28,7 +29,7 @@ Nie ma kroku budowania. Postęp zapisuje się w przeglądarce (localStorage).
 | `js/workshop.js` | etapy odnawiania, próba, diagnoza i sterowanie |
 | `js/stol.js` | części na stole: zdejmowanie, praca nad jedną w ręku, składanie |
 | `js/czesci.js` | podział każdego przedmiotu na części i kolejność ich zdejmowania |
-| `js/pokoj.js` | blat, mata, okno z deszczem i miseczka na śruby |
+| `js/pokoj.js` | blat, mata, okno z deszczem, miseczka na śruby, szklanka i akwarium |
 | `js/sketch.js` | styl narzędzi, kontury i znaki rysowane na scenie |
 | `js/state.js` | ekonomia, zlecenia i zapis |
 | `js/tools3d.js` | modele narzędzi, osobne dla każdego poziomu |

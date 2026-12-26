@@ -1,4 +1,4 @@
-# Prompt: „Drugie Życie”, wersja 9: spokojna renowacja przy stole
+# Prompt: „Drugie Życie”, wersja 10: światło i materiały przy stole
 
 Zbuduj kompletną, grywalną grę mobilną „Drugie Życie” dla dorosłych: prowadzę nocny lombard z warsztatem na zapleczu. Trafiają do mnie zepsute rzeczy i ludzie, którzy je przynoszą. **Naprawiam mechanizmy** własnymi narzędziami, a potem sprzedaję je albo oddaję właścicielom. Gra ma być satysfakcjonująca i spokojna w tempie, ale z klimatem porządnej gry indie. Większość gry to praca przy stole, a handel jest krótki i w tle. Jeden przedmiot to 4–8 minut, a pracę mogę przerwać w dowolnej chwili. Cały interfejs po polsku.
 
@@ -124,14 +124,26 @@ Nie da się zniszczyć przedmiotu ani przegrać. Dokładność podnosi gwiazdki 
 - Pod moją nieobecność mogą sprzedać się maks. 3 rzeczy.
 - Bez reklam, mikropłatności, energii i odliczania czasu.
 
+## Światło i materiały przy stole
+Efekty działają tylko przy stole warsztatowym. Czyste ma wyglądać na czyste: faktura nigdy nie udaje brudu.
+1. **Szum proceduralny:** słoje, przebarwienia, plamy rdzy i zacieki powstają z szumu 3D policzonego raz przy starcie.
+2. **Mapy normalnych:** szczotkowany metal, odlew, drewno, lakier, rdza, brud, splot i pory mają drobny relief. Krawędź schodzącej farby ma grubość.
+3. **Mapa szorstkości:** ślady palców, rysy i pory zmieniają połysk w obrębie jednej powierzchni.
+4. **Okluzja otoczenia:** zakamarki, miejsca między kołami i styk z blatem są ciemniejsze.
+5. **Miękki cień kierunkowy:** ostry przy styku, szerszy i jaśniejszy z odległością.
+6. **Rozpraszanie podpowierzchniowe:** kamień, porcelana, bakelit, tkaniny i gąbka przepuszczają światło, mają ciepłą granicę cienia i prześwitujące cienkie ścianki.
+7. **Odbicie w płaszczyźnie:** w blacie i macie odbija się okno oraz rzeczy, w skórze tylko mgliście.
+8. **Kaustyki wodne:** wanna z prądem to szklane akwarium z falującym lustrem, smugami światła i siatką blasków na części. Na blacie stoi szklanka wody, która rzuca blask na drewno.
+9. **Obrys Fresnela:** krawędzie łapią chłodne światło okna i ciepłe światło lampy.
+
 ## Technologia
 - Gra w przeglądarce telefonu: HTML, CSS, JavaScript i Three.js. Bez backendu i bez płatnych zasobów. Modele, faktury i dźwięki powstają w kodzie, a tło stołu jest wcześniej wyrenderowane.
 - PWA: da się dodać do ekranu głównego i działa offline.
 - Orientacja pionowa, obsługa jednym kciukiem, przyciski min. 48 px.
 - Ekrany poza warsztatem to zwykłe obrazy, bez 3D w tle, żeby otwierały się od razu. Miniatury przedmiotów zapamiętują się w telefonie.
-- Cel: 60 kl./s na średnim telefonie. Gdy telefon nie nadąża, gra sama obniża jakość obrazu.
+- Cel: 60 kl./s na średnim telefonie. Gdy telefon nie nadąża, gra sama wyłącza najpierw odbicie, potem okluzję i miękki cień, a na końcu zmniejsza ostrość. Przy następnym uruchomieniu próbuje o stopień wyżej.
 - Automatyczny zapis, także w połowie naprawy. Postęp z poprzedniej wersji zostaje.
-- Ustawienia: dźwięk, wibracje, reset z potwierdzeniem.
+- Ustawienia: dźwięk, wibracje, pełne efekty światła, reset z potwierdzeniem.
 
 ## Gotowe, gdy
 - Każdy z 30 przedmiotów da się przejść od zakupu do sprzedaży na ekranie 390×844 bez błędów w konsoli.

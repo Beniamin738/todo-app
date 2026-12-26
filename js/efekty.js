@@ -84,7 +84,7 @@ let occ, mir;
 // Stopnie jakości: 3 – wszystko, 2 – bez odbicia w blacie, 1 – także bez okluzji i z prostym cieniem. Odbicie odświeża się co drugą klatkę.
 export const level = { q: 3 }; let turn = 0;
 export function scenic(r, scene, cam, room, both) {
-  FX.aoK.value.z = 0; if (level.q < 3) FX.mirK.value = 0; else if (both || !(turn++ & 1) || !FX.mirK.value) (mir ??= new Mirror()).run(r, scene, cam, room); if (level.q > 1) (occ ??= new Occlusion()).run(r, scene, cam); FX.rim.value = level.q > 1 ? 1 : 0; r.render(scene, cam); FX.aoK.value.z = FX.rim.value = 0;
+  FX.aoK.value.z = 0; if (level.q < 3 || !room) FX.mirK.value = 0; else if (both || !(turn++ & 1) || !FX.mirK.value) (mir ??= new Mirror()).run(r, scene, cam, room); if (level.q > 1) (occ ??= new Occlusion()).run(r, scene, cam); FX.rim.value = level.q > 1 ? 1 : 0; r.render(scene, cam); FX.aoK.value.z = FX.rim.value = 0;
 }
 export const AO_HEAD = 'uniform sampler2D uAO; uniform vec3 uAOk; uniform float uRim;';
 // 9. Obrys Fresnela: na krawędziach zwróconych od oka zbiera się chłodne światło okna, a od strony lampy ciepłe. Zakamarki i chropowate miejsca mają go mniej.

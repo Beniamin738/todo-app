@@ -268,7 +268,8 @@ function loop(t) {
   requestAnimationFrame(loop); if (document.hidden) { last = t; return; } const raw = (t - last) / 1000; last = t; const dt = Math.min(.05, Math.max(.001, raw)); if (!overlay) pumpThumbs();
   if (overlay) {
     acc += dt; const lazy = ws.idle > 2.5 && ws.mode === 'work' && !ws.anims.length && !ws.act && !ws.gest && !ws.tr && !ws.waves.length && !ws.sp; if (lazy && acc < .03) return; const d = Math.min(.05, acc); acc = 0; if (ws.tick(d)) ws.render(); if (overlay === 'work') { prog(); if (ws.sp && ws.mode === 'use') workTip(); if ((sec += d) > .4) { sec = 0; workTip(); } }
-    if (!lazy && raw < .2) { frames++; slow += raw; if (frames >= 50) { slower(slow / frames); frames = slow = 0; } }
+    if (!lazy && raw < 2) { frames++; slow += Math.min(raw, .25); if (frames >= 50 || (slow > 1.5 && frames > 5 && slow / frames > .05)) { // pojedyncze zacięcie się nie liczy, a na bardzo wolnym telefonie wystarczy kilka klatek
+      slower(slow / frames); frames = slow = 0; } }
   }
   if (!S().customer && st.canSpawn()) { cool -= dt * (screen === 'shop' && !overlay ? 1 : .3); if (cool <= 0) { if (!overlay && !$('#sheet').hidden) { cool = 1; return; } const c = st.spawnCustomer(); cool = 5; if (c) { snd.fx.door(); st.save(); if (!overlay && $('#sheet').hidden) render(); } } }
 }
