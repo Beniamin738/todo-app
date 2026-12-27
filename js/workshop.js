@@ -331,7 +331,7 @@ export class Workshop {
     if (a?.k === 'jet') this.jet(dt);
     for (const w of [...this.waves]) { w.r += w.v * dt; const P = this.held.g.localToWorld(w.P.clone()); if (w.n++ % 2 === 0) this.dab(P, null, w.r, 1); if (Math.random() < .5) this.spray('rust', P.add(V((Math.random() - .5) * w.r, (Math.random() - .5) * w.r, .2)), V(0, 0, 1)); if (w.r >= w.max) { this.waves.splice(this.waves.indexOf(w), 1); if (!this.waves.length) this.pack(); } }
     // Zakamarki: jeśli przy końcu dalsza praca nic nie daje, uznajemy część za skończoną.
-    if (busy) { this.stall = before - this.left > this.total * .0008 ? 0 : (this.stall ?? 0) + dt; } if (this.left <= this.total * .1 || (this.part > .75 && this.stall > 1.6)) this.opDone(1);
+    if (busy) { this.stall = before - this.left > this.total * .0008 ? 0 : (this.stall ?? 0) + dt; } if (this.left <= this.total * .1 || (this.part > .75 && this.stall > 1.6) || (this.part > .6 && this.stall > 3.2)) this.opDone(1);
   }
 
   /* ---- klatka ---- */
