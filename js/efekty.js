@@ -88,8 +88,8 @@ export function scenic(r, scene, cam, room, both) {
 }
 export const AO_HEAD = 'uniform sampler2D uAO; uniform vec3 uAOk; uniform float uRim;';
 // 9. Obrys Fresnela: na krawędziach zwróconych od oka zbiera się chłodne światło okna, a od strony lampy ciepłe. Zakamarki i chropowate miejsca mają go mniej.
-export const AO_USE = `if(uRim>0.){ vec3 wn=inverseTransformDirection(geometryNormal,viewMatrix); float f=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),4.4)*1.5, sh=mix(1.,texture(uAO,gl_FragCoord.xy*uAOk.xy).r,uAOk.z);
-    vec3 w=vec3(.34,.56,1.)*smoothstep(-.55,.75,wn.x*.55+wn.y*.75-wn.z*.3)*1.15+vec3(1.,.55,.24)*smoothstep(.1,.9,-wn.x*.85+wn.y*.25)*.75; reflectedLight.directSpecular+=w*f*uRim*sh*sh*mix(1.05,.42,material.roughness)*mix(vec3(.6),material.specularColor+.35,.6); }
+export const AO_USE = `if(uRim>0.){ vec3 wn=inverseTransformDirection(geometryNormal,viewMatrix); float f=pow(1.-saturate(dot(geometryNormal,geometryViewDir)),4.4)*1.5*mix(.16,1.,smoothstep(.001,.02,length(fwidth(geometryNormal)))), sh=mix(1.,texture(uAO,gl_FragCoord.xy*uAOk.xy).r,uAOk.z);
+    vec3 w=vec3(.42,.58,.9)*smoothstep(-.55,.75,wn.x*.55+wn.y*.75-wn.z*.3)*1.15+vec3(1.,.55,.24)*smoothstep(.1,.9,-wn.x*.85+wn.y*.25)*.75; reflectedLight.directSpecular+=w*f*uRim*sh*sh*mix(1.05,.42,material.roughness)*mix(vec3(.6),material.specularColor+.35,.6); }
   { float oc=mix(1.,texture(uAO,gl_FragCoord.xy*uAOk.xy).r,uAOk.z*step(.99,opacity))*cav; reflectedLight.indirectDiffuse*=computeMultiBounceOcclusion(oc,material.diffuseContribution); float nv=saturate(dot(geometryNormal,geometryViewDir));
       reflectedLight.indirectSpecular*=saturate(pow(nv+oc,exp2(-16.*material.roughness-1.))-1.+oc); reflectedLight.directDiffuse*=mix(1.,oc,.68); reflectedLight.directSpecular*=mix(1.,oc,.8); }`;
 // Cień i okluzja na blacie

@@ -23,7 +23,7 @@ function subdivide(pts, step) {
 // Bryła obrotowa wokół osi Y. Punkty [promień, wysokość] od dołu do góry po zewnętrznej stronie.
 export function lathe(pts, seg) {
   const R = Math.max(...pts.map(p => p[0]));
-  seg ??= Math.round(Math.min(84, Math.max(R < .08 ? 8 : R < .12 ? 12 : R < .2 ? 16 : 24, 2 * Math.PI * R / D)));
+  seg ??= Math.round(Math.min(96, Math.max(R < .03 ? 10 : R < .08 ? 16 : R < .12 ? 20 : R < .2 ? 26 : 36, 2 * Math.PI * R / .085)));
   return new T.LatheGeometry(subdivide(pts, D).map(p => new T.Vector2(Math.max(p[0], 1e-4), p[1])), seg);
 }
 export const cyl = (r, h, r2 = r, seg) => lathe([[0, -h / 2], [r, -h / 2], [r2, h / 2], [0, h / 2]], seg);
@@ -34,24 +34,51 @@ export function dome(r, h, t = 0, r0 = 0) {
   return lathe(t ? [...o.map(p => [Math.max(0, p[0] - t), p[1] - t]).reverse(), ...o] : [[0, 0], ...o]);
 }
 export const sph = r => new T.SphereGeometry(r, Math.min(32, Math.max(10, Math.ceil(2 * Math.PI * r / D))), Math.min(20, Math.max(7, Math.ceil(Math.PI * r / D))));
-export const tor = (R, r, arc = Math.PI * 2) => new T.TorusGeometry(R, r, r < .05 ? 6 : 10, Math.max(12, Math.ceil(R * arc / D)), arc);
-export function tube(pts, r = .05, closed = false, seg = 7) {
+export const tor = (R, r, arc = Math.PI * 2) => new T.TorusGeometry(R, r, r < .05 ? 8 : 12, Math.max(16, Math.ceil(R * arc / .06)), arc);
+export function tube(pts, r = .05, closed = false, seg = r < .03 ? 7 : 10) {
   const c = new T.CatmullRomCurve3(pts.map(p => V(...p)), closed, 'centripetal');
-  const g = new T.TubeGeometry(c, Math.max(4, Math.ceil(c.getLength() / Math.max(D, r))), r, seg, closed);
+  const g = new T.TubeGeometry(c, Math.max(4, Math.ceil(c.getLength() / Math.max(.07, r))), r, seg, closed);
   if (closed) return g;
   return merge([g, sph(r).translate(...pts[0]), sph(r).translate(...pts.at(-1))]);
 }
 export const rod = (a, b, r = .04) => tube([a, a.map((v, i) => (v + b[i]) / 2), b], r);
 export function coil(R, r, h, turns) {
   const p = []; for (let i = 0; i <= turns * 12; i++) { const a = i / 12 * 2 * Math.PI; p.push(V(R * Math.cos(a), h * (i / (turns * 12) - .5), R * Math.sin(a))); }
-  return new T.TubeGeometry(new T.CatmullRomCurve3(p), turns * 14, r, 5);
+  return new T.TubeGeometry(new T.CatmullRomCurve3(p), Math.round(turns * 20), r, 6);
 }
 export function spiral(R0, R1, r, turns) {
-  const p = []; for (let i = 0; i <= turns * 14; i++) { const a = i / 14 * 2 * Math.PI, q = R0 + (R1 - R0) * i / (turns * 14); p.push(V(q * Math.cos(a), 0, q * Math.sin(a))); }
-  return new T.TubeGeometry(new T.CatmullRomCurve3(p), turns * 16, r, 5);
+  // Płaska taśma postawiona na sztorc, jak w prawdziwej sprężynie zegarowej: r – połowa wysokości, grubość jest dużo mniejsza
+  const N = Math.round(turns * 30), th = Math.min(r * .45, (R1 - R0) / turns * .2), h = r * 1.5, pos = [], nor = [], idx = [];
+  for (let i = 0; i <= N; i++) { const a = i / 30 * 2 * Math.PI, q = R0 + (R1 - R0) * i / N, c = Math.cos(a), s = Math.sin(a); for (const [e, y, nx, ny] of [[-th, -h, -1, 0], [-th, h, -1, 0], [-th, h, 0, 1], [th, h, 0, 1], [th, h, 1, 0], [th, -h, 1, 0], [th, -h, 0, -1], [-th, -h, 0, -1]]) { pos.push((q + e) * c, y, (q + e) * s); nor.push(nx * c, ny, nx * s); } }
+  for (let i = 0; i < N; i++) for (let j = 0; j < 8; j += 2) { const a = i * 8 + j, b = a + 8; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setIndex(idx); return g;
 }
+// Ciasno nawinięty drut albo lina: wałek z karbami, po jednym na zwój
+export function zwoje(r, h, n, seg = r < .09 ? 16 : 24) {
+  const p = [new T.Vector2(1e-4, -h / 2)], w = h / n / 2; for (let i = 0; i < n; i++) for (const a of [.12, .3, .5, .7, .88]) p.push(new T.Vector2(r - w + w * Math.sin(a * Math.PI), -h / 2 + w * (2 * i + 1 - Math.cos(a * Math.PI)))); p.push(new T.Vector2(1e-4, h / 2)); return new T.LatheGeometry(p, seg);
+}
+// Płaskownik poprowadzony po łuku: w0 – szerokość na początku, w1 – na końcu, th – grubość
+export function flat(pts, w0 = .08, w1 = w0, th = .03) {
+  const c = new T.CatmullRomCurve3(pts.map(p => V(...p)), false, 'centripetal'), n = pts.length < 3 ? 1 : (pts.length - 1) * 6, b = Math.min(th * .28, .008), pos = [], idx = [], t = V(0, 0, 0), sd = V(0, 0, 0);
+  for (let i = 0; i <= n; i++) { const p = c.getPointAt(i / n); c.getTangentAt(i / n, t); sd.set(t.y, -t.x, 0).normalize(); const w = (w0 + (w1 - w0) * i / n) / 2, h = th / 2; for (const [x, z] of [[-w, -h + b], [-w, h - b], [-w + b, h], [w - b, h], [w, h - b], [w, -h + b], [w - b, -h], [-w + b, -h]]) pos.push(p.x + sd.x * x, p.y + sd.y * x, p.z + z); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < 8; j++) { const a = i * 8 + j, d = i * 8 + (j + 1) % 8; idx.push(a, d, a + 8, d, d + 8, a + 8); }
+  for (let j = 1; j < 7; j++) idx.push(0, j + 1, j, n * 8, n * 8 + j, n * 8 + j + 1);
+  let g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g = T.toCreasedNormals(g, .6); return T.mergeVertices(g, 1e-4);
+}
+// Obrys blachy o stałej szerokości, prowadzonej przez kolejne punkty; e – promień zaokrąglonych końców
+export function pas(pts, w, e = w / 2) {
+  const L = [], Q = [], n = pts.length, dir = i => { const a = pts[Math.max(0, i)], b = pts[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+  for (let i = 0; i < n; i++) { const [x, y] = pts[i]; if (i === 0 || i === n - 1) { const d = i ? dir(n - 2).map(v => -v) : dir(0), a = Math.atan2(d[1], d[0]), f = Math.asin(Math.min(1, w / 2 / e)); for (let k = 0; k <= 12; k++) { const b = a + f + (Math.PI * 2 - 2 * f) * k / 12; (i ? Q : L).push([x + e * Math.cos(b), y + e * Math.sin(b)]); } } }
+  const side = s => pts.slice(1, -1).map(([x, y], j) => { const a = dir(j), b = dir(j + 1), nx = -(a[1] + b[1]), ny = a[0] + b[0], l = Math.hypot(nx, ny), k = w / 2 / Math.max(.4, (nx * -a[1] + ny * a[0]) / l); return [x + s * k * nx / l, y + s * k * ny / l]; });
+  return [...L, ...side(-1), ...Q, ...side(1).reverse()];
+}
+// Wyściółka obudowy: cienkie ścianki tuż przy środku skrzynki zrobionej przez shell
+export function wyk(w, h, d, t, open, e = .016) { const s = [], c = []; for (const [L, a, b] of [[w, 'l', 'r'], [h, 'd', 't'], [d, 'b', 'f']]) { const A = open.includes(a) ? .03 : t, B = open.includes(b) ? .03 : t; s.push(L - A - B); c.push((A - B) / 2); } return shell(...s, e, open, .004).translate(...c); }
+// Nieregularny kłębek
+export function klebek(a, b, c, amp = .2, z = 1) { const g = new T.SphereGeometry(1, 34, 22), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), q = p.getZ(i), k = 1 + amp * ((vnoise(x * 2.2 + z, y * 2.2, q * 2.2) - .5) * 1.6 + (vnoise(x * 6 + z, y * 6, q * 6) - .5) * .7); p.setXYZ(i, x * a * k, y * b * k, q * c * k); } g.computeVertexNormals(); return g; }
 // Zaokrąglony prostopadłościan z siatką gęstą na ścianach.
 export function box(w, h, d, r = .05, step = D * 1.15) {
+  if (Math.min(w, h, d) <= .016 && Math.max(w, h, d) < .32) return new T.BoxGeometry(w, h, d); // drobiazgom wystarczą proste ściany
   r = Math.min(r, w / 2.01, h / 2.01, d / 2.01);
   const axis = L => { const a = L / 2, o = [-a, -a + r * .3, -a + r], n = Math.max(1, Math.ceil((L - 2 * r) / step)); for (let i = 1; i < n; i++) o.push(-a + r + (L - 2 * r) * i / n); return [...o, a - r, a - r * .3, a]; };
   const S = [axis(w), axis(h), axis(d)], half = [w / 2 - r, h / 2 - r, d / 2 - r], pos = [], nor = [], idx = [];
@@ -74,11 +101,11 @@ export function shell(w, h, d, t, open = '', r = .05) {
   if (!open.includes('f')) b(w, h, t, 0, 0, d / 2 - t / 2); if (!open.includes('b')) b(w, h, t, 0, 0, -d / 2 + t / 2);
   return merge(o);
 }
-// Wyciągnięty profil. shape: tablica punktów albo funkcja rysująca na T.Shape; holes: [[x,y,r],…]
-export function extr(shape, depth, { bevel = .03, holes = [], fine = true, crease = .7 } = {}) {
+// Wyciągnięty profil. shape: tablica punktów albo funkcja rysująca na T.Shape; holes: [[x,y,r],…] albo funkcje rysujące na T.Path
+export function extr(shape, depth, { bevel = .03, holes = [], fine = true, crease = .7, bs = 2 } = {}) {
   const s = new T.Shape(); if (typeof shape === 'function') shape(s); else shape.forEach((p, i) => i ? s.lineTo(...p) : s.moveTo(...p)); s.closePath();
-  for (const [x, y, r] of holes) { const p = new T.Path(); p.absarc(x, y, r, 0, Math.PI * 2, true); s.holes.push(p); }
-  let g = new T.ExtrudeGeometry(s, { depth: Math.max(.001, depth - 2 * bevel), bevelSize: bevel, bevelThickness: bevel, bevelOffset: -bevel, bevelSegments: 2, steps: 1, curveSegments: 10 });
+  for (const h of holes) { const p = new T.Path(); if (typeof h === 'function') h(p); else p.absarc(...h, 0, Math.PI * 2, true); s.holes.push(p); }
+  let g = new T.ExtrudeGeometry(s, { depth: Math.max(.001, depth - 2 * bevel), bevelSize: bevel, bevelThickness: bevel, bevelOffset: -bevel, bevelSegments: bs, steps: 1, curveSegments: 10 });
   g.translate(0, 0, -depth / 2 + bevel); g.deleteAttribute('uv');
   if (fine) { g.deleteAttribute('normal'); g = new T.TessellateModifier(D * 1.7, 5).modify(g); }
   g = T.toCreasedNormals(g, crease); return T.mergeVertices(g, 1e-4);
@@ -91,21 +118,22 @@ export const around = (g, n, R, y = 0, a0 = 0) => merge([...Array(n)].map((_, i)
 /* ---------- materiały ---------- */
 // [kolor, metaliczność, szorstkość, czy rdzewieje]
 const M = {
-  bronze: ['#8f6a35', 1, .38, 1], mosiadz: ['#9a7430', .3, .55, 1], patina: ['#4f7363', .55, .6, 1], stone: ['#c9bda4', 0, .85], clay: ['#5e3226', 0, .75], oak: ['#4a2f1e', 0, .6], water: ['#5fb4d6', .1, .08], rope: ['#c8a870', 0, .95],
-  carbon: ['#17181c', .35, .4], pcb: ['#173b36', .1, .5], alu: ['#d6dae0', .9, .34, 1], plast: ['#bfc0c0', 0, .35], neon: ['#9c2052', .1, .3], lime: ['#62792c', .05, .4],
+  stmos: ['#77603a', 1, .4, 1], perlaz: ['#b4ad9b', 1, .27, 1], podklad: ['#54544c', 0, .78], mika: ['#a8905c', .1, .3], bakelit: ['#2e1a12', 0, .28], drut: ['#7c3a1c', .75, .3], papier: ['#b59b6a', 0, .75], czern: ['#1a1b1d', 0, .38], plotno: ['#1d1b1c', 0, .92], pom: ['#cfc9b6', 0, .42], olow: ['#6a6c70', .75, .55, 1], sciezka: ['#2a5647', .15, .4], wata: ['#bdb49f', 0, 1], silikon: ['#7f9a90', 0, .28], stbraz: ['#4f4029', .9, .5, 1], glowN: ['#8b8071', .85, .4],
+  blued: ['#2c3c5c', 1, .24, 1], nickel: ['#b9b4a6', 1, .3, 1], blacha: ['#8f9190', 1, .4, 1], bronze: ['#8a6a3e', 1, .4, 1], mosiadz: ['#9a7430', .3, .55, 1], patina: ['#4f7363', .55, .6, 1], stone: ['#c9bda4', 0, .85], clay: ['#5e3226', 0, .75], oak: ['#4a2f1e', 0, .6], water: ['#7ea3a4', .05, .06], rope: ['#c8a870', 0, .95],
+  carbon: ['#17181c', .35, .4], pcb: ['#143a2c', .05, .36], alu: ['#d6dae0', .9, .34, 1], plast: ['#bfc0c0', 0, .35], neon: ['#9c2052', .1, .3], lime: ['#62792c', .05, .4],
   w_czerwony: ['#7f1d1c', 0, .5], w_niebieski: ['#223a66', 0, .5], w_żółty: ['#a47a22', 0, .5], w_zielony: ['#24523a', 0, .5],
   orange: ['#b04e1c', .05, .4], glowC: ['#35e6ff', 0, .35], glowM: ['#ff3fa4', 0, .35], holo: ['#5df0ff', 0, .3],
-  steel: ['#c3c9cc', 1, .27, 1], chrome: ['#eef1f2', 1, .1, 1], iron: ['#585c63', .9, .42, 1], brass: ['#b98836', 1, .24, 1], copper: ['#d0713c', 1, .28, 1], gold: ['#c99a3c', 1, .17, 1],
+  steel: ['#b4b8ba', 1, .3, 1], chrome: ['#eef1f2', 1, .1, 1], iron: ['#626260', .9, .46, 1], brass: ['#b1945c', 1, .29, 1], copper: ['#b9775a', 1, .32, 1], gold: ['#c4a262', 1, .22, 1],
   wood: ['#6d3f25', 0, .5], walnut: ['#452718', 0, .45], rubber: ['#2a2829', 0, .85], black: ['#232428', .1, .28], cream: ['#d9c8a2', 0, .42], white: ['#d8d1c0', 0, .4], red: ['#7f1d1c', 0, .35], pink: ['#a8666c', 0, .55], skin: ['#f3c9a8', 0, .6],
   hair: ['#4d2c1e', 0, .6], cloth: ['#c9a366', 0, .95], velvet: ['#4f1826', 0, .95], leather: ['#3a3135', 0, .75], blue: ['#23365e', .4, .3], ceramic: ['#efe9dc', 0, .3], bread: ['#d99c55', 0, .9], coffee: ['#3a2015', 0, .95], ruby: ['#d1173f', .1, .1], board: ['#4d6b4a', 0, .6],
   glass: ['#dff2f5', .1, .05], glow: ['#ffb14a', 0, .4], window: ['#23384a', .4, .08], paint: ['#ffffff', .05, .34],
 };
 // Faktura powierzchni: [która, ile powtórzeń na jednostkę, siła]
-const F = { szczotka: ['steel', 'chrome', 'brass', 'gold', 'alu', 'copper', 'fix', 'mosiadz'], odlew: ['iron', 'bronze', 'patina', 'stone', 'clay', 'bread', 'coffee'], drewno: ['wood', 'walnut', 'oak'], splot: ['cloth', 'velvet', 'rope', 'hair', 'carbon'], pory: ['leather', 'skin', 'rubber'] }, FACES = {};
-for (const k in F) for (const m of F[k]) FACES[m] = [FACE[k], { szczotka: 1.1, odlew: .8, drewno: .6, splot: 1, pory: 1.1 }[k], { szczotka: .08, odlew: .55, drewno: .34, splot: .8, pory: .6 }[k]];
-Object.assign(FACES, { bronze: [1, .8, .28], patina: [1, .8, .35], chrome: [0, 1.1, .05], gold: [0, 1.1, .08], alu: [0, 1.4, .09], stone: [1, .55, .2], ceramic: [3, .7, .3], glass: [3, .5, .05], water: [3, .5, .1], glow: [3, .5, .1], window: [3, .5, .1], ruby: [3, .5, .1] });
+const F = { szczotka: ['steel', 'chrome', 'brass', 'gold', 'alu', 'copper', 'fix', 'mosiadz', 'blued', 'nickel', 'blacha', 'perlaz', 'olow', 'stmos'], odlew: ['iron', 'bronze', 'patina', 'stbraz', 'stone', 'clay', 'bread', 'coffee', 'wata'], drewno: ['wood', 'walnut', 'oak'], splot: ['plotno', 'cloth', 'velvet', 'rope', 'hair', 'carbon'], pory: ['leather', 'skin', 'rubber'] }, FACES = {};
+for (const k in F) for (const m of F[k]) FACES[m] = [FACE[k], { szczotka: 1.9, odlew: 2.1, drewno: .6, splot: 1, pory: 1.1 }[k], { szczotka: .035, odlew: .2, drewno: .34, splot: .8, pory: .6 }[k]];
+Object.assign(FACES, { iron: [1, 3.1, .085], bronze: [1, 3.3, .07], stbraz: [1, 2.6, .12], podklad: [1, 4.2, .07], black: [3, 2.2, .06], czern: [3, 2.2, .05], bakelit: [3, 1.6, .06], pcb: [3, 2.4, .04], mika: [3, 1.4, .1], papier: [3, 2.6, .12], pom: [3, 2, .05], drut: [0, 3, .03], plotno: [6, 2.2, .35], wata: [4, 2.4, .8], perlaz: [0, 2.4, .01], patina: [1, 2.8, .1], rubber: [7, 3, .14], chrome: [0, 1.7, .015], gold: [0, 2.1, .03], alu: [0, 2.2, .04], stone: [1, .55, .2], ceramic: [3, .7, .3], glass: [3, .5, .05], water: [3, .5, .1], glow: [3, .5, .1], window: [3, .5, .1], ruby: [3, .5, .1] });
 // Co przepuszcza światło: [r, g, b – jak daleko rozchodzi się barwa, siła]
-const SSS = { stone: [1, .84, .6, .75], ceramic: [1, .8, .62, .7], cream: [1, .72, .42, .75], white: [1, .82, .66, .6], skin: [1, .34, .2, 1], hair: [1, .6, .35, .4], pink: [1, .5, .45, .7], plast: [.95, .9, .85, .55], rope: [1, .7, .4, .55], cloth: [1, .7, .42, .6], velvet: [1, .25, .3, .3], bread: [1, .6, .3, .7], ruby: [1, .1, .2, 1], water: [.35, .9, 1, 1], leather: [1, .4, .2, .25], red: [1, .2, .12, .5], orange: [1, .4, .1, .5], lime: [.7, 1, .3, .5], neon: [1, .2, .6, .5], clay: [1, .4, .2, .25], w_czerwony: [1, .2, .1, .5], w_niebieski: [.3, .5, 1, .5], w_żółty: [1, .75, .2, .5], w_zielony: [.4, 1, .5, .5] };
+const SSS = { pom: [1, .9, .75, .6], silikon: [.7, 1, .85, .8], papier: [1, .75, .45, .4], wata: [1, .9, .75, .6], stone: [1, .84, .6, .75], ceramic: [1, .8, .62, .7], cream: [1, .72, .42, .75], white: [1, .82, .66, .6], skin: [1, .34, .2, 1], hair: [1, .6, .35, .4], pink: [1, .5, .45, .7], plast: [.95, .9, .85, .55], rope: [1, .7, .4, .55], cloth: [1, .7, .42, .6], velvet: [1, .25, .3, .3], bread: [1, .6, .3, .7], ruby: [1, .1, .2, 1], water: [.35, .9, 1, 1], leather: [1, .4, .2, .25], red: [1, .2, .12, .5], orange: [1, .4, .1, .5], lime: [.7, 1, .3, .5], neon: [1, .2, .6, .5], clay: [1, .4, .2, .25], w_czerwony: [1, .2, .1, .5], w_niebieski: [.3, .5, 1, .5], w_żółty: [1, .75, .2, .5], w_zielony: [.4, 1, .5, .5] };
 export const metalNames = Object.keys(M).filter(k => M[k][3]).concat('fix');
 export const RAW = { steel: ['#a9afb2', .85, .5], wood: ['#8d6541', 0, .75] };
 
@@ -127,9 +155,10 @@ function patch(mat, u, kind = 0, face = [3, .7, .3], sss = [0, 0, 0, 0]) { // ki
       mO*=1.-smoothstep(.6,.66,n0.g*.45+n1.a*.55)*.95;
       float real=1.-uCut, grain=0., ov=max(mD,max(mR,mO*.9)); vec3 dn=vec3(0.); vec4 fb=vec4(.5,.5,.5,1.), fo=fb;
       if(real>0.){ vec3 dx=dFdx(vP), dy=dFdy(vP), tw=pow(abs(normalize(vO)),vec3(6.)); tw=max(tw/(tw.x+tw.y+tw.z)-.12,0.); tw/=tw.x+tw.y+tw.z; bool lak=mN>.5;
-        if(ov<.98) fb=face(lak?3.:uFace.x,lak?.7:uFace.y,tw,dx,dy,dn,(lak?.22:uFace.z)*(1.-ov)*real);
+        if(ov<.98) fb=face(lak?3.:uFace.x,lak?.7:uFace.y,tw,dx,dy,dn,(lak?.1:uFace.z)*(1.-ov)*real);
         if(ov>.02) fo=face(mD>=max(mR,mO)?5.:mR>mO?4.:3.,mO>max(mR,mD)?.45:.75,tw,dx,dy,dn,(mD>=max(mR,mO)?.62:mR>mO?.95:.6)*ov*real); }
-      if(uKind>.5&&uKind<2.5&&real>0.){ vec4 g1=texture(uNoise,vP*vec3(.05,.62,.62)+.13), g2=texture(uNoise,vP*vec3(.22,3.4,3.4)+.31); if(uKind<1.5){ float s=g1.r*.55+g1.g*.2+g2.b*.25, l=abs(fract(s*7.)-.5)*2.; grain=(l*.55+g2.r*.45-.5)*real; diffuseColor.rgb*=1.+grain*.85; } else { grain=(texture(uNoise,vP*vec3(.7,15.,15.)).r-.5)*real; diffuseColor.rgb*=1.+grain*.1; } }
+      if(uKind>.5&&uKind<2.5&&real>0.){ vec4 g1=texture(uNoise,vP*vec3(.05,.62,.62)+.13), g2=texture(uNoise,vP*vec3(.22,3.4,3.4)+.31); if(uKind<1.5){ float s=g1.r*.55+g1.g*.2+g2.b*.25, l=abs(fract(s*7.)-.5)*2.; grain=(l*.55+g2.r*.45-.5)*real; diffuseColor.rgb*=1.+grain*.85; } else { grain=(texture(uNoise,vP*vec3(1.6,15.,15.)).r-.5)*real; diffuseColor.rgb*=1.+grain*.03+(g1.g-.5)*.05*real; } }
+      vec2 pr=vec2(0.); if(uKind>3.5&&real>0.){ vec2 q=vP.xy/.105; q.x+=.5*mod(floor(q.y),2.); vec2 e=fract(q)-.5; float r=length(e); pr=e/max(r,.05)*sin(r*46.)*smoothstep(.62,.5,r)*real; diffuseColor.rgb*=1.-.1*smoothstep(.42,.5,r)*real; }
       float cav=mix(1.,mix(1.,fb.a,.55)*(1.-ov)+fo.a*ov,real);
       diffuseColor.rgb=mix(diffuseColor.rgb,uNew,mN);
       float bend=length(fwidth(normalize(vNormal)))/max(1e-5,length(fwidth(vP)));
@@ -141,7 +170,7 @@ function patch(mat, u, kind = 0, face = [3, .7, .3], sss = [0, 0, 0, 0]) { // ki
       diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.045,.03,.016),vec3(.175,.15,.105),n0.r*.55+n1.a*.3+n2.a*.15)*(.7+.6*n0.g),mD*(.58+.34*smoothstep(.3,.7,n0.b)));
       diffuseColor.a=mix(diffuseColor.a,1.,max(mD*.93,max(mR,max(mO,mN))));`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-      if(uKind>2.5) roughnessFactor=mix(roughnessFactor,.05,real); else if(uKind>1.5) roughnessFactor=clamp(roughnessFactor*(1.+grain*.4)+.05*real,.04,1.); else if(uKind>.5) roughnessFactor=clamp(roughnessFactor-grain*.3,.2,1.);
+      if(uKind>2.5&&uKind<3.5) roughnessFactor=mix(roughnessFactor,.05,real); else if(uKind>1.5&&uKind<2.5) roughnessFactor=clamp(roughnessFactor*(1.+grain*.15)+.05*real,.04,1.); else if(uKind>.5&&uKind<1.5) roughnessFactor=clamp(roughnessFactor-grain*.3,.2,1.);
       roughnessFactor=mix(roughnessFactor,mix(.2,.3,uCut),mN); metalnessFactor*=1.-mN; metalnessFactor=mix(metalnessFactor,.8,worn);
       roughnessFactor=mix(roughnessFactor,.8,mO); metalnessFactor*=1.-mO;
       roughnessFactor=mix(roughnessFactor,max(roughnessFactor,.62+.2*n1.g),mW);
@@ -151,7 +180,7 @@ function patch(mat, u, kind = 0, face = [3, .7, .3], sss = [0, 0, 0, 0]) { // ki
       totalEmissiveRadiance+=vec3(1.,.62,.12)*(dot(uHint,vec4(mD,mR,mO,mW))+uHintN*(1.-mN));`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       normal=normalize(normal+(texture(uNoise,vP*.8).rgb-.5)*(mD*.55+mR*1.+mO*.35+mW*.05)*mix(.45,.3,uCut));
-      if(real>0.){ normal=normalize(normal+normalMatrix*dn/length(normalMatrix[0])*faceDirection);
+      if(real>0.){ dn.xy+=pr*.09*(1.-ov); normal=normalize(normal+normalMatrix*dn/length(normalMatrix[0])*faceDirection);
         float hh=mO*.55+mN*.35+mD*.5+mR*.4; vec3 sx=dFdx(vViewPosition), sy=dFdy(vViewPosition), r1=cross(sy,normal), r2=cross(normal,sx); float det=dot(sx,r1); vec3 gr=sign(det)*(dFdx(hh)*r1+dFdy(hh)*r2); normal=normalize(abs(det)*normal+gr*.011*real); }`)
       .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${SSS_HEAD}`).replace('#include <lights_fragment_begin>', sssLights('uSss.a*uRim*real*(1.-ov)*(1.-mN)'))
       .replace('#include <aomap_fragment>', `if(uCut<.5) ${AO_USE}`)
@@ -159,11 +188,11 @@ function patch(mat, u, kind = 0, face = [3, .7, .3], sss = [0, 0, 0, 0]) { // ki
       if(uCut>.01){ vec3 W=vec3(.3,.55,.15); float E=dot(outgoingLight,W)/(dot(diffuseColor.rgb,W)*.85+.1), q=dot(vP,vec3(.36,1.,-.36)), fw=max(1e-6,length(vec2(dFdx(q),dFdy(q)))), lv=log2(fw*uPitch), f=exp2(-floor(lv)), aa=min(.9,2.*fw*f);
         float pool=clamp(.86+.55*dot(-vViewPosition.xy/uSize,vec2(-.62,.78)),.36,1.3); E*=mix(1.,pool,uCut); q+=(n0.a-.5)*.16+(n2.g-.5)*.012; float v=smoothstep(.03,.7,E)+(n2.a-.5)*.2*smoothstep(0.,.2,E), c=mix(ln(q*f,v,aa),ln(q*f*.5,v,aa*.5),fract(lv)); c=max(c,smoothstep(.15,.6,dot(totalEmissiveRadiance,W)));
         outgoingLight*=1.-uCut*.42*smoothstep(.35,.85,dot(diffuseColor.rgb,W))*(1.-metalnessFactor); outgoingLight=mix(outgoingLight,mix(outgoingLight*.07,(outgoingLight*1.35+diffuseColor.rgb*.1)*mix(.8,1.1,min(1.,pool)),c),uCut); }
-      if(uKind>2.5) outgoingLight+=vec3(.45,.85,.95)*caust(vP.xz*.3+vP.y*vec2(.12,.05),uT)*real*.5;
+      if(uKind>2.5&&uKind<3.5) outgoingLight+=vec3(.45,.85,.95)*caust(vP.xz*.3+vP.y*vec2(.12,.05),uT)*real*.5;
       ${WATER_USE}
       #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'dz10';
+  mat.customProgramCacheKey = () => 'dz13';
 }
 
 /* ---------- elementy złączne ---------- */
@@ -171,9 +200,9 @@ const tint = (g, c) => { const o = clean(g), n = o.attributes.position.count, k 
 let fixCache;
 export function fixGeo(kind) {
   fixCache ??= {
-    screw: T.mergeGeometries([tint(lathe([[0, -.02], [.1, -.02], [.1, .025], [.075, .055], [0, .062]], 14), '#d5dadc'), tint(box(.15, .012, .03, .004, 1).translate(0, .062, 0), '#1c1d20'), tint(box(.03, .012, .15, .004, 1).translate(0, .062, 0), '#1c1d20'), tint(cyl(.04, .3, .045, 8).translate(0, -.17, 0), '#8d9499'), tint(coil(.045, .009, .24, 5).translate(0, -.17, 0), '#b9bfc2')]),
+    screw: T.mergeGeometries([tint(lathe([[0, -.02], [.1, -.02], [.1, .028], [.088, .046], [.05, .056], [0, .059]], 28), '#b9bcbd'), tint(box(.19, .03, .022, .003, 1).translate(0, .046, 0), '#0d0d0e'), tint(cyl(.04, .3, .045, 8).translate(0, -.17, 0), '#8d9499'), tint(coil(.045, .009, .24, 5).translate(0, -.17, 0), '#b9bfc2')]),
     nut: T.mergeGeometries([tint(T.mergeVertices(T.toCreasedNormals(cyl(.14, .11, .14, 6), .4)).translate(0, .04, 0), '#dcb25a'), tint(cyl(.06, .16, .06, 10).translate(0, .06, 0), '#a8afb3'), tint(ring(.17, .05, .02).translate(0, -.015, 0), '#c5cbce')]),
-    peg: T.mergeGeometries([tint(lathe([[0, -.02], [.085, -.02], [.085, .03], [.05, .06], [0, .066]], 12), '#d49b55'), tint(cyl(.05, .3, .055, 8).translate(0, -.16, 0), '#b57c3d')]),
+    peg: T.mergeGeometries([tint(lathe([[0, -.02], [.085, -.02], [.085, .03], [.05, .06], [0, .066]], 24), '#d49b55'), tint(cyl(.05, .3, .055, 8).translate(0, -.16, 0), '#b57c3d')]),
   };
   return fixCache[kind];
 }
@@ -192,6 +221,11 @@ export class Kit {
     const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const x = c.getContext('2d'); x.scale(c.width / 100, c.width / 100); x.textAlign = 'center'; x.textBaseline = 'middle'; draw(x, 100, 100 * h / w);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; this.decals['decal' + key] = t;
     this.m(round ? new T.RingGeometry(.0001, w / 2, 40, Math.max(2, Math.ceil(w / 2 / D))) : new T.PlaneGeometry(w, h, Math.ceil(w / D), Math.ceil(h / D)), 'decal' + key, p, r);
+  }
+  // Etykieta owinięta wokół wałka (oś y), arc – jaką część obwodu zajmuje
+  etyk(key, R, h, draw, p, r = [0, 0, 0], arc = 1.9) {
+    const w = R * arc, n = 'e' + key; this.decal(n, w, h, draw, [0, 0, 0]); this.cur.raw['decal' + n].pop(); this.count--; if (!this.cur.raw['decal' + n].length) delete this.cur.raw['decal' + n];
+    this.m(new T.CylinderGeometry(R, R, h, 14, 1, true, -arc / 2, arc), 'decal' + n, p, r);
   }
   fix(kind, of, p, dir, s = 1) { this.parts.push({ id: 'f' + this.parts.length, fix: kind, of, at: p, dir, s }); this.count++; }
 }
@@ -246,10 +280,10 @@ export class Model {
     if (name === 'paint') { if (this.inst.strip || this.inst.chip) [color, metalness, roughness] = RAW[this.def.raw]; else color = this.colors[this.inst.old].hex; }
     const m = new T.MeshStandardMaterial({ color, metalness, roughness });
     if (name === 'glass') { m.transparent = true; m.opacity = .22; m.depthWrite = false; }
-    if (name.startsWith('glow') || name === 'holo') { m.emissive = new T.Color(name === 'glow' ? '#ff8a1e' : name === 'glowM' ? '#ff1f8f' : '#12cfff'); m.emissiveIntensity = .15; } if (name === 'holo') { m.transparent = true; m.opacity = .5; m.depthWrite = false; } if (name === 'water') { m.transparent = true; m.opacity = .72; }
+    if (name.startsWith('glow') || name === 'holo') { m.emissive = new T.Color(name === 'glow' ? '#ff8a1e' : name === 'glowN' ? '#ff4d0c' : name === 'glowM' ? '#ff1f8f' : '#12cfff'); m.emissiveIntensity = .15; } if (name === 'holo') { m.transparent = true; m.opacity = .5; m.depthWrite = false; } if (name === 'water') { m.transparent = true; m.opacity = .4; }
     if (name === 'fix') m.vertexColors = true;
     if (name.startsWith('decal')) { m.map = this.t.decals[name]; m.transparent = true; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.side = T.DoubleSide; }
-    const wood = /^(wood|walnut|oak)$/.test(as) || (name === 'paint' && this.def.raw === 'wood' && (this.inst.strip || this.inst.chip)); const uNew = { value: new T.Color(this.colors[this.colorOf(id)].hex) }; patch(m, { ...this.u, uNew, uHint: this.hint, uHintN: name === 'paint' ? this.hintN : { value: 0 }, uCoat: { value: name === 'paint' ? 1 : 0 } }, wood ? 1 : name === 'water' ? 3 : metalness > .8 ? 2 : 0, wood ? [2, .6, .34] : name === 'paint' && (this.inst.strip || this.inst.chip) ? FACES[this.def.raw] : FACES[as], SSS[as]); m.uNew = uNew; return this.mats[key] = m;
+    const wood = /^(wood|walnut|oak)$/.test(as) || (name === 'paint' && this.def.raw === 'wood' && (this.inst.strip || this.inst.chip)); const uNew = { value: new T.Color(this.colors[this.colorOf(id)].hex) }; patch(m, { ...this.u, uNew, uHint: this.hint, uHintN: name === 'paint' ? this.hintN : { value: 0 }, uCoat: { value: name === 'paint' ? 1 : 0 } }, wood ? 1 : name === 'water' ? 3 : as === 'perlaz' ? 4 : metalness > .8 ? 2 : 0, wood ? [2, .6, .34] : name === 'paint' && (this.inst.strip || this.inst.chip) ? FACES[this.def.raw] : FACES[as], SSS[as]); m.uNew = uNew; return this.mats[key] = m;
   }
   colorOf(id) { return this.inst.colors?.[id] ?? this.inst.color ?? 0; }
   make(p, parent) {

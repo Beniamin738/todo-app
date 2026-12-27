@@ -1,5 +1,5 @@
 // Tryb offline. Sieć ma pierwszeństwo, a gdy jej brak (albo zwleka), gra bierze pliki z pamięci.
-const CACHE = 'drugie-zycie-11';
+const CACHE = 'drugie-zycie-12';
 const FILES = ['./', 'index.html', 'css/style.css', 'manifest.webmanifest', 'vendor/three.js',
   ...['main', 'state', 'kit', 'mech', 'sketch', 'efekty', 'gestures', 'render', 'workshop', 'stol', 'czesci', 'pokoj', 'stanowiska', 'film', 'tools3d', 'particles', 'audio', 'data/items', 'data/stories', 'data/decor', 'data/customers', 'data/upgrades', 'data/zdarzenia', 'data/przewodnik', 'data/numerki', 'models/wnetrza', 'models/kuchnia', 'models/antyk', 'models/cyber', 'models/dom', 'models/technika', 'models/skarby', 'models/stal', 'models/sekret', 'models/nowe'].map(f => `js/${f}.js`),
   ...['grenze-latin-600', 'grenze-latin-ext-600', 'grenze-gotisch-latin-600', 'grenze-gotisch-latin-ext-600', 'alegreya-sans-latin-400', 'alegreya-sans-latin-ext-400', 'alegreya-sans-latin-700', 'alegreya-sans-latin-ext-700'].map(f => `fonts/${f}-normal.woff2`),

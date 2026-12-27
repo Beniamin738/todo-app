@@ -61,7 +61,7 @@ export function thumbNow(inst, which = 'now', size = 280) {
   if (thumbs.size > 70) thumbs.delete(thumbs.keys().next().value); thumbs.set(key, c); return c;
 }
 export function silhouette(type) { const key = 'sil' + type; let c = thumbs.get(key); if (!c) { const def = itemById[type], m = new Model(def, { seed: 1, old: 0, color: null, stages: ['parts'] }, 9, COLORS, true); c = shot(m.root, m.t.radius, 220, def.view[0], def.view[1], '#4a4440'); m.dispose(); thumbs.set(key, c); } return c; }
-const HALO = { glow: '#ff8a2a', glowC: '#19c8ff', glowM: '#ff2f95', holo: '#35dcff' }; let soft; const softTex = () => { if (!soft) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#fff'); g.addColorStop(.25, '#fff6'); g.addColorStop(.55, '#fff1'); g.addColorStop(.85, '#fff0'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); soft = new T.CanvasTexture(c); } return soft; };
+const HALO = { glow: '#ff8a2a', glowN: '#ff5a12', glowC: '#19c8ff', glowM: '#ff2f95', holo: '#35dcff' }; let soft; const softTex = () => { if (!soft) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#fff'); g.addColorStop(.25, '#fff6'); g.addColorStop(.55, '#fff1'); g.addColorStop(.85, '#fff0'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); soft = new T.CanvasTexture(c); } return soft; };
 // Świecące części: blask w materiale, poświata wokół i światło padające na resztę przedmiotu
 export function glow(m, k) {
   for (const n in HALO) if (m.mats[n]) m.mats[n].emissiveIntensity = .15 + (n === 'glow' ? 1.6 : 1.1) * k;
@@ -75,7 +75,7 @@ export function partShot(m, id, size = 150, s = 1) { // miniatura części do ta
   const v = m.def.open, c = shot(root, b.radius * .9, size, v[0] + .3, v[1] * .85 + .1, null, 1, true); o.meshes.forEach(q => q.geometry.dispose()); return c;
 }
 // Miniatury: najpierw z pamięci, potem z bazy w telefonie, a dopiero na końcu renderowane, po jednej na klatkę.
-const VER = 'v8|'; let base; const db = () => base ??= new Promise(ok => { try { const q = indexedDB.open('drugie-zycie-mini', 1); q.onupgradeneeded = () => q.result.createObjectStore('m'); q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => ok(null); } catch { ok(null); } });
+const VER = 'v9|'; let base; const db = () => base ??= new Promise(ok => { try { const q = indexedDB.open('drugie-zycie-mini', 1); q.onupgradeneeded = () => q.result.createObjectStore('m'); q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => ok(null); } catch { ok(null); } });
 const read = async k => { const d = await db(); return d && new Promise(ok => { const q = d.transaction('m').objectStore('m').get(VER + k); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); };
 async function write(k, c) { const d = await db(); if (d) c.toBlob(b => { if (!b) return; const s = d.transaction('m', 'readwrite').objectStore('m'), n = s.count(); n.onsuccess = () => { if (n.result > 240) s.clear(); s.put(b, VER + k); }; }, 'image/webp', .9); }
 export async function thumb(el, inst, which) {

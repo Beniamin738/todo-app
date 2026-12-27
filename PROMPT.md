@@ -1,4 +1,4 @@
-# Prompt: „Drugie Życie”, wersja 11: mechanizmy jak w oryginałach
+# Prompt: „Drugie Życie”, wersja 12: części, które wyglądają jak prawdziwe
 
 Zbuduj kompletną, grywalną grę mobilną „Drugie Życie” dla dorosłych: prowadzę nocny lombard z warsztatem na zapleczu. Trafiają do mnie zepsute rzeczy i ludzie, którzy je przynoszą. **Naprawiam mechanizmy** własnymi narzędziami, a potem sprzedaję je albo oddaję właścicielom. Gra ma być satysfakcjonująca i spokojna w tempie, ale z klimatem porządnej gry indie. Większość gry to praca przy stole, a handel jest krótki i w tle. Jeden przedmiot to 4–8 minut, a pracę mogę przerwać w dowolnej chwili. Cały interfejs po polsku.
 
@@ -126,6 +126,17 @@ Nie da się zniszczyć przedmiotu ani przegrać. Dokładność podnosi gwiazdki 
 - Lepsze narzędzia realnie pomagają: są szybsze albo wybaczają więcej.
 - Pod moją nieobecność mogą sprzedać się maks. 3 rzeczy.
 - Bez reklam, mikropłatności, energii i odliczania czasu.
+
+## Części mają wyglądać jak prawdziwe
+Sam układ jak w oryginale nie wystarczy. Każda część ma mieć kształt, proporcje i materiał prawdziwej.
+- **Koła:** drobne zęby o zaokrąglonym zarysie, cienkie wycięte ramiona, stalowe zębniki i czopy w panewkach. Grube zęby tylko w żeliwnych przekładniach kuchennych.
+- **Sprężyny:** płaska hartowana taśma w kilkunastu zwojach, naciągowe i dociskowe z cienkiego drutu.
+- **Śruby:** wkręty z nacięciem, każdy obrócony inaczej. Żadnych gładkich mosiężnych krążków ani kulek na końcach dźwigni.
+- **Dźwignie, mostki, sprężynki:** cięte z blachy, z oczkiem i wkrętem.
+- **Elektryka:** nawinięty drut na blachowanym rdzeniu, lampy z anodą, miką i lusterkiem, oporniki z paskami, płytki ze ścieżkami i układami w prawdziwej skali, opisane baterie i kondensatory.
+- **Płyty:** każda z innego materiału, zależnie od rzeczy: perłowany nikiel w zegarku, stary mosiądz w budziku, tłoczona blacha w tosterze, dębowe deski w zegarze z wieży. Mają wkręty, numery seryjne i napisy.
+- **Obudowa w środku nie jest polakierowana.** Widać surowe drewno, podkład albo blachę.
+- Barwy metali są stonowane. Kolor zostaje na przewodach, etykietach i w neonach rzeczy cybernetycznych.
 
 ## Światło i materiały przy stole
 Efekty działają tylko przy stole warsztatowym. Czyste ma wyglądać na czyste: faktura nigdy nie udaje brudu.
