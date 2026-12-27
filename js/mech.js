@@ -12,39 +12,75 @@ export function cog(t, m = .05, th = .07, { hole = .03, spokes = 0, rot = 0 } = 
   const holes = [[0, 0, hole]]; if (spokes && ri > .24) for (let i = 0; i < spokes; i++) { const a = (i + .5) / spokes * PI2; holes.push([ri * .56 * Math.cos(a), ri * .56 * Math.sin(a), ri * (spokes > 4 ? .24 : .27)]); }
   return extr(p, th, { bevel: Math.min(.012, th * .2), holes, fine: false, crease: .3 }).rotateZ(rot);
 }
+// Gwint o zarysie trapezowym wzdłuż osi x: r0 – dno, r1 – wierzchołek, p – skok, x0 – gdzie grzbiet mija bok +y
+export function thread(r0, r1, p, len, x0 = 0, hand = 1) {
+  const N = 20, a = (-len / 2 - x0) / p * PI2, b = (len / 2 - x0) / p * PI2, n = Math.ceil((b - a) / PI2 * N), pos = [], idx = [];
+  for (let i = 0; i <= n; i++) { const t = a + (b - a) * i / n, x = x0 + t / PI2 * p, k = Math.min(1, Math.min(i, n - i) / (N * .35)), rc = r0 + (r1 - r0) * k; for (const [d, r] of [[-.36, r0 * .98], [-.15, rc], [.15, rc], [.36, r0 * .98]]) pos.push(Math.max(-len / 2, Math.min(len / 2, x + d * p)), r * Math.cos(t), hand * r * Math.sin(t)); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { const q = i * 4 + j; hand > 0 ? idx.push(q, q + 4, q + 1, q + 4, q + 5, q + 1) : idx.push(q, q + 1, q + 4, q + 4, q + 1, q + 5); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return T.mergeVertices(T.toCreasedNormals(g, .5), 1e-4);
+}
+// Koło stożkowe: podstawa w z = 0, wierzchołek stożka w odległości ap ku +z
+function bevelCog(t, m, ap, o) { const h = ap * .34, g = cog(t, m, h, o).translate(0, 0, h / 2), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const k = 1 - a.getZ(i) / ap; a.setX(i, a.getX(i) * k); a.setY(i, a.getY(i) * k); } g.deleteAttribute('normal'); return T.mergeVertices(T.toCreasedNormals(g, .3), 1e-4); }
+// Koło koronowe: zęby sterczą wzdłuż osi, ku +z
+function crownCog(t, m, { rot = 0, spokes = 0 } = {}) { const R = t * m / 2, w = Math.PI * m * .46, l = m * 1.9, o = [ring(R + .035, spokes ? R * .62 : .03, .035).rotateX(H).translate(0, 0, -m - .015)]; if (spokes) for (let i = 0; i < spokes; i++) o.push(box(R * .7, .05, .03, .01, 1).translate(R * .35, 0, -m - .015).rotateZ(i / spokes * PI2)); for (let i = 0; i < t; i++) o.push(extr([[-.035, -w / 2], [.035, -w / 2], [.035, w / 2], [-.035, w / 2]], l, { bevel: .008, fine: false }).translate(R, 0, -m * .1).rotateZ(rot + (i + .5) / t * PI2)); return merge(o); }
+const mod = (a, b) => ((a % b) + b) % b, H = Math.PI / 2, rz = a => new T.Quaternion().setFromAxisAngle(V(0, 0, 1), a);
 const arc = (a, b) => ((a - b) % PI2 + PI2 * 1.5) % PI2 - Math.PI;
 
 Object.assign(Kit.prototype, {
   // ls – odstęp poziomów, m – moduł zębów w tym mechanizmie
-  frame(face, o, { ls = .1, m = .05 } = {}) { const B = FRAMES[face].map(a => V(...a)); this.F = { B, o: V(...o), q: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(...B)), ls, m }; this.w ??= {}; },
+  frame(face, o, { ls = .1, m = .05 } = {}) { const B = FRAMES[face].map(a => V(...a)); this.ls = ls; this.F = { B, o: V(...o), q: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(...B)), ls, m }; this.w ??= {}; },
   pos([u, v, n = 0]) { const { B, o } = this.F; return o.clone().addScaledVector(B[0], u).addScaledVector(B[1], v).addScaledVector(B[2], n).toArray(); },
+  // Układ pomocniczy wewnątrz mechanizmu: o – początek, X, Y, Z – osie zapisane w [u, v, n]. Na przykład wał pionowy.
+  sub(o, axes, fn, f = {}) { const F = this.F, B = axes.map(([a, b, c]) => V().addScaledVector(F.B[0], a).addScaledVector(F.B[1], b).addScaledVector(F.B[2], c)), w = this.w; this.F = { ...F, ...f, B, o: V(...this.pos(o)), q: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(...B)), main: ([a, b, c = 0]) => o.map((x, i) => x + axes[0][i] * a + axes[1][i] * b + axes[2][i] * c), nrm: F.B[2] }; this.w = {}; fn(); this.F = F; this.w = w; },
+  turned(a) { return this.F.q.clone().multiply(rz(a)); }, // obrót w płaszczyźnie mechanizmu
   // Część mechanizmu. kind – rodzaj (decyduje o usterkach), from – skąd bierze napęd, does – po co jest.
-  mp(id, name, kind, uvn, o, f) { this.part(id, { name, kind, at: this.pos(uvn), q: this.F.q, uv: uvn, in: 1, nrm: this.F.B[2].toArray(), ...o }, f); return this.cur; },
+  mp(id, name, kind, uvn, o, f) { this.part(id, { name, kind, at: this.pos(uvn), q: this.F.q, uv: this.F.main ? this.F.main(uvn) : uvn, in: 1, nrm: (this.F.nrm ?? this.F.B[2]).toArray(), ...o }, f); return this.cur; },
   base(id, f) { this.part(id, { at: this.pos([0, 0, 0]), q: this.F.q, in: 1 }, f); },
   // Oś z kołem (big) i zębnikiem (pin), każde jako [zęby, poziom]. mesh: [poprzednia oś, kąt] – pozycja, kierunek i prędkość wynikają z zazębienia.
-  wheel(id, name, { at, mesh, big, pin, mat = 'brass', pmat = 'steel', spokes = 5, kind = 'gear', from, rate = 1, th = .055, deco, m = this.F.m, top = .72, ...o }) {
-    const d = [big, pin].filter(Boolean).map(([t, l]) => ({ t, l, m, r: t * m / 2 + m * .82, rp: t * m / 2, rot: 0 }));
-    if (mesh) {
-      const p = this.w[mesh[0]], al = mesh[1]; let a, b; for (const x of p.discs) for (const y of d) if (x.l === y.l) [a, b] = [x, y]; if (!a) throw Error(`${id}: brak wspólnego poziomu z ${mesh[0]}`);
+  wheel(id, name, { at, mesh, big, pin, bev, mat = 'brass', pmat = 'steel', spokes = 5, kind = 'gear', from, rate = 1, th = .055, deco, m = this.F.m, top = .72, ...o }) {
+    // bev: { t, n – wysokość podziałowa, dir – w którą stronę patrzą zęby, with – zęby współpracującego zębnika, crown }
+    const d = [big, bev && [bev.t, bev.n / this.F.ls, bev], pin].filter(Boolean).map(([t, l, b]) => ({ t, l, m, r: t * m / 2 + m * .82, rp: t * m / 2, rot: 0, ...(b && { bev: { dir: 1, ...b } }) }));
+    if (mesh && this.w[mesh[0]].worm) { // koło ślimakowe: [ślimak, strona, przesunięcie wzdłuż ślimaka]
+      const w = this.w[mesh[0]], [, s, off = 0] = mesh, b = d.find(x => x.l === w.l), c = Math.cos(w.A), e = Math.sin(w.A), k = s * (w.r + b.rp), f = w.A - s * H; at = [w.c[0] + off * c - k * e, w.c[1] + off * e + k * c];
+      b.rot = f + s * ((s > 0 ? w.x0 : w.x0 + Math.PI * m / 2) - off) / b.rp; rate = -s * w.rate / b.t; b.wm = [mesh[0], s, off]; from ??= mesh[0]; mesh = null;
+    } else if (mesh && this.w[mesh[0]].pinion) { // drugie koło stożkowe na tym samym zębniku
+      const w = this.w[mesh[0]], b = d.find(x => x.bev), dir = b.bev.dir; at = w.g; b.rot = w.a - dir * (w.rot - (dir === w.dir ? 0 : Math.PI) + Math.PI / w.t) * w.t / b.t; rate = -dir * w.rate * w.t / b.t; b.bw = mesh[0]; from ??= mesh[0]; mesh = null;
+    } else if (mesh) {
+      const p = this.w[mesh[0]], al = mesh[1]; let a, b; for (const x of p.discs) for (const y of d) if (x.l === y.l && !x.bev && !y.bev) [a, b] = [x, y]; if (!a) throw Error(`${id}: brak wspólnego poziomu z ${mesh[0]}`);
       at = [p.uv[0] + (a.rp + b.rp) * Math.cos(al), p.uv[1] + (a.rp + b.rp) * Math.sin(al)]; rate = -p.rate * a.t / b.t; from ??= mesh[0];
       const f1 = (al - a.rot - Math.PI / a.t) / (PI2 / a.t); b.rot = al + Math.PI - (.5 - f1) * PI2 / b.t - Math.PI / b.t; b.mesh = [mesh[0], a.t];
     }
     this.w[id] = { uv: at, discs: d, rate, mesh: mesh?.[0] }; const ls = this.F.ls, lo = Math.min(...d.map(x => x.l)), hi = Math.max(...d.map(x => x.l)), zs = lo * ls - ls * .4, ze = hi * ls + ls * top;
-    this.mp(id, name, kind, [at[0], at[1], 0], { from, spin: { axis: 'z', rate }, discs: d, ...o }, () => {
-      d.forEach((x, i) => { const g = i === 0 && big; this.m(cog(x.t, m, g ? th : Math.min(ls * 1.15, .1), { spokes: g ? spokes : 0, rot: x.rot }), g ? mat : pmat, [0, 0, x.l * ls]); });
+    this.mp(id, name, kind, [at[0], at[1], 0], { from, spin: { axis: 'z', rate }, [this.F.main ? 'xdiscs' : 'discs']: d, ...(this.F.main && { suv: at, R: Math.max(...d.map(x => x.r)) }), ...o }, () => {
+      d.forEach((x, i) => { const g = i === 0 && big; if (x.bev) { const { dir, n, crown, sp = 0 } = x.bev, e = { rot: dir * x.rot, spokes: sp }; this.m(crown ? crownCog(x.t, m, e) : bevelCog(x.t, m, x.bev.with * m / 2, e), mat, [0, 0, n], [dir > 0 ? 0 : Math.PI, 0, 0]); return; } this.m(cog(x.t, m, g ? th : Math.min(ls * 1.15, .1), { spokes: g ? spokes : 0, rot: x.rot }), g ? mat : pmat, [0, 0, x.l * ls]); });
       this.m(cyl(.032, ze - zs, .032, 10), 'steel', [0, 0, (ze + zs) / 2], AZ); this.m(ring(.075, .03, .03), pmat, [0, 0, hi * ls + .045], AZ); deco?.(hi * ls, ls);
+    });
+  },
+  // Ślimak styczny do koła: mesh: [koło, kąt, poziom] albo wolny: at, ang, l, rate. shaft – ile wałka wystaje z obu stron
+  worm(id, name, { mesh, at, ang = 0, l = 0, r = .06, len = .4, rate = 1, shaft = [.08, .08], mat = 'steel', ...o }, deco) {
+    const m = this.F.m, ls = this.F.ls; let A = ang, x0 = 0, c = at, from; if (mesh) { const w = this.w[mesh[0]], a = mesh[1], d = w.discs.find(x => x.l === mesh[2] && !x.bev); l = mesh[2]; A = a + H; c = [w.uv[0] + (d.rp + r) * Math.cos(a), w.uv[1] + (d.rp + r) * Math.sin(a)]; x0 = mod(d.rot - a, PI2 / d.t) * d.rp; rate = -d.t * w.rate; from = mesh[0]; }
+    const w = this.w[id] = { worm: 1, c, A, r, x0, rate, l, m, len, of: mesh?.[0] }, r0 = r - m * .95; this.mp(id, name, 'shaft', [c[0], c[1], l * ls], { from, q: this.turned(A), spin: { axis: 'x', rate }, R: Math.max(.16, len * .5), thr: w, ...o }, () => {
+      const [a, b] = shaft, L = len + a + b, x = (b - a) / 2; this.m(cyl(r0, len), mat, [0, 0, 0], AX); this.m(thread(r0, r + m * .78, Math.PI * m, len, x0), mat); this.m(cyl(Math.min(.03, r0 * .8), L), 'steel', [x, 0, 0], AX); for (const e of [-1, 1]) this.m(cyl(r + m * .5, .03), 'brass', [e * (len / 2 + .015), 0, 0], AX); deco?.();
+    });
+  },
+  // Zębnik na osi leżącej, mesh: [koło, kąt]. shape: bevel – stożkowy, flat – prosty przy kole koronowym, crown – sam ma zęby koronowe
+  bpin(id, name, { mesh: [g, a], t, l, shape = 'bevel', shaft = [.1, .3], mat = 'steel', kind = 'shaft', ...o }, deco) {
+    const m = this.F.m, ls = this.F.ls, w = this.w[g], d = w.discs.find(x => shape === 'crown' ? x.l === l : x.bev), dir = d.bev?.dir ?? 1, n0 = d.bev?.n ?? l * ls, r = t * m / 2, c = Math.cos(a), s = Math.sin(a), B = this.F.B;
+    const e = mod(d.rot - a, PI2 / d.t), rot = -dir * e * d.rp / r - Math.PI / t, rate = -dir * w.rate * d.t / t, Z = V().addScaledVector(B[0], -c).addScaledVector(B[1], -s), X = B[2].clone().multiplyScalar(-dir), q = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(X, Z.clone().cross(X), Z));
+    this.w[id] = { pinion: 1, g: w.uv, a, t, rot, rate, dir }; this.mp(id, name, kind, [w.uv[0] + d.rp * c, w.uv[1] + d.rp * s, n0 + dir * r], { from: g, q, spin: { axis: 'z', rate }, R: Math.max(.16, r), bp: { g, a, t, rot, rate, dir, shape, m }, ...o }, () => {
+      this.m(shape === 'crown' ? crownCog(t, m, { rot, spokes: t > 10 ? 4 : 0 }) : shape === 'flat' ? cog(t, m, .09, { rot }) : bevelCog(t, m, d.rp, { rot }), mat); this.m(cyl(.032, shaft[0] + shaft[1]), 'steel', [0, 0, (shaft[0] - shaft[1]) / 2], AZ); this.m(ring(.07, .03, .04), 'brass', [0, 0, -.06], AZ); deco?.();
     });
   },
   // Bęben ze sprężyną, źródło energii mechanizmu
   barrel(id, name, o) { const R = o.big[0] * (o.m ?? this.F.m) / 2; this.wheel(id, name, { kind: 'spring', spokes: 0, does: 'Napięta sprężyna napędza cały mechanizm', ...o, deco: z => { this.m(ring(R * .82, R * .76, .07), 'brass', [0, 0, z + .05], AZ); this.m(spiral(.06, R * .72, .016, 5), 'steel', [0, 0, z + .06], AZ); } }); },
   // Mostek trzymający osie: over – co przykrywa; na końcach śruby
-  bridge(id, name, pts, n, over, { w = .15, mat = 'gold', rub = [], ...o } = {}) {
-    this.base(id + '_n', () => { for (const [u, v] of [pts[0], pts.at(-1)]) this.m(cyl(.055, n), 'brass', [u, v, n / 2 - .03], AZ); });
+  bridge(id, name, pts, n, over, { w = .15, mat = 'gold', rub = [], one, ...o } = {}) {
+    const feet = one ? [pts.at(-1)] : [pts[0], pts.at(-1)]; this.base(id + '_n', () => { for (const [u, v] of feet) this.m(cyl(.055, n), 'brass', [u, v, n / 2 - .03], AZ); });
     this.part(id, { name, at: this.pos([0, 0, n]), q: this.F.q, in: 1, lid: 1, over, does: 'Trzyma osie kół w równych odstępach', nrm: this.F.B[2].toArray(), ...o }, () => {
       for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); this.m(box(l, w, .045, .02, .3), mat, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0], [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])]); }
       for (const p of pts) this.m(cyl(w * .62, .05), mat, [p[0], p[1], 0], AZ); for (const [u, v] of rub) { this.m(ring(.075, .045, .03), 'brass', [u, v, .025], AZ); this.m(sph(.042), 'ruby', [u, v, .025]); }
     });
-    for (const [u, v] of [pts[0], pts.at(-1)]) this.fix('screw', id, this.pos([u, v, n + .03]), this.F.B[2].toArray(), .62);
+    for (const [u, v] of feet) this.fix('screw', id, this.pos([u, v, n + .03]), this.F.B[2].toArray(), .62);
   },
   // Balans z włosem albo inne wahadło: nadaje tempo
   balance(id, name, [u, v, n], R, o = {}) { const { f = 7, mat = 'gold', ...r } = o; this.mp(id, name, 'osc', [u, v, n], { swing: { axis: 'z', amp: 1.1, f }, R, does: 'Waha się równo i odmierza tempo', ...r }, () => { this.m(tor(R, R * .085), mat); this.m(box(R * 2, .055, .03, .01, 1), mat); this.m(around(sph(.028), 10, R * 1.07), mat, [0, 0, 0], AZ, 10); this.m(spiral(.04, R * .66, .01, 5), 'blue', [0, 0, .05], AZ); this.m(cyl(.03, .2), 'steel', [0, 0, 0], AZ); }); },

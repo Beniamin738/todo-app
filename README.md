@@ -66,7 +66,7 @@ Gotyckie napisy na szyldach wymagają pliku TTF wskazanego w zmiennej `ART_FONT`
 ## Testy
 
 ```
-node tests/mesh.mjs           # czy koła się zazębiają i nie zderzają
+node tests/mesh.mjs           # czy koła, ślimaki i listwy się zazębiają i nie zderzają
 node tests/economy.mjs        # ceny, zysk, usterki, stary zapis, czas pełnego odblokowania
 node tests/play.mjs radio     # automatyczny gracz odnawia przedmiot (bez argumentu: wszystkie)
 node tests/play.mjs faults radio   # każda możliwa usterka każdej części

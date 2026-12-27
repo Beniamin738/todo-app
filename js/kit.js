@@ -208,7 +208,7 @@ export function template(def) {
   const s = box3.getBoundingSphere(new T.Sphere()); let r = 0; const v = V(0, 0, 0);
   for (const p of k.parts) if (!p.fix) for (const q of p.meshes) { const a = q.geo.attributes.position; for (let i = 0; i < a.count; i += 3) r = Math.max(r, v.fromBufferAttribute(a, i).add(V(...p.at)).distanceTo(s.center)); }
   let mech = null; if (k.F) { let R = .3; for (const p of k.parts) if (p.kind) R = Math.max(R, Math.hypot(p.uv[0], p.uv[1]) + (p.discs ? Math.max(...p.discs.map(d => d.r)) : p.R ?? .2)); mech = { o: k.F.o.toArray(), n: k.F.B[2].toArray(), R }; }
-  t = { mech, parts: k.parts, count: k.count, decals: k.decals, center: s.center, radius: r, byId: Object.fromEntries(k.parts.map(p => [p.id, p])) };
+  t = { mech, ls: k.ls, parts: k.parts, count: k.count, decals: k.decals, center: s.center, radius: r, byId: Object.fromEntries(k.parts.map(p => [p.id, p])) };
   templates.set(def.id, t); return t;
 }
 // Pole powierzchni przypadające na wierzchołek

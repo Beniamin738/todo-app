@@ -59,7 +59,7 @@ export default [
       k.part('karoseria', { name: 'Karoseria', at: [0, 0, 0], cover: [0, 1, 0], after: ['kluczyk'] }, () => {
         const arch = (s, x) => { s.lineTo(x + .54, -.62); s.absarc(x, -.68, .54, .1, Math.PI - .1, false); };
         const side = s => { s.moveTo(-2, -.62); s.bezierCurveTo(-2.06, -.2, -1.95, .02, -1.5, .08); s.lineTo(1.3, .06); s.bezierCurveTo(1.85, 0, 2.02, -.25, 2, -.62); arch(s, 1.2); arch(s, -1.2); };
-        for (const z of [-.76, .76]) k.m(extr(side, .14, { bevel: .05 }), 'paint', [0, 0, z]);
+        for (const z of [-.76, .76]) { k.m(extr(side, .14, { bevel: .05 }), 'paint', [0, 0, z]); k.m(box(2.2, .06, .16, .02), 'paint', [-.3, .05, z * .95]); }
         k.m(tube([[-1.94, -.5, 0], [-1.95, -.2, 0], [-1.78, .02, 0], [-1.45, .09, 0]], .02), 'chrome');
         const skin = pts => { const g = []; for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [c, d] = pts[i], l = Math.hypot(c - a, d - b); g.push(box(l + .05, .1, 1.5, .04).rotateZ(Math.atan2(d - b, c - a)).translate((a + c) / 2, (b + d) / 2, 0)); } return merge(g); };
         k.m(skin([[-1.98, -.6], [-1.98, -.25], [-1.82, -.02], [-1.45, .06]]), 'paint'); k.m(skin([[.62, .06], [1.3, .04], [1.72, -.05], [1.95, -.28], [1.98, -.6]]), 'paint');

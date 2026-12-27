@@ -18,7 +18,7 @@ export const nameOf = i => { const d = itemById[i.type]; return i.odd && !i.done
 /* ---------- przedmioty ---------- */
 const pools = {}; // jakie usterki mogą trafić się w danym modelu; wypełniane przy pierwszym użyciu
 export let pool = () => [['a', 'worn'], ['b', 'dry'], ['c', 'bent'], ['d', 'dust'], ['e', 'tune']].map(([id, k]) => ({ id, kinds: [k] })); export const setPool = f => { pool = t => pools[t] ??= f(t); };
-const TUT = [{ p: 'posr', k: 'dry' }, { p: 'slimak', k: 'worn' }];
+const TUT = [{ p: 'wal', k: 'dry' }, { p: 'docisk', k: 'worn' }], MECH = 11;
 // 2–4 usterki, każda innego rodzaju i w innej części
 export function makeFaults(d, n = 2 + (d.value > 157)) {
   const P = pool(d.id), must = P.filter(p => p.must); let best = [];
@@ -169,7 +169,7 @@ function freshStock(cat) { let k = S.market.findIndex(i => i?.sold); if (k < 0) 
 
 /* ---------- zapis ---------- */
 function fresh() {
-  S = { v: 1, uid: 0, coins: 160, day: 1, worked: 0, market: [], stock: [], shelf: [], tools: Object.fromEntries(TOOLS.map(t => [t.id, 0])), shelves: 0, paints: 0, cats: ['kuchnia'], decor: [], album: {}, order: null, customer: null, recent: [], lastSold: [], lastWho: null, story: {}, sets: [], odds: [], letters: [], mail: [], parcel: null, night: null, heat: 0, vise: 0, seen: {}, set: { sound: true, haptic: true, fx: true, q: 3 }, last: Date.now(), stats: { sold: 0, restored: 0, earned: 0, bought: 0, jobs: 0, found: 0, honest: 0, sent: 0, nights: 0 } };
+  S = { v: 1, mech: MECH, uid: 0, coins: 160, day: 1, worked: 0, market: [], stock: [], shelf: [], tools: Object.fromEntries(TOOLS.map(t => [t.id, 0])), shelves: 0, paints: 0, cats: ['kuchnia'], decor: [], album: {}, order: null, customer: null, recent: [], lastSold: [], lastWho: null, story: {}, sets: [], odds: [], letters: [], mail: [], parcel: null, night: null, heat: 0, vise: 0, seen: {}, set: { sound: true, haptic: true, fx: true, q: 3 }, last: Date.now(), stats: { sold: 0, restored: 0, earned: 0, bought: 0, jobs: 0, found: 0, honest: 0, sent: 0, nights: 0 } };
   newMarket(); S.stock.push(makeItem('mlynek', { tutorial: true })); S.stock[0].old = 1;
 }
 let store; try { store = globalThis.localStorage; store?.getItem(KEY); } catch { store = null; }
@@ -179,7 +179,7 @@ export let newCats = [];
 export function load() {
   let raw; try { raw = JSON.parse(store?.getItem(KEY)); } catch { /* uszkodzony zapis */ }
   if (!raw || raw.v !== 1) { fresh(); return null; }
-  const base = (fresh(), S); S = { ...base, ...raw, tools: { ...base.tools, ...raw.tools }, set: { ...base.set, ...raw.set }, stats: { ...base.stats, ...raw.stats } };
+  const base = (fresh(), S); S = { ...base, ...raw, mech: raw.mech, tools: { ...base.tools, ...raw.tools }, set: { ...base.set, ...raw.set }, stats: { ...base.stats, ...raw.stats } };
   migrate(); newCats = unlock(); return away(Date.now() - S.last);
 }
 // Zapisy z poprzedniej wersji: gotowe rzeczy zostają, a niedokończone zaczynają się od nowa z nowym mechanizmem
@@ -188,6 +188,12 @@ function migrate() {
   for (const i of [...S.shelf, ...Object.values(S.album).map(a => a.snap)]) if (old(i)) done(i);
   for (const i of [...S.stock, ...S.market]) if (old(i)) { if (i.done) { done(i); continue; } const n = makeItem(i.type, { junk: i.junk, tutorial: i.tutorial, strip: i.stages.includes('strip'), rare: i.rare }); Object.assign(i, { stages: n.stages, strip: n.strip, rust: n.rust, faults: n.faults, hidden: n.hidden, at: 0, prog: null, scores: [] }); delete i.broken; delete i.lost; }
   for (const i of [...S.shelf, ...S.stock, ...S.market, ...Object.values(S.album).map(a => a.snap), S.customer?.job, S.parcel?.item]) modern(i);
+  if ((S.mech ?? 0) < MECH) { for (const i of [...S.stock, ...S.market, S.customer?.job, S.parcel?.item]) refit(i); S.mech = MECH; }
+}
+// Mechanizmy zmieniły części: usterka części, której już nie ma, przechodzi na inną
+function refit(i) {
+  if (!i?.faults?.length || i.done || i.at > i.stages.indexOf('repair')) return; const P = pool(i.type), ok = f => P.some(p => p.id === f.p && p.kinds.includes(f.k)); if (i.faults.every(ok)) return;
+  const here = i.stages[i.at] === 'repair', left = here && i.prog?.fixed ? i.faults.filter(f => !i.prog.fixed.includes(f.p)).length || 1 : i.faults.length; i.faults = i.tutorial ? TUT.map(f => ({ ...f })) : makeFaults(itemById[i.type], left); if (here) i.prog = null;
 }
 // Wersja 8 czyściła i malowała całą rzecz naraz. Co już zrobione, zostaje zrobione: pre to etapy zaliczone dla wszystkich części.
 export function modern(i) {

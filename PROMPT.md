@@ -1,4 +1,4 @@
-# Prompt: „Drugie Życie”, wersja 10: światło i materiały przy stole
+# Prompt: „Drugie Życie”, wersja 11: mechanizmy jak w oryginałach
 
 Zbuduj kompletną, grywalną grę mobilną „Drugie Życie” dla dorosłych: prowadzę nocny lombard z warsztatem na zapleczu. Trafiają do mnie zepsute rzeczy i ludzie, którzy je przynoszą. **Naprawiam mechanizmy** własnymi narzędziami, a potem sprzedaję je albo oddaję właścicielom. Gra ma być satysfakcjonująca i spokojna w tempie, ale z klimatem porządnej gry indie. Większość gry to praca przy stole, a handel jest krótki i w tle. Jeden przedmiot to 4–8 minut, a pracę mogę przerwać w dowolnej chwili. Cały interfejs po polsku.
 
@@ -24,6 +24,9 @@ Jeden przedmiot ma 2–4 różne usterki. Ten sam rodzaj usterki nie powtarza si
 - Koła naprawdę się zazębiają: zgadzają się rozstaw osi, moduł zębów, kierunki i prędkości obrotu wynikające z liczby zębów.
 - Koła leżą na kilku poziomach, na wspólnych osiach z zębnikami, tak jak w prawdziwym zegarze.
 - Budowa odpowiada zasadzie działania: zegar ma bęben sprężyny, przekładnię chodu, wychwyt i balans, a radio transformator, prostownik, lampy i głośnik.
+- **Układ części bierze się z prawdziwych konstrukcji:** z patentów, przekrojów i opisów muzealnych, a nie z wyobraźni. Rzeczy z przyszłości mają wnętrze swoich dzisiejszych odpowiedników: dłoń to proteza ze ścięgnami, dron ma gimbal i regulator obrotów, holoprojektor to wirujący ekran śrubowy z luster i lasera.
+- Napęd zmienia kierunek tak jak naprawdę: ślimaki z kołami ślimakowymi (wentylator, dłoń, dron, wywrotka), koła stożkowe (obieraczka, maszynka do lodów), koło koronowe (kalkulator nieba, samochodzik), listwy zębate (waga, maszyna do pisania, zegar wodny). Śruby mają prawdziwy gwint.
+- Charakterystyczne rozwiązania, po których poznaje się oryginał: stożkowe żarna z mostkiem i nakrętką regulacji, łuk czcionek i wychwyt wózka w maszynie do pisania, grzebień i walec z regulatorem na powietrze, trzy zapadki dźwigniowe w kłódce, dwie sprężyny grzbietowe w scyzoryku, rozcięta nakrętka w mikrometrze, czop w szczelinie dla Księżyca, syfon w zegarze wodnym.
 
 ## Narzędzia: każde działa inaczej
 Pocieranie palcem zostaje tylko przy myciu. Reszta to różne ruchy:
@@ -142,12 +145,12 @@ Efekty działają tylko przy stole warsztatowym. Czyste ma wyglądać na czyste:
 - Orientacja pionowa, obsługa jednym kciukiem, przyciski min. 48 px.
 - Ekrany poza warsztatem to zwykłe obrazy, bez 3D w tle, żeby otwierały się od razu. Miniatury przedmiotów zapamiętują się w telefonie.
 - Cel: 60 kl./s na średnim telefonie. Gdy telefon nie nadąża, gra sama wyłącza najpierw odbicie, potem okluzję i miękki cień, a na końcu zmniejsza ostrość. Przy następnym uruchomieniu próbuje o stopień wyżej.
-- Automatyczny zapis, także w połowie naprawy. Postęp z poprzedniej wersji zostaje.
+- Automatyczny zapis, także w połowie naprawy. Postęp z poprzedniej wersji zostaje, a usterka części, której już nie ma, przechodzi na inną.
 - Ustawienia: dźwięk, wibracje, pełne efekty światła, reset z potwierdzeniem.
 
 ## Gotowe, gdy
 - Każdy z 30 przedmiotów da się przejść od zakupu do sprzedaży na ekranie 390×844 bez błędów w konsoli.
 - Każdy rodzaj usterki da się naprawić samymi gestami dotyku.
-- Test sprawdza, że wszystkie koła zazębiają się poprawnie i nie przenikają.
+- Test sprawdza, że wszystkie koła, ślimaki, koła stożkowe i listwy zazębiają się poprawnie i nie przenikają.
 - Po odświeżeniu postęp zostaje, także w połowie naprawy.
 - Gra uruchamia się bez internetu.

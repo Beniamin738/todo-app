@@ -1,6 +1,7 @@
 import { cyl, ring, cup, dome, sph, tor, tube, rod, box, shell, extr, merge, around, lathe, coil, H, AX, AZ, AZb } from '../kit.js';
 import { lever, dial } from './wnetrza.js';
 import { axle } from './stal.js';
+import { thread } from '../mech.js';
 const grid = (n, f) => [...Array(n)].map((_, i) => f(i));
 
 export default [
@@ -15,15 +16,17 @@ export default [
       k.fix('nut', 'korba', [.75, .35, .62], [0, 0, 1], .85);
       k.part('dekiel', { name: 'Pokrywa przekładni', at: [.75, .35, .28], cover: [0, 0, 1], after: ['korba'] }, () => { k.m(cyl(1.0, .1), 'paint', [0, 0, 0], AZ); k.m(tor(.72, .035), 'gold', [0, 0, .05]); k.m(tor(.3, .04), 'gold', [0, 0, .05]); k.decal('patent', 1.4, 1.4, g => { g.fillStyle = '#c99a3c'; g.font = '700 11px Georgia,serif'; 'PATENT · 1874 · PATENT · 1874 · '.split('').forEach((c, i, a) => { g.save(); g.translate(50, 50); g.rotate(i / a.length * Math.PI * 2); g.fillText(c, 0, -37); g.restore(); }); }, [0, 0, .056]); });
       for (let i = 0; i < 3; i++) k.fix('screw', 'dekiel', [.75 + .87 * Math.cos(i * 2.094 + H), .35 + .87 * Math.sin(i * 2.094 + H), .34], [0, 0, 1], .7);
-      k.frame('front', [.75, .35, -.12], { m: .036, ls: .085 });
-      k.base('dno', () => { k.m(cyl(.98, .04), 'iron', [0, 0, -.06], AZ); });
-      k.wheel('kor', 'Koło korby', { at: [.12, .1], big: [24, 0], mat: 'iron', does: 'Duże koło: jeden obrót ręki' });
-      k.wheel('wid', 'Koło widelca', { mesh: ['kor', 3.0], big: [12, 1], pin: [9, 0], does: 'Kręci jabłkiem dużo szybciej niż ręką' });
-      k.wheel('slim', 'Koło posuwu', { mesh: ['wid', 4.35], big: [13, 1], pin: [8, 2], mat: 'copper', does: 'Prowadzi nóż wzdłuż jabłka' });
-      k.wheel('krzyw', 'Krzywka zrzutu', { mesh: ['slim', 5.75], big: [12, 2], mat: 'steel', does: 'Na końcu spycha obrane jabłko' });
-      k.spring('spr', 'Sprężyna noża', [.02, .78, .12], .07, .5, 7, { axis: 'x', from: 'slim', does: 'Dociska ostrze do skórki' });
-      lever(k, 'dzw', 'Dźwignia noża', [-.62, .42, .12], [[0, 0, 0], [.12, .12, 0], [.26, .16, 0]], { from: 'spr', does: 'Podąża za kształtem jabłka' });
-      lever(k, 'zap', 'Zapadka powrotu', [.72, -.36, .12], [[0, 0, 0], [-.04, -.14, 0], [-.18, -.26, 0]], { from: 'krzyw', can: ['dry', 'bent', 'worn'], does: 'Cofa nóż na początek' });
+      // Korba – koło stożkowe – oś widelca – ślimak na tej samej osi – koło z ramieniem noża
+      k.frame('front', [.75, .35, -.12], { m: .036, ls: .06 });
+      k.base('dno', () => { k.m(cyl(.98, .04), 'iron', [0, 0, -.08], AZ); for (const u of [-.93, -.45]) k.m(box(.05, .12, .2, .012, .6), 'iron', [u, 0, .02]); });
+      k.wheel('kor', 'Koło stożkowe korby', { at: [0, 0], bev: { t: 26, n: -.024, dir: 1, with: 8, sp: 5 }, mat: 'iron', rate: 1.2, does: 'Skośne zęby skręcają napęd pod kątem prostym, prosto na oś widelca' });
+      k.bpin('wid', 'Oś widelca', { mesh: ['kor', Math.PI], t: 8, shaft: [.08, .5], can: ['dry', 'bent', 'worn', 'bits'], does: 'Na drugim końcu siedzi jabłko i kręci się trzy razy szybciej niż korba' });
+      k.worm('slim', 'Ślimak posuwu', { at: [-.7, 0], ang: 0, l: 2, r: .06, len: .3, rate: 3.9, shaft: [.05, .05], from: 'wid', does: 'Nacięty na osi widelca. Jabłko robi obrót, a nóż przesuwa się o szerokość skórki' });
+      k.wheel('kolo', 'Koło posuwu', { mesh: ['slim', -1, .08], big: [14, 2], pin: [8, 4], spokes: 3, mat: 'copper', does: 'Obraca się wolno i niesie ramię noża dookoła jabłka' });
+      k.wheel('krzyw', 'Krzywka zrzutu', { mesh: ['kolo', -.62], big: [15, 4], mat: 'steel', spokes: 0, does: 'Garb krzywki czeka, aż nóż dojdzie do końca, i spycha obrane jabłko', deco: z => { k.m(extr(s => { s.absarc(0, 0, .13, .6, 5.7, false); s.lineTo(.25, 0); }, .05, { bevel: .01, fine: false }), 'brass', [0, 0, z + .05]); } });
+      k.mp('ramie', 'Ramię noża', 'shaft', [-.35, .5, .2], { from: 'kolo', R: .32, swing: { axis: 'z', amp: .16, f: 1.5 }, can: ['dry', 'bent', 'dust'], does: 'Ma przegub, żeby ostrze szło za kształtem jabłka' }, () => { k.m(tube([[-.3, -.1, 0], [-.12, .04, 0], [.06, 0, 0], [.32, .1, 0]], .038), 'iron'); for (const [x, y] of [[-.3, -.1], [.06, 0], [.32, .1]]) k.m(cyl(.06, .1), 'brass', [x, y, 0], AZ); });
+      k.spring('spr', 'Sprężyna noża', [.36, .72, .12], .06, .42, 7, { axis: 'x', from: 'ramie', does: 'Dociska ostrze do skórki. Za słaba zostawia łaty, za mocna bierze miąższ' });
+      lever(k, 'zap', 'Popychacz', [.62, -.52, .24], [[0, 0, 0], [-.1, .12, 0], [-.3, .1, 0]], { from: 'krzyw', can: ['dry', 'bent', 'worn'], does: 'Zrzuca jabłko z widelca i cofa nóż na początek' });
     },
   },
   {
@@ -35,15 +38,17 @@ export default [
       k.part('korba', { name: 'Korba', at: [1.06, .46, 0], spin: { axis: 'x', rate: 2.6 } }, () => { k.m(cyl(.14, .14), 'brass', [0, 0, 0], AX); k.m(cyl(.06, .5), 'iron', [.24, 0, 0], AX); k.m(rod([.46, 0, 0], [.46, -.75, 0], .065), 'iron'); k.m(cyl(.045, .2), 'iron', [.56, -.75, 0], AX); k.m(lathe([[0, 0], [.1, 0], [.14, .2], [.1, .44], [0, .48]]), 'walnut', [.6, -.75, 0], AX); });
       k.part('wieko', { name: 'Wieko przekładni', at: [0, .72, 0], cover: [0, 1, 0] }, () => { k.m(box(2.06, .1, 1.72, .04), 'iron'); k.m(cyl(.34, .12), 'brass', [0, .08, 0]); k.m(dome(.2, .14), 'brass', [0, .14, 0]); k.m(tor(.55, .03), 'brass', [0, .06, 0], [H, 0, 0]); for (let i = 0; i < 8; i++) k.m(sph(.04), 'brass', [.55 * Math.cos(i * .785 + .4), .07, .55 * Math.sin(i * .785 + .4)]); });
       for (const x of [-.86, .86]) for (const z of [-.68, .68]) k.fix('screw', 'wieko', [x, .78, z], [0, 1, 0], .8);
+      // Potrójny ruch: jeden zębnik stożkowy korby obraca naraz dolne i górne koło, każde w inną stronę
       k.frame('top', [0, .28, 0], { m: .04, ls: .085 });
-      k.base('dno', () => { k.m(box(1.8, 1.46, .04, .015, .4), 'steel', [0, 0, -.05]); for (const x of [-.8, .8]) for (const y of [-.62, .62]) k.m(cyl(.04, .1), 'brass', [x, y, 0], AZ); });
-      k.wheel('kor', 'Koło korby', { at: [.52, -.12], big: [18, 0], mat: 'iron', does: 'Zamienia obrót korby na obrót bębenka' });
-      k.wheel('sr', 'Koło bębenka', { mesh: ['kor', 2.95], big: [16, 1], pin: [10, 0], does: 'Kręci bębenkiem w lodzie z solą' });
-      k.wheel('mies', 'Koło mieszadła', { mesh: ['sr', 3.55], big: [13, 1], pin: [8, 2], mat: 'copper', does: 'Kręci mieszadłem w drugą stronę, żeby lody były gładkie' });
-      k.wheel('licz', 'Koło skrobaka', { mesh: ['mies', 1.15], big: [11, 2], mat: 'steel', does: 'Zgarnia lód ze ścianek' });
-      k.spring('doc', 'Sprężyna skrobaka', [.18, .56, .12], .07, .46, 6, { axis: 'x', from: 'licz', does: 'Dociska skrobak do blachy' });
-      k.pipe('smar', 'Rurka smarowania', [[-.3, -.62, .06], [.1, -.62, .08], [.46, -.62, .06]], .04, { from: 'kor', does: 'Doprowadza olej, ale nie do lodów' });
-      lever(k, 'zap', 'Zapadka kierunku', [.72, .48, .1], [[0, 0, 0], [-.02, -.12, 0], [-.1, -.22, 0]], { from: 'kor', does: 'Nie pozwala kręcić do tyłu' });
+      k.base('dno', () => { k.m(box(1.8, 1.46, .04, .015, .4), 'steel', [0, 0, -.05]); for (const x of [-.8, .8]) for (const y of [-.62, .62]) k.m(cyl(.04, .1), 'brass', [x, y, 0], AZ); k.m(box(.1, .2, .28, .02, .6), 'iron', [.76, 0, .07]); });
+      k.wheel('dolne', 'Dolne koło stożkowe', { at: [0, 0], bev: { t: 24, n: .02, dir: 1, with: 8 }, mat: 'iron', from: 'zeb', rate: .5, does: 'Kręci puszką z lodami w lodzie i soli' });
+      k.bpin('zeb', 'Zębnik korby', { mesh: ['dolne', 0], t: 8, shaft: [.04, .42], from: null, can: ['worn', 'dry', 'bent', 'bits'], does: 'Wciśnięty między dwa koła. Dolne pcha w jedną stronę, górne w drugą' });
+      k.wheel('gorne', 'Górne koło stożkowe', { mesh: ['zeb'], bev: { t: 24, n: .34, dir: -1, with: 8, sp: 3 }, mat: 'brass', lid: 1, over: ['dolne'], does: 'Obraca mieszadło w przeciwną stronę niż puszkę' });
+      k.mp('trzon', 'Trzon mieszadła', 'shaft', [0, 0, .4], { from: 'gorne', R: .16, spin: { axis: 'z', rate: -.5 }, can: ['worn', 'dry', 'dust'], does: 'Kwadratowy koniec wchodzi w drewniane łopatki na dole' }, () => { k.m(cyl(.1, .06, .1, 6), 'steel', [0, 0, .02], AZ); k.m(box(.1, .1, .12, .012, 1), 'steel', [0, 0, .06]); k.m(cyl(.05, .4), 'steel', [0, 0, -.2], AZ); });
+      k.mp('skrob', 'Ramię skrobaka', 'shaft', [-.62, .5, .1], { from: 'dolne', R: .26, swing: { axis: 'z', amp: .14, f: 2 }, does: 'Trzeci ruch: zgarnia zmrożoną śmietankę ze ścianek' }, () => { k.m(tube([[-.14, -.1, 0], [0, 0, 0], [.2, .08, 0]], .035), 'iron'); k.m(cyl(.07, .1), 'brass', [0, 0, 0], AZ); k.m(box(.05, .2, .1, .012, .8), 'oak', [-.17, -.13, 0], [0, 0, -.5]); });
+      k.spring('doc', 'Sprężyna skrobaka', [.05, .62, .1], .06, .4, 6, { axis: 'x', from: 'skrob', does: 'Dociska skrobak do blachy' });
+      k.pipe('smar', 'Kanalik olejarki', [[-.62, -.62, .06], [-.3, -.6, .08], [.1, -.62, .06]], .04, { from: 'zeb', does: 'Doprowadza olej do zębów, ale nie do lodów' });
+      lever(k, 'zap', 'Zatrzask ramy', [.72, .5, .1], [[0, 0, 0], [-.02, -.12, 0], [-.12, -.2, 0]], { from: 'trzon', does: 'Trzyma całą przekładnię na wiadrze, gdy lody gęstnieją' });
     },
   },
   {
@@ -58,10 +63,11 @@ export default [
       k.frame('top', [0, -.55, 0], { m: .04 }); const T = { worn: 'starte na gładko', dry: 'piszczy, brakuje smaru', dust: 'pełne piachu', bits: 'wpadły drobne kamyki' };
       k.base('blacha', () => { for (const x of [-1.5, 1.5]) for (const y of [-.18, .18]) k.m(cyl(.035, .08), 'brass', [x, y, .02], AZ); });
       const bear = (id, n, u, v, from, can) => k.mp(id, n, 'shaft', [u, v, .1], { from, R: .17, spin: { axis: 'z', rate: 4 }, can, txt: T, does: 'Osiem kulek, żeby jechało samo' }, () => { k.m(ring(.17, .13, .1), 'chrome', [0, 0, 0], AZ); k.m(around(sph(.028), 8, .1), 'steel', [0, 0, 0], AZ, 8); k.m(ring(.07, .035, .1), 'chrome', [0, 0, 0], AZ); });
-      k.mp('sruba', 'Śruba regulacji', 'shaft', [0, 0, .1], { R: .42, can: ['dry', 'bent', 'dust'], spinY: 1, spin: { axis: 'x', rate: 2 }, does: 'Klucz z szyi: wrotka rośnie razem ze stopą' }, () => { k.m(cyl(.06, 1.1), 'steel', [0, 0, 0], AX); for (let i = 0; i < 16; i++) k.m(tor(.066, .012), 'steel', [-.48 + i * .064, 0, 0], [0, H, 0]); k.m(cyl(.11, .1, .11, 6), 'brass', [.56, 0, 0], AX); });
+      k.mp('sruba', 'Śruba zacisku', 'shaft', [.12, 0, .12], { R: .42, can: ['dry', 'bent', 'dust'], spinY: 1, spin: { axis: 'x', rate: 2 }, does: 'Klucz z szyi. Połowa gwintu jest prawa, połowa lewa, więc szczęki schodzą się z obu stron naraz' }, () => { k.m(cyl(.048, 1.1), 'steel', [0, 0, 0], AX); k.m(thread(.05, .078, .062, .44), 'steel', [-.26, 0, 0]); k.m(thread(.05, .078, .062, .44, 0, -1), 'steel', [.24, 0, 0]); k.m(ring(.1, .05, .04), 'brass', [-.01, 0, 0], AX); k.m(cyl(.07, .1, .07, 4), 'brass', [.56, 0, 0], AX); });
+      for (const [id, n, s] of [['szl', 'Lewa płytka zacisku', 1], ['szp', 'Prawa płytka zacisku', -1]]) k.mp(id, n, 'comb', [.3, s * .2, .06], { from: 'sruba', R: .24, slide: [0, s * -.03, 0], can: [['bent', 'dust'], ['dust', 'worn']][s < 0 ? 1 : 0], txt: { worn: 'wyrobiona szczelina, but wyskakuje', bent: 'wygięta od krawężnika', dust: 'pełna piachu' }, does: 'Ukośna szczelina zamienia ruch śruby na ścisk noska buta' }, () => { k.m(box(.5, .16, .035, .012, .4), 'steel'); k.m(box(.24, .04, .04, .01, .8), 'black', [0, 0, 0], [0, 0, s * .32]); k.m(cyl(.03, .08), 'brass', [.02, .005 * s, .02], AZ); for (const x of [-.2, .2]) k.m(cyl(.022, .045), 'iron', [x, 0, 0], AZ); });
       bear('l1', 'Łożysko przednie lewe', 1.06, .22, 'sruba', ['dust', 'bits']); bear('l2', 'Łożysko przednie prawe', 1.06, -.22, 'sruba', ['dry', 'worn']);
-      k.spring('g1', 'Przedni amortyzator', [.78, 0, .14], .1, .26, 3, { axis: 'z', mat: 'rubber', from: ['l1', 'l2'], does: 'Guma i sprężyna, zanim wymyślono asfalt' });
-      k.spring('g2', 'Tylny amortyzator', [-.78, 0, .14], .1, .26, 3, { axis: 'z', mat: 'rubber', from: 'sruba', does: 'Bierze na siebie krawężniki' });
+      k.spring('g1', 'Przednia gumowa poduszka', [.84, 0, .14], .1, .26, 3, { axis: 'z', mat: 'rubber', from: ['l1', 'l2'], does: 'Oś przechyla się na niej, gdy przenosisz ciężar. Tak się skręca' });
+      k.spring('g2', 'Tylna gumowa poduszka', [-.78, 0, .14], .1, .26, 3, { axis: 'z', mat: 'rubber', from: 'sruba', does: 'Bierze na siebie krawężniki' });
       bear('l3', 'Łożysko tylne lewe', -1.06, .22, 'g2', ['dry', 'dust']); bear('l4', 'Łożysko tylne prawe', -1.06, -.22, 'g2', ['worn', 'bits']);
     },
     run(p, t, m) { m.inner.position.x = -m.t.center.x + .2 * Math.sin(t * 1.8); m.inner.position.y = -m.t.center.y; },
@@ -75,16 +81,17 @@ export default [
       k.part('korbka', { name: 'Korbka podnośnika', at: [-.1, -.42, .62], spin: { axis: 'z', rate: 3 } }, () => { k.m(cyl(.1, .16), 'brass', [0, 0, 0], AZ); k.m(rod([0, 0, .08], [0, -.3, .08], .035), 'steel'); k.m(sph(.08), 'black', [0, -.32, .14]); });
       k.part('skrzynia', { name: 'Skrzynia ładunkowa', at: [-.95, .2, 0], cover: [0, 1, 0] }, () => { k.m(shell(2.5, .9, 1.7, .09, 't', .03), 'paint', [0, .1, 0], [0, 0, 0], 5); for (let i = 0; i < 5; i++) for (const z of [-.88, .88]) k.m(box(.09, .9, .07, .02), 'paint', [-1 + i * .5, .1, z]); for (const z of [-.86, .86]) k.m(box(2.6, .1, .14, .03), 'chrome', [0, .56, z]); k.m(box(.7, .08, 1.7, .03), 'paint', [1.45, .62, 0], [0, 0, .12]); for (let i = 0; i < 14; i++) k.m(sph(.18 + (i % 4) * .05), 'coffee', [-.85 + (i % 5) * .42, .12 + (i % 3) * .08, -.45 + (i >> 2) * .28]); });
       for (const x of [-1.95, .0]) for (const z of [-.62, .62]) k.fix('screw', 'skrzynia', [x, -.16, z * 1.44], [0, .25, Math.sign(z)], .8);
+      // Korbka kręci prawdziwym ślimakiem, a ten kołem na wale podnośnika
       k.frame('top', [-.75, -.5, 0], { m: .036, ls: .085 });
-      k.base('dno', () => { k.m(box(2.2, .78, .04, .015, .4), 'steel', [0, 0, -.03]); for (const x of [-1, 1]) for (const y of [-.32, .32]) k.m(cyl(.03, .06), 'brass', [x, y, .0], AZ); });
-      k.wheel('slim', 'Ślimak korbki', { at: [.62, -.1], pin: [9, 0], pmat: 'steel', does: 'Kręcisz lekko, a podnosi tonę piasku', deco: z => k.m(coil(.1, .022, .22, 4), 'brass', [0, 0, z + .14], AZ) });
-      k.wheel('kolo', 'Koło ślimakowe', { mesh: ['slim', 2.9], big: [19, 0], pin: [8, 1], does: 'Zamienia wiele obrotów na jeden mocny' });
-      k.wheel('waln', 'Koło podnośnika', { mesh: ['kolo', 3.4], big: [14, 1], mat: 'copper', does: 'Obraca wał, na którym leży skrzynia' });
-      k.mp('ramie', 'Ramię podnośnika', 'shaft', [-.86, .08, .16], { from: 'waln', R: .26, swing: { axis: 'z', amp: .2, f: 2 }, does: 'Pcha skrzynię do góry' }, () => { k.m(box(.12, .62, .08, .03, .5), 'iron'); for (const y of [-.26, .26]) k.m(cyl(.07, .14), 'brass', [0, y, 0], AZ); });
-      k.spring('spr', 'Sprężyna powrotna', [-.5, -.3, .1], .055, .4, 6, { axis: 'x', from: 'ramie', does: 'Pomaga skrzyni wrócić' });
-      lever(k, 'klapa', 'Zatrzask klapy', [-.94, -.31, .1], [[0, 0, 0], [.08, .06, 0], [.2, .03, 0]], { from: 'ramie', R: .18, does: 'Otwiera tylną klapę we właściwej chwili' });
-      k.plug('bat', 'Bateria reflektorów', [.82, .26, .08], { R: .2, does: 'Świeci nawet w piaskownicy po zmroku' }, () => { k.m(cyl(.085, .42), 'red', [0, 0, 0], AX); k.m(cyl(.088, .1), 'black', [-.15, 0, 0], AX); k.m(cyl(.03, .05), 'chrome', [.23, 0, 0], AX); });
-      k.wires('kab', 'Przewody reflektorów', [[[.5, .3, .05], [.3, -.32, .06], 'czerwony'], [[.36, .3, .05], [.92, -.32, .06], 'żółty']], { from: 'bat', R: .25, does: 'Biegną pod kabiną do żarówek' });
+      k.base('dno', () => { k.m(box(2.2, .78, .04, .015, .4), 'steel', [0, 0, -.03]); for (const x of [-1, 1]) for (const y of [-.32, .32]) k.m(cyl(.03, .06), 'brass', [x, y, .0], AZ); for (const v of [-.33, .2]) k.m(box(.16, .05, .2, .012, .6), 'iron', [.62, v, .07]); });
+      k.worm('slim', 'Ślimak korbki', { at: [.62, -.07], ang: H, l: 1.2, r: .06, len: .36, rate: 4.8, shaft: [.12, .1], can: ['worn', 'dry', 'bent', 'bits'], does: 'Kręcisz lekko, a podnosi tonę piasku. I sama nie opadnie, gdy puścisz korbkę' });
+      k.wheel('kolo', 'Koło ślimakowe', { mesh: ['slim', 1, .06], big: [16, 1.2], pin: [8, 2.4], spokes: 4, does: 'Szesnaście obrotów korbki to jeden jego obrót' });
+      k.wheel('waln', 'Koło podnośnika', { mesh: ['kolo', 3.1], big: [14, 2.4], mat: 'copper', does: 'Obraca wał, na którym leży skrzynia', deco: z => { k.m(cyl(.04, .1), 'brass', [-.16, 0, z + .05], AZ); } });
+      k.mp('ramie', 'Popychacz skrzyni', 'shaft', [-.564, .006, .32], { from: 'waln', R: .3, orbit: ['waln', Math.PI, .16], can: ['dry', 'bent', 'worn'], does: 'Jednym końcem siedzi na czopie koła, drugim pcha skrzynię do góry' }, () => { k.m(box(.62, .08, .05, .02, .5), 'iron'); for (const x of [-.28, .28]) k.m(ring(.07, .03, .08), 'brass', [x, 0, 0], AZ); k.m(cyl(.03, .16), 'steel', [-.28, 0, 0], AZ); });
+      k.spring('spr', 'Sprężyna powrotna', [-.62, -.3, .1], .055, .4, 6, { axis: 'x', from: 'ramie', does: 'Pomaga skrzyni wrócić' });
+      lever(k, 'klapa', 'Zatrzask klapy', [-.94, .3, .1], [[0, 0, 0], [.1, -.06, 0], [.24, -.03, 0]], { from: 'ramie', R: .18, does: 'Otwiera tylną klapę we właściwej chwili' });
+      k.plug('bat', 'Bateria reflektorów', [.86, .3, .08], { R: .2, does: 'Świeci nawet w piaskownicy po zmroku' }, () => { k.m(cyl(.08, .4), 'red', [0, 0, 0], AX); k.m(cyl(.082, .1), 'black', [-.14, 0, 0], AX); k.m(cyl(.03, .05), 'chrome', [.22, 0, 0], AX); });
+      k.wires('kab', 'Przewody reflektorów', [[[.84, .1, .05], [1.0, -.3, .06], 'czerwony'], [[1.0, .1, .05], [.84, -.3, .06], 'żółty']], { from: 'bat', R: .25, does: 'Biegną pod kabiną do żarówek' });
     },
     run(p, t) { const a = Math.min(.62, Math.max(0, t - .6) * .35), g = p.skrzynia.g; g.rotation.z = a; g.position.x = p.skrzynia.home.x - a * .35; g.position.y = p.skrzynia.home.y + a * .95; },
   },
@@ -102,10 +109,11 @@ export default [
       k.frame('front', [1.3, .4, 0], { m: .04 }); const T = { dry: 'chodzi ciężko, brak oleju', worn: 'zerwany gwint', bent: 'minimalnie krzywe, a tu to wieczność', dust: 'opiłki w gwincie', bits: 'opiłki w gwincie' };
       k.base('os', () => { k.m(cyl(.09, 2.2), 'steel', [0, 0, 0], AX); });
       k.mp('skala', 'Tuleja z podziałką', 'dial', [-.72, 0, .02], { R: .26, must: 'tune', turn: 1, does: 'Po każdej naprawie trzeba ją ustawić na zero' }, () => { k.m(cyl(.26, .5), 'chrome', [0, 0, 0], AX); for (let i = 0; i < 10; i++) k.m(box(.01, i % 5 ? .08 : .14, .01, .002, 1), 'black', [-.2 + i * .045, .04, .26]); k.m(box(.46, .012, .012, .002, 1), 'black', [0, 0, .262]); });
-      k.mp('sruba', 'Śruba mikrometryczna', 'shaft', [-.18, 0, .04], { from: 'skala', R: .26, spin: { axis: 'x', rate: 3 }, can: ['dry', 'bits'], txt: T, does: 'Jeden obrót to dokładnie pół milimetra' }, () => { k.m(cyl(.17, .5), 'steel', [0, 0, 0], AX); for (let i = 0; i < 13; i++) k.m(tor(.17, .014), 'steel', [-.23 + i * .038, 0, 0], [0, H, 0]); });
-      k.mp('nakr', 'Nakrętka gwintu', 'shaft', [.24, 0, .04], { from: 'sruba', R: .24, can: ['worn', 'dry'], txt: T, does: 'Kasuje luz, zanim go zobaczysz' }, () => { k.m(cyl(.24, .16, .24, 6), 'brass', [0, 0, 0], AX); k.m(ring(.2, .1, .22), 'brass', [0, 0, 0], AX); });
-      k.mp('zapadka', 'Zapadka sprzęgiełka', 'comb', [.5, 0, .04], { from: 'nakr', R: .22, txt: T, can: ['bent', 'dust'], does: 'Terkocze, gdy nacisk jest już dobry' }, () => { k.m(cyl(.13, .1), 'steel', [0, 0, 0], AX); k.m(around(box(.05, .1, .05, .008, 1), 14, .16), 'steel', [0, 0, 0], AX, 14); });
-      k.spring('spr', 'Sprężyna sprzęgiełka', [.78, 0, .04], .12, .3, 5, { axis: 'x', from: 'zapadka', does: 'Każdy pomiar z tą samą siłą' });
+      k.mp('sruba', 'Śruba mikrometryczna', 'shaft', [-.24, 0, .04], { from: 'skala', R: .26, spin: { axis: 'x', rate: 3 }, can: ['dry', 'bits'], txt: T, does: 'Szlifowana, nie toczona. Jeden obrót to dokładnie pół milimetra' }, () => { k.m(cyl(.155, .44), 'steel', [0, 0, 0], AX); k.m(thread(.155, .19, .045, .4), 'steel'); });
+      k.mp('nakr', 'Rozcięta nakrętka', 'shaft', [.13, 0, .04], { from: 'sruba', R: .24, can: ['worn', 'dry'], txt: T, does: 'Stożkowa i nacięta na trzy, żeby dała się ścisnąć na gwincie' }, () => { k.m(cyl(.19, .24, .24).rotateZ(-H), 'brass', [0, 0, 0]); for (let i = 0; i < 3; i++) { const a = i * 2.094 + .6; k.m(box(.2, .018, .02, .004, 1), 'black', [.0, .222 * Math.cos(a), .222 * Math.sin(a)], [a, 0, 0]); } k.m(thread(.24, .262, .03, .1), 'brass', [.05, 0, 0]); });
+      k.mp('pier', 'Pierścień kasujący luz', 'shaft', [.32, 0, .04], { from: 'nakr', R: .24, can: ['dry', 'worn', 'dust'], txt: T, does: 'Wkręcasz go odrobinę i zaciska rozciętą nakrętkę. Tak wraca dokładność po latach' }, () => { k.m(ring(.27, .14, .1), 'steel', [0, 0, 0], AX); for (let i = 0; i < 6; i++) k.m(cyl(.024, .105), 'black', [0, .21 * Math.cos(i * 1.047), .21 * Math.sin(i * 1.047)], AX); });
+      k.mp('zapadka', 'Kółko sprzęgiełka', 'comb', [.54, 0, .04], { from: 'pier', R: .22, txt: T, can: ['bent', 'dust'], does: 'Skośne ząbki przeskakują i terkoczą, gdy nacisk jest już dobry' }, () => { k.m(cyl(.13, .1), 'steel', [0, 0, 0], AX); k.m(extr([...Array(28)].map((_, i) => { const a = (i >> 1) / 14 * 2 * Math.PI + (i % 2 ? .02 : 0), r = i % 2 ? .2 : .145; return [r * Math.cos(a), r * Math.sin(a)]; }), .07, { bevel: .006, fine: false }), 'steel', [0, 0, 0], [0, H, 0]); k.m(cyl(.03, .16), 'brass', [0, .13, .14], AX); });
+      k.spring('spr', 'Sprężyna sprzęgiełka', [.8, 0, .04], .12, .28, 5, { axis: 'x', from: 'zapadka', does: 'Każdy pomiar z tą samą siłą' });
       k.mp('blok', 'Pierścień blokady', 'shaft', [-1.04, 0, .06], { from: 'skala', R: .24, can: ['dry', 'bent', 'bits'], txt: T, does: 'Trzyma wynik, póki go nie zapiszesz' }, () => { k.m(ring(.27, .15, .1), 'brass', [0, 0, 0], AX); k.m(around(box(.03, .1, .03, .006, 1), 16, .27), 'brass', [0, 0, 0], AX, 16); });
     },
   },
@@ -120,12 +128,12 @@ export default [
       for (const x of [-.38, .38]) for (const z of [-.44, .44]) k.fix('screw', 'oslona', [x, -.16, z], [0, 1, 0], .7);
       k.frame('top', [0, -.95, 0], { m: .04 }); const T = { dry: 'zatarte, brakuje smaru', worn: 'zerwany gwint', bent: 'skrzywione, ktoś użył rury jako przedłużki', dust: 'zapchane opiłkami', bits: 'utknęły w tym opiłki' };
       k.base('koryto', () => { k.m(box(2.0, .84, .04, .015, .4), 'iron', [-.25, 0, -.1]); for (const v of [-.36, .36]) k.m(box(1.9, .06, .14, .015, .5), 'steel', [-.25, v, -.02]); });
-      k.mp('sruba', 'Śruba pociągowa', 'shaft', [.24, 0, .3], { R: .4, spin: { axis: 'x', rate: 2 }, can: ['dry', 'dust', 'bent'], txt: T, does: 'Gwint trapezowy. Kręcisz dwoma palcami, a trzyma jak dwóch ludzi' }, () => { k.m(cyl(.12, .84), 'steel', [0, 0, 0], AX); for (let i = 0; i < 12; i++) k.m(tor(.125, .024), 'steel', [-.38 + i * .069, 0, 0], [0, H, 0]); });
+      k.mp('sruba', 'Śruba pociągowa', 'shaft', [.24, 0, .3], { R: .4, spin: { axis: 'x', rate: 2 }, can: ['dry', 'dust', 'bent'], txt: T, does: 'Gwint trapezowy. Kręcisz dwoma palcami, a trzyma jak dwóch ludzi' }, () => { k.m(cyl(.118, .9), 'steel', [0, 0, 0], AX); k.m(thread(.116, .152, .085, .84), 'steel'); });
       k.mp('nakr', 'Nakrętka pociągowa', 'shaft', [-.3, 0, .3], { from: 'sruba', R: .26, can: ['worn', 'bits'], txt: T, does: 'Siedzi w korpusie i zamienia obrót na ścisk' }, () => { k.m(box(.24, .4, .3, .05, .5), 'brass'); k.m(ring(.17, .1, .32), 'brass', [0, 0, 0], AX); for (const y of [-.14, .14]) k.m(cyl(.03, .04), 'steel', [0, y, .16], AZ); });
       k.mp('klin', 'Klin prowadnicy', 'comb', [.24, .3, .2], { from: 'nakr', R: .3, txt: T, can: ['bent', 'dust'], does: 'Kasuje luz szczęki' }, () => { k.m(box(.8, .08, .12, .02, .4), 'steel'); for (let i = 0; i < 4; i++) k.m(cyl(.035, .1), 'brass', [-.3 + i * .2, .05, 0]); });
       k.spring('spr', 'Sprężyna odpychająca', [.3, -.29, .2], .08, .6, 7, { axis: 'x', from: 'nakr', does: 'Odsuwa szczękę, gdy popuszczasz śrubę' });
       k.mp('loz', 'Łożysko oporowe', 'shaft', [.74, 0, .3], { from: 'spr', R: .2, spin: { axis: 'x', rate: 2 }, can: ['dry', 'worn', 'dust'], txt: T, does: 'Bierze na siebie całą siłę ścisku' }, () => { k.m(ring(.2, .12, .06), 'chrome', [-.05, 0, 0], AX); k.m(around(sph(.032), 9, .16), 'steel', [0, 0, 0], AX, 9); k.m(ring(.2, .12, .06), 'chrome', [.05, 0, 0], AX); });
-      axle(k, 'sworz', 'Sworzeń obrotu', [-.28, -.31, .2], .1, { from: 'klin', can: ['dry', 'bits', 'bent'], txt: T, does: 'Pozwala obrócić całe imadło' });
+      axle(k, 'sworz', 'Sworzeń obrotu', [-.28, -.31, .2], .1, { from: 'klin', can: ['dry', 'bits', 'bent'], txt: T, does: 'Oś obrotnicy. Dokręcona trzyma całe imadło w jednej pozycji' });
     },
     run(p, t) { p.szczeka.g.position.x = p.szczeka.home.x - .16 * Math.min(1, t / 2) + .16; },
   },
