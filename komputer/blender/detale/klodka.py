@@ -46,10 +46,10 @@ def _palak(P):
     for i, d in enumerate(np.minimum(s, D - s)):
         j = slice(i * m, i * m + m); k = min(1, .84 + max(0, d) / .035 * .16); v[j] = L[i] + (v[j] - L[i]) * k
     y, z = v[:, 1], v[:, 2]; zn = np.sign(v[:, 0]); nog = y < .5; w = np.abs(v[:, 0]) < R - .085; t = np.clip(1 - np.abs(y + .1) / .055, 0, 1) ** .5 * nog * w; v[:, 0] += zn * t * .05
-    a = np.arctan2(v[:, 1] - .68, v[:, 0]); g_ = nog == 0; ry = np.hypot(v[:, 0], v[:, 1] - .68); wtl = np.cos(np.clip(np.abs(a - 1.72) / .22, 0, 1) * math.pi / 2) ** 2 * (ry < R - .07) * g_ * .022; v[:, 0] -= np.cos(a) * -wtl; v[:, 1] -= np.sin(a) * -wtl
+    a = np.arctan2(v[:, 1] - .68, v[:, 0]); g_ = nog == 0; ry = np.hypot(v[:, 0], v[:, 1] - .68); wtl = np.cos(np.clip(np.abs(a - 1.72) / .22, 0, 1) * math.pi / 2) ** 2 * (ry < R - .07) * g_ * .010; v[:, 0] -= np.cos(a) * -wtl; v[:, 1] -= np.sin(a) * -wtl
     c.dodaj('iron', g)
     for x in (-R, R): c.dodaj('steel', lathe([[.16, -.012], [.1685, -.008], [.1685, .008], [.16, .012]]), T(x, .16)); c.dodaj('steel', lathe([[.16, -.012], [.1685, -.008], [.1685, .008], [.16, .012]]), T(x, .2))
-    c.dodaj('iron', napis('HARTOWANE', .085, .014, .002), T(0, 0, .160), O('z', 90), T(R, .43))
+    c.dodaj('iron', napis('HARTOWANE', .085, .014, .002), T(0, 0, .160), O('z', 90), T(R, .56))
 
 
 def _plyta(P):

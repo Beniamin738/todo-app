@@ -25,7 +25,7 @@ FLinearColor DzBarwa::ZNazwy(const std::string& N)
 /* ---------- styl ---------- */
 FDzStyl::FDzStyl()
 {
-	Katalog = FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir()) / TEXT("Slate");
+	Katalog = FPaths::ProjectContentDir() / TEXT("Slate");
 	PedzelBialy = FSlateColorBrush(FLinearColor::White);
 	PedzelPusty = FSlateBrush(); PedzelPusty.DrawAs = ESlateBrushDrawType::NoDrawType;
 	PedzelRamka = Pedzel(TEXT("ramka"), 24.f, DzBarwa::Kosc()); PedzelBlok = Pedzel(TEXT("blok"), 16.f, DzBarwa::Kosc());

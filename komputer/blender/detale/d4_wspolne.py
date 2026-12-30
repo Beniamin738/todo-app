@@ -144,3 +144,13 @@ def przytnij(s, os, od=None, do=None):
 def dodaj(c, lista, *M):
     for m, g in lista: c.dodaj(m, g, *M)
     return c
+
+
+def napis_walec(t, R, wys, gl=.006, kat=0, y=0, gest=2):
+    """Napis owinięty na walcu o osi y, środek pod kątem kat (stopnie, 0 = +z)"""
+    g = napis(t, wys, gl, gest=gest); a = g.v[:, 0] / R + math.radians(kat); r = R + g.v[:, 2] - .001; return Siatka(np.stack([r * np.sin(a), g.v[:, 1] + y, r * np.cos(a)], 1), g.f)
+
+
+def soczewka(R, prz, tyl, gr, n=9):
+    """Soczewka o osi y: strzałki krzywizny z przodu (góra) i z tyłu, grubość na brzegu gr"""
+    k = np.linspace(0, 1, n); return lathe([[R * t, -gr / 2 - tyl * (1 - t * t)] for t in k] + [[R * t, gr / 2 + prz * (1 - t * t)] for t in k[::-1]], faza=.0005)

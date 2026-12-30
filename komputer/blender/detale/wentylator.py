@@ -3,7 +3,7 @@ import math
 import numpy as np
 from mathutils import Matrix, Vector
 import bryly as B
-from detale.lampa import H, PI2, T, R, na, gl, falisty, radelko, perf, drut, szesc, lzejsze
+from detale.lampa import H, PI2, T, R, na, gl, falisty, radelko, perf, drut, szesc, lekko
 
 AZ = lambda g: g.obroc('x', H)
 AZb = lambda g: g.obroc('x', -H)
@@ -29,8 +29,8 @@ def lopatka(x0=.09, n=18, m=10, th=.02):
     return B.napraw(B._z_bmesh(_scal(B.Siatka(v, f))))
 
 
+@lekko
 def popraw(P):
-    lzejsze(P)
     # --- stopa: odlew ze schodkiem, szyjka, siodło silnika z pokrętłem pochylenia, przyciski, kabel z wtyczką
     c = P['podstawa']; c.b = []
     c.dodaj('paint', B.lathe([[0, -1.93], [.95, -1.93], [1.0, -1.9], [1.02, -1.86], [1.012, -1.83]] + gl([[1.0, -1.805], [.96, -1.77], [.88, -1.735], [.72, -1.69], [.55, -1.655], [.43, -1.625]], .05) + [[.415, -1.605], [.385, -1.6]] + gl([[.375, -1.585], [.28, -1.52], [.205, -1.4], [.17, -1.2], [.157, -.98]], .05) + [[.19, -.965], [.195, -.945], [.195, -.915], [.18, -.9], [.15, -.89], [0, -.89]], 96, .008))

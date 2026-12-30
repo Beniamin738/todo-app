@@ -254,6 +254,9 @@ def material(k):
         m = bpy.data.materials.new(k); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; p = [q for q in sorted(os.listdir(CEL)) if q.endswith(f'_{k}.png')] if os.path.isdir(CEL) else []; b.inputs['Roughness'].default_value = .6
         if p: t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(CEL + '/' + p[0], check_existing=True); nt.links.new(t.outputs[0], b.inputs['Base Color']); nt.links.new(t.outputs[1], b.inputs['Alpha'])
         return m
+    if k in WLASNE:
+        from materialy import rgb
+        c, met, ro = WLASNE[k]; m = bpy.data.materials.new(k); m.use_nodes = True; I = m.node_tree.nodes['Principled BSDF'].inputs; I['Base Color'].default_value = [*rgb(c), 1]; I['Metallic'].default_value = met; I['Roughness'].default_value = ro; return m
     from materialy import material as mm
     return mm(k)
 
@@ -276,7 +279,12 @@ def zloz(nazwa, model):
     for mat, g in model.b:
         n = getattr(g, 'n', None); mf = getattr(g, 'mf', None); uv = g.uv
         if n is None: v, f, cn, nr = _narozne(g); mf = [mf[i] for i in nr] if mf else None; uv = [uv[i] for i in nr] if uv else None
-        else: v, f = g.v, g.f; cn = n[[i for q in f for i in q]]
+        else:
+            v, f, byly, zo = g.v, [], set(), []
+            for i, q in enumerate(g.f):  # bez ścian zapadniętych i powtórzonych
+                k = frozenset(int(j) for j in q)
+                if len(k) == len(q) and k not in byly: byly.add(k); f.append(q); zo.append(i)
+            mf = [mf[i] for i in zo] if mf else None; cn = n[[i for q in f for i in q]]
         for q in dict.fromkeys(mf or [mat]):
             if q not in mats: mats.append(q)
         MI += [mats.index(q) for q in mf] if mf else [mats.index(mat)] * len(f); V.append(v); F += [tuple(int(i) + n0 for i in q) for q in f]; n0 += len(v); N.append(cn); UV += [u for q in uv for u in q] if uv else [None] * sum(len(q) for q in f)
@@ -357,4 +365,26 @@ def gwint(r0, r1, p, dl):
     n = int(dl / p); return lathe([[0, -dl / 2], *[q for i in range(n) for q in ([r0, (i + .1) * p - dl / 2], [r1, (i + .5) * p - dl / 2])], [r0, dl / 2], [0, dl / 2]], None, 0)
 
 
+def pierscien(R, r, n=12, m=5): a = np.arange(n) / n * PI2; g = przeciagnij(np.stack([R * np.cos(np.r_[a, 0]), R * np.sin(np.r_[a, 0]), np.zeros(n + 1)], 1), kolo(r, m), True); return S(g.v, g.f, None, 100)
+
+
 def kulka(a, b=None, c=None, n=2): return S(*_ico(n), None, 180).skaluj(a, a if b is None else b, a if c is None else c)
+
+
+# Barwy, których nie ma w materialy.json; import czyta je z GLB: kolor, metaliczność, szorstkość
+WLASNE = {'n_gabka': ('#d9a63a', 0, .95), 'n_zmywak': ('#2f5a34', 0, .95), 'n_flanela': ('#c98a3c', 0, .95), 'n_piana': ('#eef0ee', 0, .35), 'n_karton': ('#8a6a44', 0, .9), 'n_lisc': ('#466b33', 0, .5), 'n_lisc_jasny': ('#86a544', 0, .45), 'n_lisc_suchy': ('#7a5a2c', 0, .8), 'n_siersc': ('#5e4a38', 0, .75), 'n_siersc_ciemna': ('#1d1815', 0, .7), 'n_siersc_jasna': ('#a08463', 0, .8), 'n_siersc_biala': ('#d3c6b2', 0, .85), 'n_nos': ('#8f5650', 0, .45)}
+
+
+def tkanina(w, d, n, przeszkody, klatki=70, wys=1.0, obrot=0.0, grub=.014, sztyw=.6, tasuj=0.0, ziarno=1, przypnij=None):
+    """Kawałek materiału opuszczony na przeszkody (lista Siatek w układzie przepisu) i podłogę y=0; zwraca dwustronną siatkę"""
+    s = bpy.context.scene; rng = np.random.default_rng(ziarno); v = [((i / n - .5) * w, (j / n - .5) * d, 0) for j in range(n + 1) for i in range(n + 1)]; v = np.array(v); c, q = math.cos(obrot), math.sin(obrot); v = np.stack([v[:, 0] * c - v[:, 1] * q, v[:, 0] * q + v[:, 1] * c, wys + tasuj * (B.szum(np.c_[v[:, :2], v[:, :1] * 0], 2.1, ziarno) - .5) + rng.normal(0, .002, len(v))], 1); f = [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(n) for i in range(n)]
+    def ob(nz, v, f): me = bpy.data.meshes.new(nz); me.from_pydata([tuple(map(float, p)) for p in v], [], [tuple(int(i) for i in q) for q in f]); me.update(); o = bpy.data.objects.new(nz, me); s.collection.objects.link(o); return o
+    K_ = [ob('_f', [(-20, -20, 0), (20, -20, 0), (20, 20, 0), (-20, 20, 0)], [(0, 1, 2, 3)])] + [ob('_x', np.stack([g.v[:, 0], -g.v[:, 2], g.v[:, 1]], 1), g.f) for g in przeszkody]
+    for o in K_: o.modifiers.new('c', 'COLLISION'); o.collision.thickness_outer = .02; o.collision.cloth_friction = 12
+    t = ob('_t', v, f); m = t.modifiers.new('c', 'CLOTH'); z = m.settings; z.quality = 6; z.mass = .25; z.tension_stiffness = z.compression_stiffness = 12; z.shear_stiffness = 4; z.bending_stiffness = sztyw; z.air_damping = 1.2; k = m.collision_settings; k.use_self_collision = True; k.self_distance_min = .02; k.distance_min = .015; m.point_cache.frame_end = klatki + 5
+    if przypnij: g = t.vertex_groups.new(name='p'); [g.add([i], 1.0, 'ADD') for i, p in enumerate(v) if przypnij(*p)]; z.vertex_group_mass = 'p'
+    for i in range(1, klatki): s.frame_set(i)
+    e = t.evaluated_get(bpy.context.evaluated_depsgraph_get()); a = np.array([p.co[:] for p in e.data.vertices]); s.frame_set(1)
+    for o in [t] + K_: bpy.data.objects.remove(o)
+    v = np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1); f = np.array(f); fn = np.cross(v[f[:, 2]] - v[f[:, 0]], v[f[:, 3]] - v[f[:, 1]]); vn = np.zeros_like(v); [np.add.at(vn, f[:, i], fn) for i in range(4)]; vn /= np.linalg.norm(vn, axis=1)[:, None] + 1e-12; N = len(v); r = [i for i in range(n)] + [n + j * (n + 1) for j in range(n)] + [n * (n + 1) + n - i for i in range(n)] + [(n - j) * (n + 1) for j in range(n)]; L = len(r)
+    g = S(np.concatenate([v + vn * grub / 2, v - vn * grub / 2]), [tuple(q) for q in f] + [tuple(q[::-1] + N) for q in f] + [(r[i], r[i] + N, r[(i + 1) % L] + N, r[(i + 1) % L]) for i in range(L)], None, 75); g.v[:, 1] -= g.v[:, 1].min(); g.rab = [g.v[i] for i in r]; return g

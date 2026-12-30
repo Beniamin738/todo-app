@@ -4,17 +4,7 @@ import numpy as np
 import bryly as B
 from detale._d2 import *
 
-CYFRY = {'0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg', 'A': 'abcefg', 'E': 'adefg', 'H': 'bcefg', 'L': 'def', 'P': 'abefg'}
-ODC = {'a': (0, 1, 0), 'b': (.5, .5, 1), 'c': (.5, -.5, 1), 'd': (0, -1, 0), 'e': (-.5, -.5, 1), 'f': (-.5, .5, 1), 'g': (0, 0, 0)}
-
-
-def bite(txt, h, gr=.12):
-    """Numer wybity znakami: wąskie kreski leżące w płaszczyźnie xy (z = 0), środek w zerze"""
-    v, f = [], []; w = h * .52; kr = w * 1.55
-    for i, zn in enumerate(txt):
-        for s in CYFRY.get(zn, ''):
-            x, y, pion = ODC[s]; cx = (i - (len(txt) - 1) / 2) * kr + x * w; cy = y * h / 2; a, b = (gr * h / 2, h / 4 + gr * h / 2) if pion else (w / 2, gr * h / 2); k = len(v); v += [(cx - a, cy - b, 0), (cx + a, cy - b, 0), (cx + a, cy + b, 0), (cx - a, cy + b, 0)]; f.append((k, k + 1, k + 2, k + 3))
-    return B.Siatka(v, f)
+bite = napis
 
 
 def glownia(P):
@@ -69,7 +59,7 @@ def okladki(P):
     for x, y in ((-2.42, .07), (-2.42, .63), (-.83, .07), (-.83, .63)): p.dodaj('iron', nit(.03, .014), T(x, y, -.0905))
     p.dodaj('czern', bite('2741', .05), T(-1.95, .055, -.0895))
     # głowica z wycięciem T na wspornik lufy
-    ob = B._lagodnie([(-2.553, -.075), (-2.553, .775), (-2.66, .805), (-2.82, .80), (-2.915, .755), (-2.945, .68), (-2.945, .30), (-2.95, .08), (-2.93, -.04), (-2.87, -.10), (-2.76, -.105), (-2.66, -.09)], .06); g = B.extr(ob[::-1], .60, {'bevel': .05}); g = wytnij(g, B.box(.5, .14, .13, .004).przesun(-2.80, .77, 0), B.box(.5, .075, .26, .004).przesun(-2.80, .665, 0), B.cyl(.060, .2).m(NAZ).przesun(-2.75, .28, .31), faza=.006, seg=1); p.dodaj('iron', g)
+    ob = B._lagodnie([(-2.553, -.075), (-2.553, .775), (-2.66, .805), (-2.82, .80), (-2.915, .755), (-2.945, .68), (-2.945, .30), (-2.95, .08), (-2.93, -.04), (-2.87, -.10), (-2.76, -.105), (-2.66, -.09)], .06); g = B.extr(ob, .60, {'bevel': .05}); g = wytnij(g, B.box(.5, .14, .13, .004).przesun(-2.80, .77, 0), B.box(.5, .075, .26, .004).przesun(-2.80, .665, 0), B.cyl(.060, .2).m(NAZ).przesun(-2.75, .28, .31), faza=.006, seg=1); p.dodaj('iron', g)
     for zn in (1, -1):
         M = [] if zn > 0 else [R('y', PI)]
         p.dodaj('steel', B.lathe([[0, 0], [.098, 0], [.098, .012], [.088, .016], [.086, .008], [.076, .008], [.074, .030], [.06, .038], [0, .034]]).m(NAZ), *M, T(-2.75, .48, zn * .298)); p.dodaj('steel', B.lathe([[0, 0], [.05, 0], [.052, .006], [.03, .012], [0, .013]]).m(NAZ), *M, T(-2.75, .08, zn * .299))

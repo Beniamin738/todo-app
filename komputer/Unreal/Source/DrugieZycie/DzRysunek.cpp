@@ -66,7 +66,7 @@ void FDzPisak::Prostokat(FVector2f Od, FVector2f Rozmiar, const FLinearColor& K)
 
 void FDzPisak::Tekst(FVector2f C, const FString& T, float Px, const FLinearColor& K, EDzKroj Kroj, bool bCien)
 {
-	const FSlateFontInfo F = Styl.Font(Kroj, Px * Skala); const FVector2D Miara = FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(T, F);
+	const FSlateFontInfo F = Styl.Font(Kroj, Px * Skala); const FVector2D Miara(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(T, F));
 	const FVector2f R(float(Miara.X), float(Miara.Y)), Od = C * Do - R * .5f;
 	if (bCien) { const float O = 2.f * Skala; for (const FVector2f& D : { FVector2f(-O, 0.f), FVector2f(O, 0.f), FVector2f(0.f, -O), FVector2f(0.f, O) }) FSlateDrawElement::MakeText(Lista, Warstwa, Geo(Od + D, R), T, F, ESlateDrawEffect::None, DzBarwa::Czern(.8f)); ++Warstwa; }
 	FSlateDrawElement::MakeText(Lista, Warstwa++, Geo(Od, R), T, F, ESlateDrawEffect::None, K);
@@ -132,7 +132,7 @@ void SDzRysunek::Monety(int32 Ile)
 
 int32 SDzRysunek::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FSlateRect& Obszar, FSlateWindowElementList& Lista, int32 Warstwa, const FWidgetStyle& W, bool bWlaczony) const
 {
-	const float S = G.GetAccumulatedLayoutTransform().GetScale(); const FVector2D L = G.GetLocalSize(); const FVector2f Okno(float(L.X) * S, float(L.Y) * S);
+	const float S = G.GetAccumulatedLayoutTransform().GetScale(); const FVector2D L(G.GetLocalSize()); const FVector2f Okno(float(L.X) * S, float(L.Y) * S);
 	if (const dz::Bench* B = Stol ? Stol() : nullptr)
 	{
 		// Rdzeń mierzy gesty wysokością okna, a interfejs w wąskich oknach skaluje się szerokością
@@ -187,14 +187,14 @@ void SDzObwod::Construct(const FArguments& A)
 }
 int32 SDzObwod::Pod(const FGeometry& G, const FVector2D& Ekran) const
 {
-	const FVector2D P = G.AbsoluteToLocal(Ekran); const int32 X = FMath::FloorToInt((P.X - BRZEG) / BOK), Y = FMath::FloorToInt(P.Y / BOK); return X >= 0 && X < 4 && Y >= 0 && Y < 4 ? Y * 4 + X : -1;
+	const FVector2D P(G.AbsoluteToLocal(Ekran)); const int32 X = FMath::FloorToInt((P.X - BRZEG) / BOK), Y = FMath::FloorToInt(P.Y / BOK); return X >= 0 && X < 4 && Y >= 0 && Y < 4 ? Y * 4 + X : -1;
 }
 FReply SDzObwod::OnMouseButtonDown(const FGeometry& G, const FPointerEvent& Z)
 {
 	if (Z.GetEffectingButton() != EKeys::LeftMouseButton) return FReply::Handled();
-	bKlawisze = false; const int32 I = Pod(G, Z.GetScreenSpacePosition()); if (I >= 0 && OnKafelek) OnKafelek(I); return FReply::Handled();
+	bKlawisze = false; const int32 I = Pod(G, FVector2D(Z.GetScreenSpacePosition())); if (I >= 0 && OnKafelek) OnKafelek(I); return FReply::Handled();
 }
-FReply SDzObwod::OnMouseMove(const FGeometry& G, const FPointerEvent& Z) { bKlawisze = false; Wybrany = Pod(G, Z.GetScreenSpacePosition()); return FReply::Unhandled(); }
+FReply SDzObwod::OnMouseMove(const FGeometry& G, const FPointerEvent& Z) { bKlawisze = false; Wybrany = Pod(G, FVector2D(Z.GetScreenSpacePosition())); return FReply::Unhandled(); }
 void SDzObwod::OnMouseLeave(const FPointerEvent& Z) { SLeafWidget::OnMouseLeave(Z); if (!bKlawisze) Wybrany = -1; }
 bool SDzObwod::Klawisz(const FKey& Kl)
 {
@@ -232,15 +232,15 @@ int32 SDzObwod::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FSlate
 void SDzZamek::Construct(const FArguments& A) { Styl = A._Styl; Dane = A._Dane; OnZab = A._OnZab; SetCursor(EMouseCursor::Hand); }
 int32 SDzZamek::Pod(const FGeometry& G, const FVector2D& Ekran) const
 {
-	const FVector2D P = G.AbsoluteToLocal(Ekran) / double(U); if (P.Y < 126.) return -1;
+	const FVector2D P = FVector2D(G.AbsoluteToLocal(Ekran)) / double(U); if (P.Y < 126.) return -1;
 	const int32 I = FMath::FloorToInt((P.X - 55.) / 46.); return I >= 0 && I < 5 ? I : -1;
 }
 FReply SDzZamek::OnMouseButtonDown(const FGeometry& G, const FPointerEvent& Z)
 {
 	if (Z.GetEffectingButton() != EKeys::LeftMouseButton) return FReply::Handled();
-	bKlawisze = false; const int32 I = Pod(G, Z.GetScreenSpacePosition()); if (I >= 0 && OnZab) OnZab(I); return FReply::Handled();
+	bKlawisze = false; const int32 I = Pod(G, FVector2D(Z.GetScreenSpacePosition())); if (I >= 0 && OnZab) OnZab(I); return FReply::Handled();
 }
-FReply SDzZamek::OnMouseMove(const FGeometry& G, const FPointerEvent& Z) { bKlawisze = false; Wybrany = Pod(G, Z.GetScreenSpacePosition()); return FReply::Unhandled(); }
+FReply SDzZamek::OnMouseMove(const FGeometry& G, const FPointerEvent& Z) { bKlawisze = false; Wybrany = Pod(G, FVector2D(Z.GetScreenSpacePosition())); return FReply::Unhandled(); }
 void SDzZamek::OnMouseLeave(const FPointerEvent& Z) { SLeafWidget::OnMouseLeave(Z); if (!bKlawisze) Wybrany = -1; }
 bool SDzZamek::Klawisz(const FKey& Kl)
 {
@@ -293,14 +293,14 @@ int32 SDzZamek::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FSlate
 int32 SDzWskaznik::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FSlateRect& Obszar, FSlateWindowElementList& Lista, int32 Warstwa, const FWidgetStyle& W, bool bWlaczony) const
 {
 	const TSharedPtr<SWidget> C = Cel ? Cel() : nullptr; if (!C.IsValid()) return Warstwa;
-	const FGeometry& P = C->GetPaintSpaceGeometry(); const FVector2D Od = G.AbsoluteToLocal(P.LocalToAbsolute(FVector2D(-5., -5.))), Do = G.AbsoluteToLocal(P.LocalToAbsolute(P.GetLocalSize() + FVector2D(5., 5.)));
+	const FGeometry& P = C->GetPaintSpaceGeometry(); const FVector2D Od(G.AbsoluteToLocal(P.LocalToAbsolute(FVector2D(-5., -5.)))), Do(G.AbsoluteToLocal(P.LocalToAbsolute(FVector2D(P.GetLocalSize()) + FVector2D(5., 5.))));
 	const FVector2f A(float(Od.X), float(Od.Y)), B(float(Do.X), float(Do.Y)); if (B.X - A.X < 12.f) return Warstwa;
 	const FLinearColor K = DzBarwa::Bursztyn(); TArray<FVector2f> L = { A, FVector2f(B.X, A.Y), B, FVector2f(A.X, B.Y), A };
 	FSlateDrawElement::MakeLines(Lista, Warstwa + 1, G.ToPaintGeometry(), MoveTemp(L), ESlateDrawEffect::None, K, true, 3.f); return Warstwa + 1;
 }
 int32 SDzPasek::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FSlateRect& Obszar, FSlateWindowElementList& Lista, int32 Warstwa, const FWidgetStyle& W, bool bWlaczony) const
 {
-	const FVector2D L = G.GetLocalSize(); const float V = FMath::Clamp(Ile ? Ile() : 0.f, 0.f, 1.f);
+	const FVector2D L(G.GetLocalSize()); const float V = FMath::Clamp(Ile ? Ile() : 0.f, 0.f, 1.f);
 	FDzPisak P(*Styl, G, Lista, Warstwa + 1, false, 1.f); P.Prostokat(FVector2f(0.f, 0.f), FVector2f(float(L.X), float(L.Y)), DzBarwa::Hex(0x4a4541, .9f)); if (V > 0.f) P.Prostokat(FVector2f(0.f, 0.f), FVector2f(float(L.X) * V, float(L.Y)), V >= 1.f ? DzBarwa::Zielen() : DzBarwa::Bursztyn());
 	return P.Warstwa;
 }

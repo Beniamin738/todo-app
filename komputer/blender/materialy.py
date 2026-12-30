@@ -130,8 +130,8 @@ def wypal(klucze=None, cel=TEX):
             for di in (-1, 0, 1, 2):
                 i = i0 + di; q = los[j % ny, i % nx]; ex = (x - (i + .5 + pz + (q[..., 0] - .5) * .05)) / nx * 20; ey = (y - (j + .5 + (q[..., 1] - .5) * .05)) / ny * 20; d = np.hypot(ex, ey); w = d < RR
                 t = np.clip(d / RR, 0, 1) * 20; k = np.floor(t).astype(int); wiersz = (j % ny) * nx + i % nx; f = t - k; z = tab[wiersz, k] * (1 - f) + tab[wiersz, k + 1] * f
-                a = (.030 * z + .010 * np.sin(d / RR * PI)) * sm(0, .22, d / RR); e = np.maximum(d, .04); sx = np.where(w, ex / e * a, sx); sy = np.where(w, ey / e * a, sy); odl = np.where(w, d / RR, odl); ton = np.where(w, q[..., 2] + .35 * z, ton)
-        b = T.chmury(3, 1.5); brzeg = sm(.86, 1, odl); bc = L('#cdc6b4') * (1 + .05 * (ton - .5) - .10 * brzeg + .015 * b)[..., None]; R_ = T.kreski(70, .05, .5, luk=.4)
+                a = (.040 * z + .022 * np.sin(d / RR * PI)) * sm(0, .22, d / RR); e = np.maximum(d, .04); sx = np.where(w, ex / e * a, sx); sy = np.where(w, ey / e * a, sy); odl = np.where(w, d / RR, odl); ton = np.where(w, q[..., 2] + .35 * z, ton)
+        b = T.chmury(3, 1.5); brzeg = sm(.86, 1, odl); bc = L('#cdc6b4') * (1 + .05 * (ton - .5) - .16 * brzeg + .015 * b)[..., None]; R_ = T.kreski(70, .05, .5, luk=.4)
         return dict(bc=mix(bc, L('#a58f68'), .10 * sm(0, 2.5, b)), r=.22 + .03 * (ton - .5) + .05 * brzeg + .02 * b + .05 * R_, m=1., g=[-np.stack([sx, sy], -1), T.nachylenie(R_, mm=-.01)], ao=1 - .15 * brzeg)
 
     def odlew(T, kol, r, m, wys=.10, jasne=None, f=110, nal=.3):

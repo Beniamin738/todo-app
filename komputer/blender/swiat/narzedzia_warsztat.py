@@ -11,22 +11,24 @@ def _pory(P, rng, w, n, r):
 
 
 def gabka_0():
-    rng = np.random.default_rng(5); m = Model(); w = (1.08, .27, .7); P = Pole((-.6, -.03, -.41), (.6, .34, .41), .0125); P.dodaj(pud((0, .135, 0), w, .05)); X, Y, Z = P.siatka_osi(); P.d = (P.d + .035 * np.exp(-(X / .16) ** 2) * np.clip(np.abs(Z) / .35, 0, 1) ** 2).astype('f4'); _pory(P, rng, w, 420, (.012, .045)); P.szum(.006, 9, 1); m.d('cloth', P.siatka(9000))
-    Q = Pole((-.6, .24, -.41), (.6, .4, .41), .0125); Q.dodaj(pud((0, .31, 0), (1.09, .075, .71), .025)); X, Y, Z = Q.siatka_osi(); Q.d = (Q.d + .035 * np.exp(-(X / .16) ** 2) * np.clip(np.abs(Z) / .35, 0, 1) ** 2).astype('f4'); Q.szum(.016, 26, 3).szum(.01, 11, 8); m.d('w_zielony', Q.siatka(3600)); f = lambda x, y, z: (x, y + .05 * x * x, z)
-    for q in m.b: n = q[1].n; q[1] = gnij(q[1], f); q[1].n = n; q[1].kat = 180
-    return m
+    rng = np.random.default_rng(5); m = Model(); w = (1.08, .27, .7); P = Pole((-.6, -.03, -.41), (.6, .34, .41), .0115); P.dodaj(pud((0, .135, 0), w, .05)); X, Y, Z = P.siatka_osi(); tal = lambda X, Z: .035 * np.exp(-(X / .16) ** 2) * np.clip(np.abs(Z) / .35, 0, 1) ** 2; P.d = (P.d + tal(X, Z)).astype('f4'); _pory(P, rng, w, 800, (.008, .034)); P.szum(.008, 22, 1); f = lambda x, y, z: (x, y + .05 * x * x, z)
+    g = P.siatka(8500); n = g.n; g = gnij(g, f); g.n = n; g.kat = 180; m.d('n_gabka', g); Q = Pole((-.6, .24, -.41), (.6, .4, .41), .0125); Q.dodaj(pud((0, .3, 0), (1.09, .07, .71), .02)); X, Y, Z = Q.siatka_osi(); Q.d = (Q.d + tal(X, Z)).astype('f4'); Q.szum(.009, 30, 3); g = Q.siatka(2000); n = g.n; g = gnij(g, f); g.n = n; g.kat = 180; m.d('n_zmywak', g); g = []
+    for i in range(620):  # splątane włókna zmywaka
+        k = rng.random() < .55; x, z = (rng.random() - .5) * 1.06, (rng.random() - .5) * .68; y = .333 + .05 * x * x
+        if not k: a = rng.integers(4); x, z = ((x, .355 * (1 if a % 2 else -1)) if a < 2 else (.545 * (1 if a % 2 else -1), z)); y = .27 + .06 * rng.random() + .05 * x * x
+        a = rng.random() * PI2; l = .05 + .06 * rng.random(); d = np.array([math.cos(a) * l, .008 * rng.random(), math.sin(a) * l]); p = np.array([x, y, z]); q = np.array([-d[2], 0, d[0]]) * .05; u = np.array([0, .016, 0]); g.append(S([p - d - q, p - d + q, p + u, p + d - q, p + d + q, p + u + q * 2], [(0, 1, 5, 2), (2, 5, 4, 3), (2, 5, 1, 0), (3, 4, 5, 2)], None, 180))
+    m.d('n_zmywak', polacz(g)); m.b[-1][1].kat = 20; return m
 
 
 def gabka_1():
-    rng = np.random.default_rng(8); m = Model(); P = Pole((-.72, -.03, -.46), (.72, .56, .46), .0165); P.dodaj(pud((-.33, .26, 0), (.66, .5, .8), .14)).dodaj(pud((.33, .26, 0), (.66, .5, .8), .14), .1); X, Y, Z = P.siatka_osi(); P.d = (P.d + .07 * np.exp(-(X / .13) ** 2)).astype('f4'); _pory(P, rng, (1.3, .5, .8), 520, (.016, .075)); P.szum(.012, 7, 1); m.d('w_żółty', P.siatka(11000)); piana(m, rng, [(-.55, .03, .35), (.5, .03, .38), (.6, .05, -.1), (-.2, .02, .42)], 1500, 24); return m
+    rng = np.random.default_rng(8); m = Model(); P = Pole((-.72, -.03, -.46), (.72, .56, .46), .0155); P.dodaj(pud((-.34, .26, 0), (.68, .5, .8), .2)).dodaj(pud((.34, .26, 0), (.68, .5, .8), .2), .16).dodaj(pud((0, .26, 0), (.6, .42, .62), .15), .12); _pory(P, rng, (1.34, .5, .8), 900, (.012, .06)); P.szum(.012, 18, 1); m.d('n_gabka', P.siatka(10500)); piana(m, rng, [(-.55, .03, .4), (-.4, .03, .42), (.5, .03, .42), (.66, .05, -.1), (.68, .04, .1)], 3300, 170); return m
 
 
-def piana(m, rng, srod, tri=2600, ile_=60, r=.12, luzem=14):
-    """Piana: grona kulek zlane w jedną siatkę i kilka luźnych baniek"""
-    C = np.array(srod, float); lo, hi = C.min(0) - r * 2.2, C.max(0) + r * 2.2; lo[1] = max(lo[1], -.03); P = Pole(lo, hi, .014)
-    for _ in range(ile_): p = C[rng.integers(len(C))] + rng.normal(0, r * .55, 3); q = r * (.16 + .5 * rng.random() ** 2); p[1] = max(p[1], q * .5); P.dodaj(elip(p, q), .008)
-    P.przetnij(((lambda X, Y, Z: -Y + X * 0 + Z * 0), None)); m.d('white', P.siatka(tri))
-    for _ in range(luzem): p = C[rng.integers(len(C))] + rng.normal(0, r * .9, 3); q = r * (.08 + .14 * rng.random()); p[1] = max(p[1], q); m.d('glass', kulka(q, n=1), T(*p))
+def piana(m, rng, srod, tri=2600, ile_=60, r=.09):
+    """Piana: gęste grona drobnych baniek zlane w jedną siatkę"""
+    C = np.array(srod, float); lo, hi = C.min(0) - r * 2.2, C.max(0) + r * 2.2; lo[1] = max(lo[1], -.03); P = Pole(lo, hi, .0115)
+    for _ in range(ile_): p = C[rng.integers(len(C))] + rng.normal(0, 1, 3) * [r * .8, r * .5, r * .8]; q = .013 + .034 * rng.random() ** 2; p[1] = max(abs(p[1] - .03), q * .6); P.dodaj(elip(p, q), .004)
+    P.przetnij(((lambda X, Y, Z: -Y + X * 0 + Z * 0), None)); g = P.siatka(tri); m.d('n_piana', g)
 
 
 def szczotka():
@@ -37,9 +39,9 @@ def szczotka():
     for i in range(15):
         for j in range(5):
             X = -.84 + i * .12; W_ = w((X + 1.02) / 2.04) * .42; Z = (j - 2) / 2 * W_; m.d('czern', cyl(.03, .006, None, 8), T(X, .318, Z)); c = np.array([X, .33, Z])
-            for k in range(5):
-                a = k * 1.26 + i; b = c + [.016 * math.cos(a), 0, .016 * math.sin(a)]; e = np.array([X * 1.05 + .035 * math.cos(a) + rng.normal(0, .012), max(0, .012 * rng.random()), Z * 1.22 + .035 * math.sin(a) + rng.normal(0, .012)]); m.d('cream', lathe([[.013, 0], [.012, .6], [.006, 1], [0, 1]], 4, 0), Sk(1, float(np.linalg.norm(e - b)), 1), wzdluz(b, e))
-    piana(m, rng, [(-.7, .08, .3), (-.3, .06, .34), (.2, .07, .32), (.65, .08, .28), (-.85, .06, -.05), (.85, .1, 0), (0, .05, -.33)], 3800, 90, .13, 16); return m
+            for k in range(8):
+                a = k * .785 + i; b = c + [.016 * math.cos(a), 0, .016 * math.sin(a)]; e = np.array([X * 1.05 + .035 * math.cos(a) + rng.normal(0, .012), max(0, .012 * rng.random()), Z * 1.22 + .035 * math.sin(a) + rng.normal(0, .012)]); m.d('cream', lathe([[.0125, 0], [.0125, .6], [.009, 1]], 3, 0), Sk(1, float(np.linalg.norm(e - b)), 1), wzdluz(b, e))
+    piana(m, rng, [(-.7, .08, .3), (-.3, .06, .34), (.2, .07, .32), (.65, .08, .28), (-.85, .06, -.05), (.85, .1, 0), (0, .05, -.33)], 5200, 330); return m
 
 
 def parowa():
@@ -49,7 +51,7 @@ def parowa():
     m.d('brass', lathe([[.012, .06], [.03, .06], [.035, .1], [0, .12]])); m.d('czern', rowkowany([[0, .25], [.085, .25], [.09, .28], [.09, .4], [.07, .43], [0, .43]], 14, .008, 84, .4, .27, .41)); m.d('steel', cyl(.045, .5), T(0, .62, 0)); m.d('czern', lathe([[0, .78], [.075, .78], [.12, .92], [.13, .98], [0, .98]]))
     P = Pole((-.42, .85, -.45), (.42, 2.25, 1.0), .0145); P.dodaj(kaps((0, 1.02, .02), (0, 1.35, .05), .13, .3)).dodaj(elip((0, 1.55, .08), (.36, .55, .38)), .12).dodaj(kaps((0, 1.25, .3), (0, 1.38, .72), .11, .1), .08).dodaj(kaps((0, 1.38, .72), (0, 1.8, .78), .1, .1), .06).dodaj(kaps((0, 1.8, .78), (0, 1.98, .3), .1, .13), .1); rowek(P, lambda X, Y, Z: X, .008, .014); rowek(P, lambda X, Y, Z: Y - 1.18 - .25 * Z, .008, .014)
     g = P.siatka(6500); c = srodki(g); g.mf = ['czern' if q[1] < 1.18 + .25 * q[2] else 'cream' for q in c]; m.d('cream', g); G = nakladka(P, lambda X, Y, Z: np.maximum(np.maximum(.55 - Z, 1.36 - Y), Y - 1.86), .013); Y = P.siatka_osi()[1]; G.d = (G.d + .01 * (np.abs(((Y * 16) % 1) - .5) < .16)).astype('f4'); m.d('rubber', G.siatka(900))
-    m.d('red', box(.09, .22, .07, .025), R('x', -8), T(0, 1.56, .665)); m.d('czern', rowkowany([[0, 0], [.13, 0], [.135, .02], [.13, .14], [.1, .17], [0, .17]], 10, .018, 80, .4, .01, .14), R('x', -40), T(0, 1.86, -.24)); m.d('white', napis('PARA', .09, .006), R('y', 90), T(.352, 1.62, .06)); m.d('red', extr([(-.05, -.045), (.05, -.045), (0, .045)], .006, {'bevel': .001}), R('y', 90), T(.35, 1.47, .06)); m.d('rubber', przewod([(0, 1.95, .5), (.02, 2.2, .75), (.15, 2.3, 1.0), (.4, 2.15, 1.25)], .035)); m.d('czern', lathe([[0, 0], [.06, 0], [.05, .16], [0, .16]]), wzdluz((0, 1.9, .47), (.01, 2.1, .65)))
+    m.d('red', box(.09, .22, .07, .025), R('x', -8), T(0, 1.56, .665)); m.d('czern', rowkowany([[0, 0], [.13, 0], [.135, .02], [.13, .14], [.1, .17], [0, .17]], 10, .018, 80, .4, .01, .14), R('x', -40), T(0, 1.86, -.24)); m.d('w_czerwony', extr(B._lagodnie([(-.15, -.07), (.15, -.07), (.15, .07), (-.15, .07)], .03), .05, {'bevel': .006}), R('y', 90), T(.345, 1.58, .08)); m.d('white', napis('PARA', .07, .006), R('y', 90), T(.37, 1.58, .08)); m.d('rubber', przewod([(0, 1.95, .5), (.02, 2.2, .75), (.15, 2.3, 1.0), (.4, 2.15, 1.25)], .035)); m.d('czern', lathe([[0, 0], [.06, 0], [.05, .16], [0, .16]]), wzdluz((0, 1.9, .47), (.01, 2.1, .65)))
     return m
 
 
@@ -92,7 +94,7 @@ def odrdzewiacz():
 
 
 def tryskawka():
-    m = Model(); r = .033; m.d('glass', przewod([(0, .03, 0), (.0, .22, 0), (.03, .46, 0), (.2, .62, 0), (.42, .56, 0), (.6, .66, 0), (.66, .95, 0)], .03, .05, 12)); A = T(.66, .9, 0); k = Model(); k.d('rubber', lathe([[0, 0], [.1, 0], [.125, .16], [0, .16]])); k.d('glass', lathe([[0, .1], [.14, .1], [.15, .12], [.13, .15], [.125, .34], [.16, .46], [.42, 1.2], [.43, 1.28], [.38, 1.34], [0, 1.35]], 40, .03)); k.d('lime', lathe([[0, .5], [.16, .5], [.36, 1.08], [.4, 1.2], [.4, 1.28], [.36, 1.32], [0, 1.32]], 36, .02)) if 0 else k.d('water', lathe([[0, .7], [.225, .7], [.395, 1.2], [.4, 1.28], [.36, 1.32], [0, 1.325]], 36, .02))
+    m = Model(); r = .033; m.d('glass', przewod([(0, .03, 0), (.0, .22, 0), (.03, .46, 0), (.2, .62, 0), (.42, .56, 0), (.6, .66, 0), (.66, .95, 0)], .03, .05, 12)); A = T(.66, .9, 0); k = Model(); k.d('rubber', lathe([[0, 0], [.1, 0], [.125, .16], [0, .16]])); k.d('glass', lathe([[0, .1], [.14, .1], [.15, .12], [.13, .15], [.125, .34], [.16, .46], [.42, 1.2], [.43, 1.28], [.38, 1.34], [0, 1.35]], 40, .03)); k.d('water', lathe([[0, .7], [.225, .7], [.395, 1.2], [.4, 1.28], [.36, 1.32], [0, 1.325]], 36, .02))
     f = lambda y: .16 + (y - .46) * .26 / .74 + .003
     for i in range(6): y = .62 + i * .1; k.d('white', S(*(lambda w: (w.v, w.f))(B.walek(f(y), .008, -.2, .4 if i % 2 else .7))), T(0, y, 0))
     k.d('white', napis('250 ml', .07, .004), R('z', 180), R('x', 19.4), T(0, 1.02, f(1.02) + .002), R('y', -25)); k.d('steel', ring(.145, .128, .04), T(0, .3, 0)); k.d('steel', box(.05, .05, .1, .01), T(0, .3, .17)); m.wez(k, R('z', -14), A); _polej(m, (0, .012, 0)); return m.m(R('y', 0), R('x', 12), R('z', -6))
@@ -122,7 +124,7 @@ def lakierniczy(lv):
     m = Model(); kor, met, kub = [('alu', 'brass', 'alu'), ('alu', 'chrome', 'white'), ('steel', 'chrome', 'alu'), ('blue', 'chrome', 'glass')][lv]; k = [.9, .8, 1.15, 1.2][lv]
     m.d(met, lathe([[.02, .06], [.035, .03], [.07, .03], [.105, .05], [.13, .1], [.135, .16], [0, .16]])); m.d('steel', lathe([[.007, .0], [.012, 0], [.026, .05], [0, .06]])); m.d('czern', cyl(.022, .004), T(0, .032, 0))
     for s in (-1, 1): m.d(met, extr([(.055, .05), (.125, .06), (.125, .0), (.1, -.015), (.075, .01)], .075, {'bevel': .012}), Sk(s, 1), T(0, .012, 0)); m.d('czern', cyl(.007, .004, None, 8), R('z', 50 * s), T(s * .082, .004, 0))
-    m.d(met, radelko(.142, .12, 30, .011), T(0, .22, 0)); m.d(met, ring(.14, .05, .03), T(0, .3, 0))
+    m.d(met, radelko(.142, .12, 22, .012), T(0, .22, 0)); m.d(met, ring(.14, .05, .03), T(0, .3, 0))
     P = Pole((-.2, .28, -.34), (.2, 1.3, 1.2), .0115); _raczka(P, 1.0 if lv else .9)
     if lv: P.dodaj(wal((0, .5, 0), (0, .5, -.24), .075, .01), .04)
     else: P.dodaj(wal((0, .45, 0), (0, .45, .2), .075, .01), .04)
@@ -183,22 +185,16 @@ def wanna():
     for x in (-1, 1):
         for z in (-1, 1): m.wez(sruba(.045, 'krzyz', 'brass'), R('x', 90 * z), T(x * 1.6, y, z * (D / 2 + .055)))
     for s in (-1, 1):  # szyny i elektrody
-        X = s * 1.36; m.d('brass', cyl(.045, D + .3), R('x', 90), T(X, y + .1, 0)); [m.d('brass', kulka(.075), T(X, y + .1, z * (D / 2 + .17))) for z in (-1, 1)]; g = zageszcz(box(.05, 1.45, 1.35, .012), .16); g = gnij(g, lambda x, a, z: (x + .012 * math.sin(z * 7 + a * 5), a, z)); q = srodki(g); n = B.szum(q, 5, s) * .6 + B.szum(q, 17) * .4; g.mf = ['iron' if b[1] > .5 + a * .1 else ('stmos' if s > 0 else 'carbon') if a > (.42 if s > 0 else .3) else 'iron' for b, a in zip(q, n)]; m.d('iron', g, T(X, 1.32, 0))
+        X = s * 1.36; m.d('brass', cyl(.045, D + .3), R('x', 90), T(X, y + .1, 0)); [m.d('brass', kulka(.075), T(X, y + .1, z * (D / 2 + .17))) for z in (-1, 1)]; g = zageszcz(box(.05, 1.45, 1.35, .012), .22); g = gnij(g, lambda x, a, z: (x + .012 * math.sin(z * 7 + a * 5), a, z)); q = srodki(g); n = B.szum(q, 5, s) * .6 + B.szum(q, 17) * .4; g.mf = ['iron' if b[1] > .5 + a * .1 else ('stmos' if s > 0 else 'carbon') if a > (.42 if s > 0 else .3) else 'iron' for b, a in zip(q, n)]; m.d('iron', g, T(X, 1.32, 0))
         for z in (-.4, .4): m.d('brass', extr([(-.07, 0), (.07, 0), (.07, .3), (.045, .36), (-.045, .36), (-.07, .3)], .035, {'bevel': .006, 'holes': [{'c': [0, .26, .046]}]}), T(X, y - .16, z)); m.wez(sruba(.04, 'szesc', 'nickel'), R('z', -90 * s), T(X + s * .035, 1.96, z) )
         kol = 'red' if s > 0 else 'czern'; A = R('z', -38 * s); m.wez(_krokodylek(kol), Sk(1.25), A, T(X, y + .1, .72)); e = A @ Vector((0, .75, 0)); e = (X + e[0], y + .1 + e[1], .72); m.d(kol, przewod([e, (e[0] + s * .2, e[1] + .08, .76), (s * 2.12, y - .3, .86), (s * 2.1, .9, 1.0), (s * 1.95, .12, 1.1), (s * 1.55, .05, 1.4), (s * .9, .05, 1.5)], .042, .11, 9))
         m.d('cream', box(.36, .2, .012, .003), T(s * 1.2, 1.88, D / 2 + .036)); m.d('red' if s > 0 else 'czern', napis('+' if s > 0 else '–', .17, .004), T(s * 1.2, 1.88, D / 2 + .042))
-    m.d('papier', box(1.0, .34, .008, .002), R('z', -1.5), T(0, .42, D / 2 + .035)); m.d('czern', napis('SODA · 12 V · 2 A', .1, .004), R('z', -1.5), T(0, .42, D / 2 + .039)); return m
+    m.d('papier', box(1.35, .3, .008, .002), R('z', -1.5), T(0, .42, D / 2 + .035)); m.d('czern', napis('SODA · 12 V · 2 A', .1, .004), R('z', -1.5), T(0, .42, D / 2 + .039)); return m
 
 
 def sciereczka():
-    N, M_ = 88, 30; pr = np.array([[0, 0], [.25, .0], [.38, .03], [.41, .14], [.33, .3], [.2, .46], [.15, .56], [.18, .66], [.33, .82], [.47, .93], [.56, .97]]); L = krzywa(np.c_[pr, np.zeros(len(pr))], krok=.045); n = len(L); v = []
-    for wew in (0, 1):
-        for i, (r, y, _) in enumerate(L):
-            t = i / (n - 1); a = np.arange(N) / N * PI2; am = .015 + .1 * max(0, t - .22) ** 1.1; f = np.sin(a * 9 + 1.5 * np.sin(a * 2 + 1)) * .7 + np.sin(a * 15 + 2 * t) * .3; q = r * (1 + 1.6 * am * f) + (.02 * np.sin(a * 3 + 1)) * t - wew * .012 * (1 if r > .05 else 0); h = y + wew * .012 + t ** 3 * (.09 * np.sin(a * 4) + .07 * np.sin(a * 2 + 2)) + .012 * np.sin(a * 5 + r * 14) * (r > .05) * (t < .5) * (1 - (t < .16)); v += [(float(x), float(b), float(z)) for x, b, z in zip(q * np.sin(a), np.broadcast_to(h, a.shape), q * np.cos(a))]
-    f = []
-    for i in range(n - 1):
-        for j in range(N): k = (j + 1) % N; f.append((i * N + j, (i + 1) * N + j, (i + 1) * N + k, i * N + k)); o = n * N; f.append((o + i * N + j, o + i * N + k, o + (i + 1) * N + k, o + (i + 1) * N + j))
-    b = (n - 1) * N; f += [(b + j, n * N + b + j, n * N + b + (j + 1) % N, b + (j + 1) % N) for j in range(N)]; g = S(v, [q[::-1] for q in f], None, 80); m = Model().d('cloth', g); e = np.array(v[b:b + N]); m.d('w_czerwony', przeciagnij(np.vstack([e * .985, e[:1] * .985]), kolo(.009, 5), True)); return m.m(R('z', -8))
+    """Flanela zebrana wokół tamponu: czubek na dole"""
+    g = tkanina(2.5, 2.5, 46, [kulka(.36, n=3).przesun(0, 1.3, 0)], 34, 1.75, .4, .016, .25, .2, 4); y1 = g.v[:, 1].max(); f = lambda x, y, z: (x * (1 - .45 * min(1, max(0, (y1 - y - .35) / .5))), y1 - y, -z * (1 - .45 * min(1, max(0, (y1 - y - .35) / .5)))); r = [f(*p) for p in g.rab]; return Model().d('n_flanela', gnij(g, f)).d('cream', przeciagnij(np.array(r[::1] + r[:1]), kolo(.013, 4), True)).m(R('z', -8))
 
 
 _z = {'kat': (-.6, .3)}; _p = {'kat': (.7, .35)}

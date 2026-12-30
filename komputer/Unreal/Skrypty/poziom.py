@@ -1,4 +1,5 @@
-"""Pusty poziom /Game/Mapy/Lombard: scenę składa w grze ADzLombard. Tu tylko start gracza, światło nieba i obróbka obrazu.
+"""Pusty poziom /Game/Mapy/Lombard: scenę składa w grze ADzLombard. Tu tylko start gracza i obróbka obrazu. Światło nieba też stawia ADzLombard
+(zdejmuje nim ułożony pokój); drugie w poziomie by się z nim biło, bo silnik używa jednego.
 Ponowne uruchomienie niczego nie psuje: poziom w dobrej wersji zostaje."""
 import os, sys
 sys.dont_write_bytecode = True
@@ -9,7 +10,7 @@ if _TU not in sys.path: sys.path.insert(0, _TU)
 import przygotuj as P
 from materialy_ue import pisz, ustaw, wartosc, E
 
-WERSJA, MAPA = 2, '/Game/Mapy/Lombard'
+WERSJA, MAPA = 3, '/Game/Mapy/Lombard'
 ZNAK = os.path.join(P.U, 'Saved', 'DzImport', 'poziom.txt')
 
 
@@ -37,11 +38,9 @@ def _postaw(klasa, nazwa, poz, obrot=(0, 0, 0)):
     return o
 
 
-def _punkty():
-    """(środek pokoju, miejsce startu) z dane/swiat.json w cm Unreala; przepis: x w prawo, y w górę, z do patrzącego, 1 = 10 cm"""
-    m = ((P.json_z(os.path.join(P.DANE, 'swiat.json'), {}) or {}).get('miejsca') or {}); L = [q.get('pos') for q in (m.values() if isinstance(m, dict) else m) if isinstance(q, dict) and isinstance(q.get('pos'), list)]
-    if not L: return (0, 60, 150), (0, 150, 160)
-    sr = [sum(q[i] for q in L) / len(L) for i in range(3)]; return (sr[0] * 10, sr[2] * 10, max(120, sr[1] * 10)), (L[0][0] * 10, L[0][2] * 10, L[0][1] * 10)
+def _start():
+    """Miejsce pierwszego widoku z dane/swiat.json w cm Unreala; przepis: x w prawo, y w górę, z do patrzącego, 1 = 10 cm. Kamerę i tak ustawia gra"""
+    p = (((P.json_z(os.path.join(P.DANE, 'swiat.json'), {}) or {}).get('miejsca') or {}).get('Stol') or {}).get('pos') or (15.5, 14.6, -10.6); return p[0] * 10, p[2] * 10, p[1] * 10
 
 
 def _obraz(v):
@@ -51,14 +50,6 @@ def _obraz(v):
                      dynamic_global_illumination_method=wartosc('DynamicGlobalIlluminationMethod', 'NONE')).items():
         if w is not None: ustaw(s, **{'override_' + k: True, k: w})
     ustaw(v, wazne=True, settings=s, unbound=True); ustaw(v, priority=0., blend_weight=1.)
-
-
-def _niebo(a):
-    """Ruchome, bez Lumen: raz przechwytuje ułożony pokój (robi to gra, RecaptureSky). Próg odległości musi być mały, inaczej widzi tylko to, co dalej niż 1,5 km"""
-    c = a.get_editor_property('light_component')
-    try: c.set_mobility(unreal.ComponentMobility.MOVABLE)
-    except Exception: ustaw(c, mobility=unreal.ComponentMobility.MOVABLE)
-    ustaw(c, source_type=wartosc('SkyLightSourceType', 'SLS_CAPTURED_SCENE'), sky_distance_threshold=20., real_time_capture=False, lower_hemisphere_is_black=False, cast_shadows=False, cubemap_resolution=128, intensity=1.)
 
 
 def ustaw_domyslny():
@@ -71,10 +62,10 @@ def ustaw_domyslny():
 
 
 def zbuduj(od_nowa=False):
-    ustaw_domyslny(); srodek, start = _punkty(); opis = f'{WERSJA} {srodek} {start}'
+    ustaw_domyslny(); start = _start(); opis = f'{WERSJA} {start}'
     if E().does_asset_exist(MAPA) and not od_nowa and os.path.exists(ZNAK) and P.czytaj(ZNAK).decode('utf8') == opis: pisz('poziom: już gotowy'); return False
     if E().does_asset_exist(MAPA) and not E().delete_asset(MAPA): pisz('poziom: starego nie dało się usunąć, nadpisuję', True)
-    _nowy(); _postaw(unreal.PlayerStart, 'DzStart', start, (0, 0, -90)); _obraz(_postaw(unreal.PostProcessVolume, 'DzObraz', (0, 0, 0))); _niebo(_postaw(unreal.SkyLight, 'DzNiebo', srodek))
+    _nowy(); _postaw(unreal.PlayerStart, 'DzStart', start, (0, 0, -90)); _obraz(_postaw(unreal.PostProcessVolume, 'DzObraz', (0, 0, 0)))
     ok = False
     for f in (lambda: unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level(), lambda: unreal.EditorLevelLibrary.save_current_level(), lambda: E().save_asset(MAPA, False)):
         try: ok = bool(f())

@@ -1,4 +1,4 @@
-// Menu główne i pięć miejsc lombardu
+﻿// Menu główne i pięć miejsc lombardu
 #include "DzEkrany.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"

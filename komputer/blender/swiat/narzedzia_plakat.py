@@ -39,10 +39,13 @@ def scena(kat):
 
 
 def rycina(kat):
-    from PIL import Image, ImageFilter, ImageFont, ImageDraw
+    from PIL import Image, ImageFont, ImageDraw
     K = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); rng = np.random.default_rng(12)
     def wcz(p): im = Image.open(p); a = np.asarray(im).astype('f4'); return a / (65535 if a.max() > 255 else 255)
-    G = lambda a, r: np.asarray(Image.fromarray(a.astype('f4'), 'F').filter(ImageFilter.GaussianBlur(r))) if r else a
+    def G(a, r):  # rozmycie Gaussa
+        k = max(1, int(r * 3)); w = np.exp(-.5 * (np.arange(-k, k + 1) / r) ** 2); w /= w.sum(); a = a.astype('f4')
+        for o in (0, 1): a = np.pad(a, [(k, k) if i == o else (0, 0) for i in (0, 1)], 'edge'); a = np.apply_along_axis(lambda q: np.convolve(q, w, 'valid'), o, a)
+        return a
     L4, N4 = wcz(kat + '/plakat_L.png'), wcz(kat + '/plakat_N.png'); A = L4[..., 3]; L = np.clip(L4[..., :3].mean(2), 0, 1); L = np.clip(L * 1.5, 0, 1) ** .55; n = N4[..., :3] * 2 - 1; nx, ny = G(n[..., 0] * A, 3), G(-n[..., 2] * A, 3); Y, X = np.mgrid[0:H, 0:W].astype('f4')
     # kreski rylca: linie wzdłuż formy (faza przesunięta wysokością kształtu), grubość ze światła
     ws = G(rng.random((H, W)).astype('f4'), 7); ws = (ws - ws.mean()) / ws.std(); drz = G(rng.random((H, W)).astype('f4'), 1.2); drz = (drz - drz.mean()) / drz.std()
@@ -50,14 +53,14 @@ def rycina(kat):
     # tło: promienie od miejsca ciosów, wyrywane rylcem
     cx, cy = W * .5, H * .34; a = np.arctan2(Y - cy, X - cx); r = np.hypot(X - cx, Y - cy); pr = np.sin(a * 64 + 1.3 * np.sin(a * 7)) + .5 * np.sin(a * 151 + 2) + .25 * ws; sz = np.interp(r, [0, 90, 260, 620], [2, -.05, .38, 1.12]) + .22 * np.sin(a * 13 + r * .008); tlo = 1 / (1 + np.exp(-(pr - sz) * 6)); kont = np.clip(G((A > .5).astype('f4'), 5) * 3, 0, 1); tlo *= 1 - kont
     e = np.abs(np.gradient(G(n[..., 0], .7))[1]) + np.abs(np.gradient(G(n[..., 2], .7))[0]) + np.abs(np.gradient(G(n[..., 1], .7))[1]); ink = ink * (1 - np.clip(e * 5 - .75, 0, 1)); o = np.where(A > .5, ink, tlo)
-    im = Image.fromarray((np.clip(o, 0, 1) * 255).astype('u1')); d = ImageDraw.Draw(im); F = lambda p, w: ImageFont.truetype(f'{os.path.dirname(K)}/fonts/{p}.woff2', w); GT, GR, GX = 'grenze-gotisch-latin-600-normal', 'grenze-latin-600-normal', 'grenze-latin-ext-600-normal'
-    def tekst(t, y, w, f, kol, roz=0):  # rozstrzelony napis na środku; polskie litery z drugiego kroju
-        fa, fb = F(f, w), F(GX, w); q = [(c, fa if ord(c) < 384 and c not in 'ąćęłńśźżĄĆĘŁŃŚŹŻ' else fb) for c in t]; S_ = sum(g.getlength(c) + roz for c, g in q) - roz; x = (W - S_) / 2
+    im = Image.fromarray((np.clip(o, 0, 1) * 255).astype('u1')); d = ImageDraw.Draw(im); F = lambda p, w: ImageFont.truetype(f'{os.path.dirname(K)}/fonts/{p}.woff2', w); GT, GR = 'grenze-gotisch-latin-600-normal', 'grenze-latin-600-normal'
+    def tekst(t, y, w, f, kol, roz=0):  # rozstrzelony napis na środku
+        q = [(c, F(f, w)) for c in t]; S_ = sum(g.getlength(c) + roz for c, g in q) - roz; x = (W - S_) / 2
         for c, g in q: d.text((x, y), c, font=g, fill=kol, anchor='ls'); x += g.getlength(c) + roz
-    y0 = int(H * .735); d.rectangle((0, y0, W, H), fill=236); d.rectangle((0, y0 + 10, W, y0 + 15), fill=0); tekst('RUNDA 12', y0 + 128, 172, GT, 0, 2); d.rectangle((60, y0 + 146, W - 60, y0 + 149), fill=0); tekst('KOWAL  ×  BRZYTWA', y0 + 190, 50, GR, 0, 5); tekst('SALA ZA TORAMI · SOBOTA · 21:00', y0 + 226, 28, GR, 0, 3); tekst('WSTĘP 2 ZŁ', y0 + 256, 24, GX, 0, 4)
-    d.rectangle((0, 0, W, 66), fill=0); tekst('OSTATNIA WALKA SEZONU', 48, 42, GR, 236, 7); o = np.asarray(im).astype('f4') / 255; b = 26; ram = (X < b) | (X > W - b) | (Y < b) | (Y > H - b); o = np.where(ram, .93, o); o = np.where((np.minimum(np.minimum(X, W - X), np.minimum(Y, H - Y)) > b - 6) & ram, 0, o)
+    y0 = int(H * .735); d.rectangle((0, y0, W, H), fill=236); d.rectangle((0, y0 + 10, W, y0 + 15), fill=0); tekst('RUNDA 12', y0 + 126, 162, GT, 0, 2); d.rectangle((60, y0 + 146, W - 60, y0 + 149), fill=0); tekst('KOWAL  ×  BRZYTWA', y0 + 192, 50, GR, 0, 5); tekst('SALA ZA TORAMI · SOBOTA · 21:00', y0 + 231, 28, GR, 0, 3)
+    d.rectangle((0, 0, W, 92), fill=0); tekst('OSTATNIA WALKA SEZONU', 74, 42, GR, 236, 7); o = np.asarray(im).astype('f4') / 255; b = 26; ram = (X < b) | (X > W - b) | (Y < b) | (Y > H - b); o = np.where(ram, .93, o); o = np.where((np.minimum(np.minimum(X, W - X), np.minimum(Y, H - Y)) > b - 6) & ram, 0, o)
     o = np.clip(G(o, .6) + drz * .035 * (o > .2), 0, 1); o = np.where((o < .3) & (drz * .6 + ws * .5 > 2.1), .55, o)  # niedobicia farby
-    ink3, pap = np.array([24, 20, 20.]), np.array([222, 205, 170.]); C = ink3 + (pap - ink3) * o[..., None]; cz = (Y > y0) & (Y < y0 + 146) & (Y > y0 + 16); C = np.where((cz & (o < .5))[..., None], C * .3 + np.array([134, 30, 26.]) * .7, C)  # druga farba: czerwień tytułu
+    ink3, pap = np.array([24, 20, 20.]), np.array([222, 205, 170.]); C = ink3 + (pap - ink3) * o[..., None]; cz = (X > b + 8) & (X < W - b - 8) & (Y > y0) & (Y < y0 + 146) & (Y > y0 + 16); C = np.where((cz & (o < .5))[..., None], C * .3 + np.array([134, 30, 26.]) * .7, C)  # druga farba: czerwień tytułu
     pl = G(rng.random((H, W)).astype('f4'), 60); pl = (pl - pl.min()) / np.ptp(pl); br = np.clip(1 - np.minimum(np.minimum(X, W - X), np.minimum(Y, H - Y)) / 60, 0, 1); k = 1 - .16 * pl - .2 * br ** 2; zg = sum(np.exp(-((q - c) / 1.6) ** 2) for q, c in ((X, W / 2), (Y, H / 3), (Y, H * 2 / 3))); C = C * (k - 0 * zg)[..., None] * np.array([1, .985, .94]) ** (pl[..., None] * 2); C = C + (np.array([200, 186, 156.]) - C) * (zg * (.35 + .25 * np.clip(drz, -1, 1)))[..., None] * .6
     T = K + '/Unreal/Import/Tekstury'; os.makedirs(T, exist_ok=True); sv = lambda a, n, w: Image.fromarray(np.clip(a, 0, 255).astype('u1')).resize(w, Image.LANCZOS).save(f'{T}/T_plakat_{n}.png', optimize=True); sv(C, 'BC', (768, 1024))
     h = zg * 1.4 + ws * .25 + drz * .05; gy, gx = np.gradient(G(h, 1)); q = np.dstack([-gx * 1.2, gy * 1.2, np.ones_like(gx)]); q /= np.linalg.norm(q, axis=2)[..., None]; sv(q * 127.5 + 127.5, 'N', (256, 256)); sv(np.dstack([np.full((H, W), 255.), 185 + 25 * pl - 30 * (1 - o), np.zeros((H, W))]), 'ORM', (256, 256)); Image.fromarray(np.clip(C, 0, 255).astype('u1')).save(kat + '/plakat.png')

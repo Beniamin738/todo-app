@@ -134,7 +134,7 @@ private:
 	TArray<FNaw> NawEkranu, NawOkna; TArray<FNaw>* Zbieram = nullptr; int32 Wybrany = -1;
 	TMap<FString, TWeakPtr<SScrollBox>> Przewijki; TMap<FString, float> Przesuniecia;
 	TArray<FDzOkno> Okna; TArray<dz::Json> Zrodla;
-	float SkalaDpi = 1.f, Wejscie = 1.f, WejscieOkna = 1.f; EDzMiejsce Pokazane = EDzMiejsce::Menu; bool bBrudne = true, bOknoBrudne = true, bByloMenu = false, bBylSchemat = false; int32 StronaPrzewodnika = 0;
+	float SkalaDpi = 1.f, Wejscie = 1.f, WejscieOkna = 1.f; EDzMiejsce Pokazane = EDzMiejsce::Menu; bool bBrudne = true, bNowiny = true, bOknoBrudne = true, bByloMenu = false, bBylSchemat = false; int32 StronaPrzewodnika = 0;
 	double Sakiewka = -1.; FString TekstTostu; double TostDo = 0.;
 	// Stół, odświeżane w TaktStolu
 	FString KluczEkranu, Etap; FText Podpowiedz; float Postep = 0.f; bool bWystarczy = false, bDalej = false, bProba = false, bPomoc = false; std::vector<std::string> Potrzebne; int32 PytanoUid = -1; double DoTaktu = 0.;

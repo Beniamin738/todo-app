@@ -61,27 +61,46 @@ def drut(pts, r, zam=False, krok=.05, n=8):
     return B.przeciagnij(B.krzywa(pts, zam, krok), B.kolo(r, n), zam)
 
 
-def lzejsze(P):
-    """Koła z tą samą geometrią zazębienia, ale z połową punktów na boku zęba; taśmy sprężyn z rzadszym podziałem"""
-    org = B.zarys
+def lekko(popraw):
+    """Dekorator popraw(P): na czas budowy rzadsze podziały tam, gdzie ich nie widać (budżet trójkątów); zazębienia bez zmian"""
+    st = {n: getattr(B, n) for n in ('ile', 'zarys', 'spiral', 'zwoje', '_zaokraglij_profil')}
+
+    def ile(R, k=1.0): return int(max(8, min(128, round((6 + 48 * math.sqrt(max(R, 0))) * k * B.JAKOSC / 2) * 2)))
+
+    def profil(p, r=.012):  # drobne fazy jako jedna ścięta krawędź, większe łuki po staremu
+        if r > .0085: return st['_zaokraglij_profil'](p, r)
+        p = [np.array(q[:2], float) for q in p]; p = [q for i, q in enumerate(p) if not i or np.hypot(*(q - p[i - 1])) > 1e-6]; o = [p[0]]
+        for a, b, c in zip(p, p[1:], p[2:]):
+            u, w = a - b, c - b; lu, lw = np.hypot(*u), np.hypot(*w); d = min(r, lu * .3, lw * .3)
+            if math.acos(max(-1, min(1, float(np.dot(u, w) / (lu * lw))))) > math.radians(130) or d < .0012: o.append(b)
+            else: o += [b + u / lu * d, b + w / lw * d]
+        return o + [p[-1]]
 
     def zarys(t, m, esc=0, fine=1):
-        p, ri, rp = org(t, m, esc, fine)
+        p, ri, rp = st['zarys'](t, m, esc, fine)
         if esc: return p, ri, rp
         n = t * fine; L = len(p) // n; h = L // 2; k = sorted({0, 1, (h + 1) // 2, h - 1}); k += [L - 1 - i for i in reversed(k)]
         return [p[i * L + j] for i in range(n) for j in k], ri, rp
 
-    def spirala(R0, R1, r, turns):
+    def spiral(R0, R1, r, turns):
         N = int(turns * 40); th = min(r * .45, (R1 - R0) / turns * .2); h = r * 1.5; b = th * .5; q = [(-th, -h), (-th, h - b), (0, h), (th, h - b), (th, -h)]; v = []
         for i in range(N + 1): a = i / N * turns * PI2; r_ = R0 + (R1 - R0) * i / N; v += [((r_ + x) * math.cos(a), y, (r_ + x) * math.sin(a)) for x, y in q]
         return B.Siatka(v, [(i * 5 + j, i * 5 + (j + 1) % 5, i * 5 + 5 + (j + 1) % 5, i * 5 + 5 + j) for i in range(N) for j in range(5)] + [(4, 3, 2, 1, 0), tuple(range(N * 5, N * 5 + 5))])
-    B.zarys = zarys
-    try:
-        for c in P.c.values():
-            for k, q in zip(c.b, c.d.get('bryly', [])):
-                if q['f'] in ('cog', 'bevelCog'): k[1] = B.z_przepisu(q['f'], q['a']).m(np.array(q['m']).reshape(4, 4).T)
-                elif q['f'] == 'spiral': k[1] = spirala(*q['a'][:4]).m(np.array(q['m']).reshape(4, 4).T)
-    finally: B.zarys = org
+
+    def zwoje(r, h, n, seg=None):
+        n = max(1, int(round(n))); w = h / n / 2; k = 14; N = n * k; P = [((r - w) * math.cos(t), -h / 2 + w + (h - 2 * w) * i / N, (r - w) * math.sin(t)) for i in range(N + 1) for t in [i / k * PI2]]
+        return B.polacz([B.przeciagnij(P, B.kolo(w * 1.02, 6)), B.cyl(max(.002, r - w), h * .995)])
+
+    def w(P):
+        for n, f in dict(ile=ile, zarys=zarys, spiral=spiral, zwoje=zwoje, _zaokraglij_profil=profil).items(): setattr(B, n, f)
+        try:
+            for c in P.c.values():
+                for k, q in zip(c.b, c.d.get('bryly', [])):
+                    if q['f'] not in ('mesh', 'extr', 'box') and not q['f'].startswith('T.'): k[1] = B.z_przepisu(q['f'], q['a']).m(np.array(q['m']).reshape(4, 4).T)
+            popraw(P)
+        finally:
+            for n, f in st.items(): setattr(B, n, f)
+    return w
 
 
 def szesc(r, h):
@@ -90,6 +109,7 @@ def szesc(r, h):
     return falisty(P, n, lambda a, r_, y: (np.minimum(r_, r * .866 / np.cos((a + math.pi / 6) % (math.pi / 3) - math.pi / 6)) - r_) if r_ > r * .8 else 0 * a)
 
 
+@lekko
 def popraw(P):
     # --- zbiornik: blacha tłoczona, zawinięta stopa, dwa żebra, gładkie ramię
     c = P['zbiornik']; c.b = []
@@ -168,7 +188,7 @@ def popraw(P):
     # --- sito: blacha z prawdziwymi otworami i gniazda sprężyny
     c = P['sito']; c.b = []
     ot = [{'c': [0, 0, .36]}] + [{'c': [.7 * math.cos(i * PI2 / 26), .7 * math.sin(i * PI2 / 26), .026]} for i in range(26)] + [{'c': [.585 * math.cos((i + .5) * PI2 / 26), .585 * math.sin((i + .5) * PI2 / 26), .021]} for i in range(26)] + [{'c': [.48 * math.cos(i * PI2 / 26), .48 * math.sin(i * PI2 / 26), .017]} for i in range(26)]
-    c.dodaj('steel', B.extr([(.8 * math.cos(a), .8 * math.sin(a)) for a in np.arange(96) / 96 * PI2], .022, {'bevel': .004, 'holes': ot}).przesun(.2, -.2, 0))
+    c.dodaj('steel', B.extr([(.8 * math.cos(a), .8 * math.sin(a)) for a in np.arange(96) / 96 * PI2], .022, {'bevel': 0, 'holes': ot}).przesun(.2, -.2, 0))
     c.dodaj('steel', B.tor(.785, .014).przesun(.2, -.2, .012)); c.dodaj('steel', B.tor(.372, .012).przesun(.2, -.2, .01))
     for s in (-1, 1):
         L = [[s * .235, 0, .011], [s * .2, 0, .014], [s * .192, 0, .05], [s * .192, 0, .15]]; g = B.przeciagnij(B.krzywa([[x, z, 0] for x, _, z in L]), [(-.006, -.05), (.006, -.05), (.006, .05), (-.006, .05)]); c.dodaj('steel', B.napraw(g).obroc('x', H).przesun(-.04, .42, 0))

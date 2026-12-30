@@ -1,4 +1,4 @@
-#include "DzInterfejs.h"
+﻿#include "DzInterfejs.h"
 #include "DzEkrany.h"
 #include "Framework/Application/IInputProcessor.h"
 #include "Framework/Application/SlateApplication.h"
@@ -60,7 +60,7 @@ void SDzInterfejs::Construct(const FArguments& A, UDzGra* InGra)
 	O->AddSlot()[SNew(SDzWskaznik).Cel([this]() -> TSharedPtr<SWidget> { const TArray<FNaw>& L = Naw(); return L.IsValidIndex(Wybrany) ? TSharedPtr<SWidget>(L[Wybrany].Widzet.Pin()) : nullptr; })];
 	ChildSlot[SNew(SDPIScaler).Visibility(EVisibility::SelfHitTestInvisible).DPIScale_Lambda([this] { return SkalaDpi; })[O]];
 
-	if (InGra) Uchwyt = InGra->Zmiana.AddLambda([this] { bBrudne = true; });
+	if (InGra) Uchwyt = InGra->Zmiana.AddLambda([this] { bBrudne = bNowiny = true; });
 	Klawisze = MakeShared<FDzKlawisze>(TWeakPtr<SDzInterfejs>(SharedThis(this)));
 	if (FSlateApplication::IsInitialized()) FSlateApplication::Get().RegisterInputPreProcessor(Klawisze);
 }
@@ -82,7 +82,7 @@ void SDzInterfejs::Takt(float Dt)
 	if (!Gra.IsValid()) return;
 	const double Teraz = FSlateApplication::Get().GetCurrentTime(); Dt = FMath::Clamp(Dt, 0.f, .1f);
 	// Projekt ma 1080 jednostek wysokości i co najmniej 1920 szerokości, niezależnie od skali, którą narzuca okno gry
-	const FGeometry& G = GetTickSpaceGeometry(); const FVector2D R = G.GetAbsoluteSize();
+	const FGeometry& G = GetTickSpaceGeometry(); const FVector2D R(G.GetAbsoluteSize());
 	if (R.X > 1. && R.Y > 1. && G.Scale > 0.f) SkalaDpi = FMath::Max(.2f, float(FMath::Min(R.Y / 1080., R.X / 1920.)) / G.Scale);
 
 	const bool bStol = Gra->Miejsce() == EDzMiejsce::Stol;
@@ -96,7 +96,8 @@ void SDzInterfejs::Takt(float Dt)
 	if (Gotowa() && !Okna.Num() && !Gra->bMenu && !bStol && Pokazane != EDzMiejsce::Menu) Wiesci();
 	if ((bBrudne || bOknoBrudne) && !Trzymane())
 	{
-		if (bBrudne) { bBrudne = false; Buduj(); }
+		// Suwaki zgłaszają zmianę przy każdym ruchu, więc ekran pod ustawieniami czeka na ich zamknięcie
+		if (bBrudne && !(Okna.Num() && Okna.Last().Id == TEXT("ustawienia"))) { bBrudne = false; Buduj(); }
 		if (bOknoBrudne) { bOknoBrudne = false; BudujOkno(); }
 	}
 
@@ -132,7 +133,7 @@ void SDzInterfejs::Buduj()
 	case EDzMiejsce::Lombard: Ekran = Lombard(); break;
 	case EDzMiejsce::Zaplecze: Ekran = Zaplecze(); break;
 	case EDzMiejsce::Kartoteka: Ekran = Kartoteka(); break;
-	default: if (Gra->Stol) Ekran = Gra->bSkonczone ? Odslona() : Stol(); break;
+	default: Ekran = !Gra->Stol ? Ekran : Gra->bSkonczone ? Odslona() : Stol(); break;
 	}
 	const bool bPasek = Gotowa() && M != EDzMiejsce::Menu && M != EDzMiejsce::Stol; HostPaska->SetContent(bPasek ? Pasek() : SNullWidget::NullWidget);
 	HostEkranu->SetContent(Ekran); Zbieram = nullptr; if (!JestOkno() && !NawEkranu.IsValidIndex(Wybrany)) Wybrany = -1;
@@ -152,7 +153,7 @@ void SDzInterfejs::BudujOkno()
 }
 
 /* ---------- okna ---------- */
-void SDzInterfejs::Otworz(FDzOkno O) { Okna.Add(MoveTemp(O)); bOknoBrudne = true; WejscieOkna = 0.f; Wybrany = -1; }
+void SDzInterfejs::Otworz(FDzOkno O) { Przewijki.Remove(FString(TEXT("okno-")) + O.Id); Przesuniecia.Remove(FString(TEXT("okno-")) + O.Id); Okna.Add(MoveTemp(O)); bOknoBrudne = true; WejscieOkna = 0.f; Wybrany = -1; }
 void SDzInterfejs::Zamknij()
 {
 	if (!Okna.Num()) return;
@@ -198,7 +199,7 @@ void SDzInterfejs::Przesun(int32 X, int32 Y, bool bKolejny)
 {
 	TArray<FNaw>& L = Naw(); const int32 N = L.Num(); if (!N) return;
 	const auto Dobry = [&](int32 I) { const TSharedPtr<SDzPrzycisk> P = L[I].Widzet.Pin(); return P.IsValid() && P->IsEnabled() && P->GetVisibility().IsVisible() && P->GetTickSpaceGeometry().GetLocalSize().X > 1.; };
-	const auto Srodek = [&](int32 I) { const FGeometry& G = L[I].Widzet.Pin()->GetTickSpaceGeometry(); return FVector2D(G.LocalToAbsolute(G.GetLocalSize() * .5)); };
+	const auto Srodek = [&](int32 I) { const FGeometry& G = L[I].Widzet.Pin()->GetTickSpaceGeometry(); return FVector2D(G.LocalToAbsolute(FVector2D(G.GetLocalSize()) * .5)); };
 	const bool bByl = L.IsValidIndex(Wybrany) && Dobry(Wybrany); if (bByl && X && L[Wybrany].Bok) { L[Wybrany].Bok(X); return; }
 	int32 Nowy = -1;
 	if (bKolejny) { const int32 Krok = X < 0 ? -1 : 1; for (int32 K = 1; K <= N && Nowy < 0; ++K) { const int32 I = ((bByl ? Wybrany : Krok > 0 ? -1 : 0) + Krok * K + N * 2) % N; if (Dobry(I)) Nowy = I; } }

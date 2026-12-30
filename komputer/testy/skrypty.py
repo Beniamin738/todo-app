@@ -67,7 +67,7 @@ def hlsl_na_cpp(nazwa, kod, wejscia, ile):
 # Które nazwy istnieją w której wersji silnika (5.4, 5.5, 5.6), wypisane ze stubów Pythona Unreala: {klasa: {wersje: nazwy}}
 API = json.loads(r"""{"AssetImportTask":{"":"456","456":"async_ automated destination_path factory filename imported_object_paths options replace_existing replace_existing_settings save"},"AssetRegistryHelpers":{"":"456","456":"get_asset_registry"},
 "AssetToolsHelpers":{"":"456","456":"get_asset_tools"},"AutoExposureMethod":{"":"456","456":"AEM_MANUAL"},"BlendMode":{"":"456","456":"BLEND_MASKED BLEND_OPAQUE BLEND_TRANSLUCENT"},
-"BodySetup":{"":"456","456":"collision_trace_flag"},"CollisionTraceFlag":{"":"456","456":"CTF_USE_COMPLEX_AS_SIMPLE"},"ComponentMobility":{"":"456","456":"MOVABLE"},"CustomInput":{"":"456","456":"input_name"},
+"BodySetup":{"":"456","456":"collision_trace_flag"},"CollisionTraceFlag":{"":"456","456":"CTF_USE_COMPLEX_AS_SIMPLE"},"CustomInput":{"":"456","456":"input_name"},
 "CustomMaterialOutputType":{"":"456","456":"CMOT_FLOAT1 CMOT_FLOAT3 CMOT_FLOAT4"},"DynamicGlobalIlluminationMethod":{"":"456","456":"NONE"},"EditorActorSubsystem":{"":"456"},
 "EditorAssetLibrary":{"":"456","456":"delete_asset delete_directory does_asset_exist does_directory_exist get_metadata_tag load_asset rename_asset save_loaded_asset set_metadata_tag"},
 "EditorLevelLibrary":{"":"456","456":"new_level"},"EditorLoadingAndSavingUtils":{"":"456","456":"new_blank_map save_map"},"FBXImportType":{"":"456","456":"FBXIT_STATIC_MESH"},
@@ -92,11 +92,9 @@ API = json.loads(r"""{"AssetImportTask":{"":"456","456":"async_ automated destin
 "MaterialSamplerType":{"":"456","456":"SAMPLERTYPE_COLOR SAMPLERTYPE_LINEAR_COLOR SAMPLERTYPE_MASKS SAMPLERTYPE_NORMAL"},"MaterialUsage":{"":"456","456":"MATUSAGE_INSTANCED_STATIC_MESHES","6":"MATUSAGE_STATIC_MESH"},
 "MaterialVectorCoordTransform":{"":"456","456":"TRANSFORM_TANGENT"},"MaterialVectorCoordTransformSource":{"":"456","456":"TRANSFORMSOURCE_LOCAL"},"MeshNaniteSettings":{"":"456","456":"enabled"},"PlayerStart":{"":"456","456":"tags"},
 "PostProcessSettings":{"":"456","456":"auto_exposure_apply_physical_camera_exposure auto_exposure_bias auto_exposure_method bloom_intensity dynamic_global_illumination_method film_grain_intensity lens_flare_intensity motion_blur_amount override_auto_exposure_apply_physical_camera_exposure override_auto_exposure_bias override_auto_exposure_method override_bloom_intensity override_dynamic_global_illumination_method override_film_grain_intensity override_lens_flare_intensity override_motion_blur_amount override_scene_fringe_intensity override_vignette_intensity scene_fringe_intensity vignette_intensity"},
-"PostProcessVolume":{"":"456","456":"blend_weight priority settings tags unbound"},"RefractionMode":{"":"456","456":"RM_NONE"},"Rotator":{"":"456"},"SkyLight":{"":"456","456":"light_component tags"},
-"SkyLightComponent":{"":"456","456":"cast_shadows cubemap_resolution intensity lower_hemisphere_is_black real_time_capture sky_distance_threshold source_type"},"SkyLightSourceType":{"":"456","456":"SLS_CAPTURED_SCENE"},
-"SoundWave":{"":"456","456":"looping"},"StaticMaterial":{"":"456","456":"imported_material_slot_name material_slot_name"},
-"StaticMesh":{"":"456","456":"body_setup get_bounding_box light_map_resolution nanite_settings set_material static_materials"},"StaticMeshEditorSubsystem":{"":"456"},
-"StaticMeshReductionOptions":{"":"456","456":"auto_compute_lod_screen_size reduction_settings"},"StaticMeshReductionSettings":{"":"456","456":"percent_triangles screen_size"},
+"PostProcessVolume":{"":"456","456":"blend_weight priority settings tags unbound"},"RefractionMode":{"":"456","456":"RM_NONE"},"Rotator":{"":"456"},"SoundWave":{"":"456","456":"looping"},
+"StaticMaterial":{"":"456","456":"imported_material_slot_name material_slot_name"},"StaticMesh":{"":"456","456":"body_setup get_bounding_box light_map_resolution nanite_settings set_material static_materials"},
+"StaticMeshEditorSubsystem":{"":"456"},"StaticMeshReductionOptions":{"":"456","456":"auto_compute_lod_screen_size reduction_settings"},"StaticMeshReductionSettings":{"":"456","456":"percent_triangles screen_size"},
 "SystemLibrary":{"":"456","456":"collect_garbage get_engine_version"},
 "Texture2D":{"":"456","456":"address_x address_y compression_settings flip_green_channel lod_group max_texture_size mip_gen_settings power_of_two_mode srgb virtual_texture_streaming"},"TextureAddress":{"":"456","456":"TA_CLAMP"},
 "TextureCompressionSettings":{"":"456","456":"TC_DEFAULT TC_MASKS TC_NORMALMAP TC_VECTOR_DISPLACEMENTMAP"},"TextureFactory":{"":"456"},
@@ -123,8 +121,8 @@ class Atrapa(types.ModuleType):
 
 
 # Co ma być wyliczeniem, a co zwykłym pojemnikiem na ustawienia
-WYL = 'BlendMode MaterialProperty MaterialUsage MaterialSamplerType CustomMaterialOutputType MaterialPositionTransformSource MaterialVectorCoordTransformSource MaterialVectorCoordTransform TranslucencyLightingMode RefractionMode TextureGroup TextureCompressionSettings TextureMipGenSettings TexturePowerOfTwoSetting TextureAddress CollisionTraceFlag InterchangeForceMeshType InterchangeVertexColorImportOption FBXImportType FBXNormalImportMethod ComponentMobility SkyLightSourceType AutoExposureMethod DynamicGlobalIlluminationMethod'.split()
-POLA = 'InterchangeGenericMeshPipeline InterchangeGenericCommonMeshesProperties InterchangeGenericMaterialPipeline InterchangeGenericTexturePipeline InterchangeGenericAnimationPipeline FbxStaticMeshImportData StaticMeshReductionOptions StaticMeshReductionSettings StaticMaterial MeshNaniteSettings BodySetup FbxFactory TextureFactory SoundFactory MaterialFactoryNew MaterialInstanceConstantFactoryNew CustomInput PostProcessSettings SkyLightComponent AssetImportTask Material MaterialInstanceConstant SoundWave Texture2D'.split()
+WYL = 'BlendMode MaterialProperty MaterialUsage MaterialSamplerType CustomMaterialOutputType MaterialPositionTransformSource MaterialVectorCoordTransformSource MaterialVectorCoordTransform TranslucencyLightingMode RefractionMode TextureGroup TextureCompressionSettings TextureMipGenSettings TexturePowerOfTwoSetting TextureAddress CollisionTraceFlag InterchangeForceMeshType InterchangeVertexColorImportOption FBXImportType FBXNormalImportMethod AutoExposureMethod DynamicGlobalIlluminationMethod'.split()
+POLA = 'InterchangeGenericMeshPipeline InterchangeGenericCommonMeshesProperties InterchangeGenericMaterialPipeline InterchangeGenericTexturePipeline InterchangeGenericAnimationPipeline FbxStaticMeshImportData StaticMeshReductionOptions StaticMeshReductionSettings StaticMaterial MeshNaniteSettings BodySetup FbxFactory TextureFactory SoundFactory MaterialFactoryNew MaterialInstanceConstantFactoryNew CustomInput PostProcessSettings AssetImportTask Material MaterialInstanceConstant SoundWave Texture2D'.split()
 WEZLY = 'VertexNormalWS CameraVectorWS TextureCoordinate Multiply ScalarParameter VectorParameter TextureObjectParameter TextureSampleParameter2D Custom ComponentMask WorldPosition TransformPosition Transform'.split()
 
 
@@ -275,11 +273,9 @@ def _buduj(u):
     aktorzy = u.aktorzy = []
     class Aktor(Ob):
         def set_actor_label(s, n): s.p['etykieta'] = n
-    for n in ('PlayerStart', 'SkyLight', 'PostProcessVolume'): K[n] = type(n, (Aktor,), {})
-    K['SkyLightComponent'].set_mobility = lambda s, v: s.p.__setitem__('mobility', v)
+    for n in ('PlayerStart', 'PostProcessVolume'): K[n] = type(n, (Aktor,), {})
     def aktor(k, v, r):
         a = k(); a.miejsce = v; n = type(a).__name__; aktorzy.append(a)
-        if n == 'SkyLight': a.p['light_component'] = K['SkyLightComponent']()
         if n == 'PostProcessVolume': a.p['settings'] = K['PostProcessSettings']()
         return a
     def plik(): os.makedirs(os.path.join(P.TRESC, 'Mapy'), exist_ok=True); open(os.path.join(P.TRESC, 'Mapy', 'Lombard.umap'), 'w').close(); return True
@@ -357,7 +353,7 @@ def test_import(rob):
         sprawdz(T['/Game/Tekstury/T_steel_N'].p['flip_green_channel'] is True and T['/Game/Tekstury/T_steel_N'].p['srgb'] is False and T['/Game/Tekstury/T_steel_BC'].p['srgb'] is True, 'ustawienia tekstur'); sprawdz(T['/Game/Tekstury/T_steel_ORM'].p['compression_settings'][1] == 'TC_MASKS' and T['/Game/Tekstury/T_szum'].p['compression_settings'][1] == 'TC_VECTOR_DISPLACEMENTMAP', 'kompresja')
         sprawdz(all(t.p['max_texture_size'] <= 2048 for s, t in T.items() if s.startswith('/Game/Tekstury/') and 'max_texture_size' in t.p), 'rozmiar'); sprawdz(T['/Game/Dzwiek/S_deszcz'].p['looping'] is True and T['/Game/Dzwiek/S_dzwonek'].p['looping'] is False, 'pętle')
         for n in ('M_Przedmiot', 'M_Szklo', 'M_Swiecacy', 'M_Napis', 'M_Swiat', 'M_Czastka'): sprawdz('MATUSAGE_INSTANCED_STATIC_MESHES' in T['/Game/Materialy/' + n].uz and 'MATUSAGE_NANITE' not in T['/Game/Materialy/' + n].uz, n)
-        sprawdz(T['/Game/Materialy/MI_deszcz'].rodzic is T['/Game/Materialy/M_Czastka'], 'deszcz'); A = {type(a).__name__: a for a in u.aktorzy}; sprawdz(set(A) == {'PlayerStart', 'SkyLight', 'PostProcessVolume'} and A['PostProcessVolume'].p['unbound'] and A['SkyLight'].p['light_component'].p['sky_distance_threshold'] < 100, 'poziom')
+        sprawdz(T['/Game/Materialy/MI_deszcz'].rodzic is T['/Game/Materialy/M_Czastka'], 'deszcz'); A = {type(a).__name__: a for a in u.aktorzy}; sprawdz(set(A) == {'PlayerStart', 'PostProcessVolume'} and A['PostProcessVolume'].p['unbound'], 'poziom')
         ini = open(os.path.join(U, 'Config', 'DefaultEngine.ini')).read(); sprawdz(ini.count('GameDefaultMap=/Game/Mapy/Lombard') == 1 and '[/Script/Engine.Engine]\nbX=1' in ini, ini)
         ile = u.importy; I = uruchom(U, u); sprawdz(not isinstance(I, Exception) and u.importy == ile, 'drugi przebieg nic nie importuje')
     graf = u

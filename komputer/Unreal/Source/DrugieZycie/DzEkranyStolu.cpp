@@ -1,4 +1,4 @@
-// Ekran pracy: narzędzia, tacka, paleta, łamigłówki, schemat i odsłona naprawionej rzeczy
+﻿// Ekran pracy: narzędzia, tacka, paleta, łamigłówki, schemat i odsłona naprawionej rzeczy
 #include "DzEkrany.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Widgets/Layout/SBox.h"
@@ -17,7 +17,7 @@ namespace
 		for (const F& N : L) if (Id == N.Id) return N.Nazwa;
 		return TEXT("");
 	}
-	const TCHAR* NazwaEtapu(const std::string& Id) { return Id == "open" ? TEXT("Rozbieranie") : Id == "parts" ? TEXT("Części") : Id == "repair" ? TEXT("Mechanizm") : Id == "close" ? TEXT("Składanie") : Id == "sharp" ? TEXT("Ostrzenie") : TEXT(""); }
+	const TCHAR* EtapSlownie(const std::string& Id) { return Id == "open" ? TEXT("Rozbieranie") : Id == "parts" ? TEXT("Części") : Id == "repair" ? TEXT("Mechanizm") : Id == "close" ? TEXT("Składanie") : Id == "sharp" ? TEXT("Ostrzenie") : TEXT(""); }
 	bool Zawiera(const std::vector<std::string>& L, const std::string& Id) { for (const std::string& X : L) if (X == Id) return true; return false; }
 }
 
@@ -33,7 +33,7 @@ void SDzCzesc::Construct(const FArguments& A)
 FReply SDzCzesc::OnMouseButtonDown(const FGeometry& G, const FPointerEvent& Z)
 {
 	if (Z.GetEffectingButton() != EKeys::LeftMouseButton) return FReply::Unhandled(); // prawy odkłada niesioną część, robi to kontroler
-	Od = Z.GetScreenSpacePosition(); if (OnWez) OnWez(); return FReply::Handled().CaptureMouse(SharedThis(this));
+	Od = FVector2D(Z.GetScreenSpacePosition()); if (OnWez) OnWez(); return FReply::Handled().CaptureMouse(SharedThis(this));
 }
 FReply SDzCzesc::OnMouseButtonUp(const FGeometry& G, const FPointerEvent& Z)
 {
@@ -86,7 +86,7 @@ TSharedRef<SWidget> SDzInterfejs::Stol()
 
 	// Góra: wyjście i etap po lewej, pomoc i mechanizm po prawej
 	const TSharedRef<SHorizontalBox> L = Poziom(), P = Poziom(), Paski = Poziom(); const TSharedRef<SVerticalBox> N = Pion(); const int32 Ile = B.stageCount(), Kt = B.stageIndex();
-	DoPoziomu(L, Guzik({ .Rodzaj = EDzPrzycisk::Ciemny, .Napis = TEXT("Odejdź"), .Ikona = TEXT("wstecz"), .Wys = 54.f, .Boki = 20.f }, [this] { Klik(); OdStolu(); })); DoPionu(N, T(NazwaEtapu(Et), 36.f, Kosc(), EDzKroj::Naglowek));
+	DoPoziomu(L, Guzik({ .Rodzaj = EDzPrzycisk::Ciemny, .Napis = TEXT("Odejdź"), .Ikona = TEXT("wstecz"), .Wys = 54.f, .Boki = 20.f }, [this] { Klik(); OdStolu(); })); DoPionu(N, T(EtapSlownie(Et), 36.f, Kosc(), EDzKroj::Naglowek));
 	for (int32 K = 0; K < Ile; ++K) DoPoziomu(Paski, DzUi::Prostokat(S, K < Kt ? Kosc(.6f) : K == Kt ? Bursztyn() : Kosc(.24f), 44.f, 5.f), 6.f);
 	DoPionu(N, Paski, 4.f); DoPoziomu(L, N, 26.f); O->AddSlot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(30.f, 18.f)[L];
 	if (Et == "repair") DoPoziomu(P, T(FString::Printf(TEXT("Naprawione: %d"), B.fixedCount()), 21.f, Kosc()));
@@ -187,7 +187,7 @@ TSharedRef<SWidget> SDzInterfejs::Schemat()
 	{
 		const dz::PartDef* P = D->part(Id); if (!P) continue;
 		if (K % KOL == 0) { R = Poziom(); DoPionu(V, R.ToSharedRef(), 14.f); }
-		++K; const std::string St_ = B.schematicState(Id); std::string Usterka; for (const dz::Json& F : Gra->Rzecz()["faults"].items()) if (F["id"].str() == Id || F["p"].str() == Id || F["part"].str() == Id) Usterka = F["k"].str();
+		++K; const std::string St_ = B.schematicState(Id); std::string Usterka; for (const dz::Json& F : Gra->Rzecz()["faults"].items()) if (F["p"].str() == Id) Usterka = F["k"].str();
 		const FString Stan = St_ == "fix" ? FT("naprawione") : St_ == "sus" ? FT("tu staje") : St_ == "ok" ? FT("działa") : St_ == "bad" ? (Usterka.empty() ? FT("usterka") : DzS(dz::faultText(Gra->Dane, Usterka, P->kind))) : FString();
 		const FLinearColor Kol = St_ == "bad" ? Czerwien() : St_ == "sus" ? Bursztyn() : Zielen(); FString Skad; for (const std::string& F : P->from) if (const dz::PartDef* Q = D->part(F)) Skad += (Skad.IsEmpty() ? TEXT("napęd: ") : TEXT(", ")) + DzS(Q->name).ToLower();
 		const TSharedRef<SVerticalBox> X = Pion(); DoPionu(X, T(FString::Printf(TEXT("%d. "), K) + DzS(P->name), 23.f, Kosc(), EDzKroj::Naglowek, SZ - 44.f)); DoPionu(X, T(DzS(P->does), 19.f, Miekki(), EDzKroj::Tekst, SZ - 44.f), 2.f); DoPionu(X, T(Skad.IsEmpty() ? FT("źródło energii") : Skad, 18.f, Miekki(), EDzKroj::Tekst, SZ - 44.f), 6.f); if (!Stan.IsEmpty()) DoPionu(X, T(Stan, 19.f, Kol, EDzKroj::Gruby, SZ - 44.f), 6.f);

@@ -1,4 +1,4 @@
-// Okna: ustawienia, przewodnik, listy, decyzje i nowiny
+﻿// Okna: ustawienia, przewodnik, listy, decyzje i nowiny
 #include "DzEkrany.h"
 #include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBox.h"
@@ -65,7 +65,7 @@ void SDzInterfejs::OknoUstawien()
 		DoPionu(V, Suwak(TEXT("Skala rozdzielczości"), 50., 100., [this] { return double(Gra->SkalaObrazu()); }, [this](double X) { const int32 N = FMath::RoundToInt32(X); if (N != Gra->SkalaObrazu()) Gra->UstawSkaleObrazu(N); }, [this](double X) { const double H = Gra->RozmiarOkna().Y; return FString::Printf(TEXT("%dp"), FMath::RoundToInt32(H * X / 100.)); }), 4.f);
 		DoPionu(V, Wybor(TEXT("Klatki na sekundę"), { FOpcja(FT("30"), [this] { Gra->UstawLimitKlatek(30); }), FOpcja(FT("60"), [this] { Gra->UstawLimitKlatek(60); }), FOpcja(FT("Bez limitu"), [this] { Gra->UstawLimitKlatek(0); }) }, [this] { const int32 L = Gra->LimitKlatek(); return L == 30 ? 0 : L == 60 ? 1 : 2; }), 4.f);
 		DoPionu(V, Wybor(TEXT("Ekran"), { FOpcja(FT("W oknie"), [this] { Gra->UstawPelnyEkran(false); }), FOpcja(FT("Pełny ekran"), [this] { Gra->UstawPelnyEkran(true); }) }, [this] { return Gra->PelnyEkran() ? 1 : 0; }), 8.f);
-		DoPionu(V, Suwak(TEXT("Jasność"), -1., 1., [this] { return Gra->Jasnosc(); }, [this](double X) { Gra->Ustawienia().set("jasnosc", X); Gra->ZastosujUstawienia(); }, [](double X) { return FString::Printf(TEXT("%+d"), FMath::RoundToInt32(X * 10.)); }), 4.f); Przelacz(TEXT("Ziarno obrazu"), "fx");
+		DoPionu(V, Suwak(TEXT("Jasność"), -1., 1., [this] { return Gra->Jasnosc(); }, [this](double X) { Gra->Ustawienia().set("jasnosc", X); Gra->ZastosujUstawienia(); }, [](double X) { return FString::Printf(TEXT("%+d"), FMath::RoundToInt32(X * 10.)); }), 4.f); Przelacz(TEXT("Ziarno i głębia"), "fx");
 		const FString Karta = Gra->KartaGraficzna(); if (!Karta.IsEmpty()) DoPionu(V, T(FT("Karta graficzna: ") + Karta + TEXT(". Gdy obraz szarpie, obniż jakość albo skalę."), 18.f, Miekki(), EDzKroj::Tekst, 840.f), 8.f);
 		DoPionu(V, T(TEXT("Dźwięk"), 28.f, Bursztyn(), EDzKroj::Naglowek), 16.f); Przelacz(TEXT("Dźwięk"), "sound"); Glos(TEXT("Głośność"), "glosnosc", .8); Glos(TEXT("Muzyka"), "muzyka", .5); Glos(TEXT("Deszcz"), "deszcz", .7);
 		const TSharedRef<SHorizontalBox> R = Poziom(); Rozepchnij(R, Rzad({ GuzikZamknij(TEXT("Gotowe")), Guzik({ .Rodzaj = EDzPrzycisk::Duch, .Napis = TEXT("Przewodnik"), .Wys = 56.f }, [this] { Klik(); OknoPrzewodnika(); }) }));
@@ -164,7 +164,7 @@ void SDzInterfejs::OknoCzyje(int32 Uid)
 		for (const std::string& Kto : Gr().suspects(*I))
 		{
 			// O każdym wiadomo tylko część, tak samo jak w wersji na telefon
-			TArray<FString> Cechy; int32 K = 0; const int32 Bez = (I->operator[]("seed").integer() + int32(Kto.size())) % 3; for (const dz::Json& M : Tab("TRAITS")[Kto].items()) if (K++ != Bez) Cechy.Add(DzS(Zn[M.str()][1].str()));
+			TArray<FString> Cechy; int32 K = 0; const int32 Bez = ((*I)["seed"].integer() + int32(Kto.size())) % 3; for (const dz::Json& M : Tab("TRAITS")[Kto].items()) if (K++ != Bez) Cechy.Add(DzS(Zn[M.str()][1].str()));
 			const TSharedRef<SHorizontalBox> R = Poziom(); const TSharedRef<SVerticalBox> X = Pion(); DoPionu(X, T(DzS(Klient(Kto)["name"].str()), 28.f, Kosc(), EDzKroj::Naglowek)); DoPionu(X, T(FString::Join(Cechy, TEXT(", ")), 20.f, Miekki())); DoPoziomu(R, DzUi::Zdjecie(S, DzS(Kto), 96.f, 104.f)); DoPoziomu(R, X, 20.f);
 			DoPionu(V, Guzik({ .Wys = 112.f, .Boki = 14.f, .Wyr = HAlign_Left, .Tresc = R }, [this, Uid, Kto] { const dz::Json W_ = Gr().guess(Uid, Kto); if (!W_.truthy()) return; const bool bTak = W_["ok"].truthy(); if (bTak) Rysunek->Monety(18); Klik(bTak ? TEXT("coin") : TEXT("sad")); Zamknij(); Zmien(); OknoTrafienia(W_, Kto); }), 12.f);
 		}
@@ -304,8 +304,8 @@ void SDzInterfejs::Wiesci()
 {
 	if (!St()["seen"]["guide"].truthy()) { OknoPrzewodnika(); return; }
 	if (Gra->Nieobecnosc.truthy() && Gra->Nieobecnosc.size()) { const dz::Json L = Gra->Nieobecnosc; Gra->Nieobecnosc = dz::Json(); OknoNieobecnosci(L); return; }
-	if (Wejscie < 1.f) return;                                     // claimSets liczy kolekcje, więc nie co klatkę
-	const dz::Json Zestawy = bBrudne ? Gr().claimSets() : dz::Json(); if (Zestawy.size()) { Zmien(); OknoKolekcji(Zestawy); return; }
+	if (Wejscie < 1.f || !bNowiny) return;                         // tylko po zmianie stanu, nie co klatkę
+	const dz::Json Zestawy = Gr().claimSets(); if (Zestawy.size()) { Zmien(); OknoKolekcji(Zestawy); return; }
 	for (dz::Json* Z : { &Gra->Nowosci, &Gr().newCats }) if (Z->size()) { for (const dz::Json& C : Z->items()) Zrodla.Add(C); *Z = dz::Json(); }
-	if (Zrodla.Num()) { const dz::Json C = Zrodla[0]; Zrodla.RemoveAt(0); OknoZrodla(C); }
+	if (Zrodla.Num()) { const dz::Json C = Zrodla[0]; Zrodla.RemoveAt(0); OknoZrodla(C); } else bNowiny = false;
 }

@@ -10,7 +10,7 @@ Parametry wspólne dla M_Przedmiot, M_Szklo, M_Swiecacy, M_Napis:
   Podklad, PodkladMetal          goły materiał pod farbą;  Srednia: średnia barwa faktury podkładu (ustawia ją skrypt)
   Kurz, Rdza, Mat, Blysk, Wylom  0..1, zużycie części mechanizmu
   Podswietlenie  świecenie części;  Zakres (skalar) 0: cała część, 1: tylko tam, gdzie został brud, rdza albo stara farba, 2: tylko niepomalowane
-M_Szklo, M_Swiecacy, M_Czastka: Kolor, Krycie, Moc (siła świecenia). M_Swiat: Odcien, SkalaUV, Mokro, Zuzycie, Kolor i Moc."""
+M_Szklo, M_Swiecacy, M_Czastka: Kolor, Krycie, Moc (siła świecenia, 1 = biel ekranu przy zwykłej ekspozycji; przelicza ją Naswietlenie). M_Swiat (Moc w nitach): Odcien, SkalaUV, Mokro, Zuzycie, Kolor i Moc."""
 import os, sys
 sys.dont_write_bytecode = True
 import unreal
@@ -19,7 +19,7 @@ except NameError: _TU = os.path.join(unreal.Paths.convert_relative_path_to_full(
 if _TU not in sys.path: sys.path.insert(0, _TU)
 import przygotuj as P
 
-WERSJA = 4  # zmiana buduje materiały od nowa
+WERSJA = 5  # zmiana buduje materiały od nowa
 KAT, TEX = '/Game/Materialy', '/Game/Tekstury'
 SZKLO = {'glass': .22, 'water': .5, 'window': .8, 'ruby': .92, 'holo': .5}                                             # klucz -> krycie, gdy nie ma Tekstury/materialy.json
 SWIECI = {'glow': ('#ff8a1e', .15), 'glowN': ('#ff4d0c', .15), 'glowC': ('#12cfff', .15), 'glowM': ('#ff1f8f', .15), 'holo': ('#12cfff', .15)}  # barwa i moc w spoczynku; w próbie moc podnosi gra
@@ -126,7 +126,7 @@ return normalize(float3(n.xy - Nachylenie.xy, max(n.z, 0.15)));"""
 H_SWIECENIE = """float z = max(max(smoothstep(0.5, 1.0, W.x), smoothstep(0.5, 1.0, W.y)), smoothstep(0.5, 1.0, W.z));
 float k = lerp(lerp(1.0, z, saturate(Zakres)), Malowana * (1.0 - W.w) * (1.0 - z), saturate(Zakres - 1.0));
 float b = 1.0 - saturate(abs(dot(Oko, Gora)));
-return Podswietlenie * k * (0.35 + 0.65 * b * b) + Kolor * Moc * (1.0 - 0.9 * max(smoothstep(0.5, 1.0, W.x), Zaslona));"""
+return (Podswietlenie * k * (0.35 + 0.65 * b * b) + Kolor * Moc * (1.0 - 0.9 * max(smoothstep(0.5, 1.0, W.x), Zaslona))) * Naswietlenie;"""
 
 H_KRYCIE = """float b = 1.0 - saturate(abs(dot(Oko, Gora))); b = b * b * b;
 return saturate(max(lerp(Krycie, max(Krycie, 0.80), b), Zaslona));"""
@@ -198,7 +198,7 @@ class Graf:
         for u in ('STATIC_MESH',) + tuple(uzycia):
             q = wartosc('MaterialUsage', 'MATUSAGE_' + u)
             if q is not None: s.L.set_material_usage(s.m, q)
-        s.L.recompile_material(s.m); zapamietaj(s.m, 'dz_wersja', str(WERSJA))
+        s.L.recompile_material(s.m); zapamietaj(s.m, 'dz_wersja', wydanie())
         try: n = s.L.get_statistics(s.m).get_editor_property('num_pixel_shader_instructions')
         except Exception: n = 0
         if not E().save_loaded_asset(s.m, False): raise RuntimeError('nie zapisano materiału ' + s.nazwa)
@@ -211,6 +211,12 @@ def zapamietaj(o, k, v):
 def pamieta(o, k):
     try: return str(E().get_metadata_tag(o, k))
     except Exception: return ''
+
+
+def naswietlenie():
+    """Moc = 1 ma na ekranie świecić jak biel: odwrotność ręcznej ekspozycji z dane/swiat.json. Świat ma emisję w nitach i tego nie używa"""
+    e = (P.json_z(os.path.join(P.DANE, 'swiat.json'), {}) or {}).get('ekspozycja'); return round(2. ** -(e if isinstance(e, (int, float)) else -4.4), 3)
+def wydanie(): return f'{WERSJA}/{naswietlenie()}'
 
 
 def _blend(m, n): ustaw(m, wazne=True, blend_mode=getattr(unreal.BlendMode, 'BLEND_' + n))
@@ -242,7 +248,7 @@ def przedmiotowy(nazwa):
     barwa = g.custom('Barwa', H_BARWA, 3, 3, {**wsp, 'Faktura': bc, 'Odcien': g.wektor('Odcien', (1, 1, 1, 1)), 'Srednia': g.wektor('Srednia', (1, 1, 1, 1)), 'Podklad': g.wektor('Podklad', (.397, .429, .445, 1)), 'StaraFarba': g.wektor('StaraFarba', (.18, .15, .11, 1)), 'NowaFarba': g.wektor('NowaFarba', (.5, .5, .5, 1))})
     nach = g.custom('Nachylenie', H_NACHYLENIE, 3, 3, {'W': W, 'Ziarno': N['Ziarno'], 'ZiarnoA': N['ZiarnoA']}); tr = g.wezel('Transform', 3, transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL, transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_TANGENT); g.lacz(nach, '', tr, '')
     norm = g.custom('Normalna', H_NORMALNA, 3, 4, {'Faktura': nor, 'W': W, 'Nachylenie': tr}); zas = g.czesc(pow_, 'a', 4) if szklo or swieci else g.skalar('Zaslona', 0); pod = g.wektor('Podswietlenie')
-    swi = g.custom('Swiecenie', H_SWIECENIE, 3, 4, {'Podswietlenie': pod, 'Zakres': g.skalar('Zakres', 0), 'W': W, 'Malowana': mal, 'Oko': oko, 'Gora': gora, 'Kolor': g.wektor('Kolor', (0, 0, 0, 1) if not swieci else (1, .5, .15, 1)), 'Moc': g.skalar('Moc', 0 if not swieci else 1), 'Zaslona': zas})
+    swi = g.custom('Swiecenie', H_SWIECENIE, 3, 4, {'Podswietlenie': pod, 'Zakres': g.skalar('Zakres', 0), 'W': W, 'Malowana': mal, 'Oko': oko, 'Gora': gora, 'Kolor': g.wektor('Kolor', (0, 0, 0, 1) if not swieci else (1, .5, .15, 1)), 'Moc': g.skalar('Moc', 0 if not swieci else 1), 'Zaslona': zas, 'Naswietlenie': g.skalar('Naswietlenie', naswietlenie())})
     g.wyjscie(barwa, '', 'MP_BASE_COLOR'); g.wyjscie(norm, '', 'MP_NORMAL'); g.wyjscie(swi, '', 'MP_EMISSIVE_COLOR')
     for k, co in (('r', 'MP_METALLIC'), ('g', 'MP_ROUGHNESS'), ('b', 'MP_AMBIENT_OCCLUSION')): g.wyjscie(g.czesc(pow_, k, 4), '', co)
     if napis: g.wyjscie(bc, 'A', 'MP_OPACITY_MASK')
@@ -264,8 +270,8 @@ def swiatowy(nazwa='M_Swiat'):
 
 def czastka(nazwa='M_Czastka'):
     g = Graf(nazwa); _blend(g.m, 'TRANSLUCENT'); ustaw(g.m, translucency_lighting_mode=wartosc('TranslucencyLightingMode', 'TLM_VOLUMETRIC_NON_DIRECTIONAL'), refraction_method=wartosc('RefractionMode', 'RM_NONE'))
-    k = g.wektor('Kolor', (.5, .5, .5, 1)); e = g.wezel('Multiply', 2); g.lacz(k, '', e, 'A'); g.lacz(g.skalar('Moc', 0), '', e, 'B'); r = g.skalar('Szorstkosc', .5)
-    g.wyjscie(k, '', 'MP_BASE_COLOR'); g.wyjscie(e, '', 'MP_EMISSIVE_COLOR'); g.wyjscie(r, '', 'MP_ROUGHNESS')
+    k = g.wektor('Kolor', (.5, .5, .5, 1)); e = g.wezel('Multiply', 2); g.lacz(k, '', e, 'A'); g.lacz(g.skalar('Moc', 0), '', e, 'B'); e2 = g.wezel('Multiply', 3); g.lacz(e, '', e2, 'A'); g.lacz(g.skalar('Naswietlenie', naswietlenie()), '', e2, 'B'); r = g.skalar('Szorstkosc', .5)
+    g.wyjscie(k, '', 'MP_BASE_COLOR'); g.wyjscie(e2, '', 'MP_EMISSIVE_COLOR'); g.wyjscie(r, '', 'MP_ROUGHNESS')
     g.wyjscie(g.custom('Krycie', H_CZASTKA, 1, 2, {'Krycie': g.skalar('Krycie', .3), 'Oko': g.wezel('CameraVectorWS', 0), 'Gora': g.wezel('VertexNormalWS', 0)}), '', 'MP_OPACITY')
     return g.koniec()
 
@@ -323,9 +329,9 @@ def przepisy_instancji():
         s.update(MetalK=float(met), SzorstkoscK=float(szor)); v = {'Odcien': kol}; rodzic = 'M_Swiat'
         if nit: v['Kolor'] = em; s['Moc'] = float(nit)
         if szklo: rodzic = 'M_Szklo'; s['Krycie'] = min(1., max(.04, kr if kr < 1 else .2))
-        if k == 's_deszcz': rodzic, t, s, v = 'M_Czastka', {}, {'Krycie': kr, 'Moc': .05, 'Szorstkosc': .1}, {'Kolor': kol}
+        if k == 's_deszcz': rodzic, t, s, v = 'M_Czastka', {}, {'Krycie': kr, 'Moc': .015, 'Szorstkosc': .1}, {'Kolor': kol}
         O['MI_' + k] = (rodzic, t, s, v)
-    O['MI_deszcz'] = ('M_Czastka', {}, {'Krycie': .16, 'Moc': .05, 'Szorstkosc': .1}, {'Kolor': lin('#a9bccb')})
+    O['MI_deszcz'] = ('M_Czastka', {}, {'Krycie': .16, 'Moc': .015, 'Szorstkosc': .1}, {'Kolor': lin('#a9bccb')})
     # Napisy
     for d, id in napisy(): O[f'MI_napis_{id}'] = ('M_Napis', {'Napis': f'T_napis_{id}'}, {}, {})
     return O
@@ -363,7 +369,7 @@ def zbuduj(od_nowa=False):
     bledy = []; nowe = set()
     for n, f in MATERIALY.items():
         m = wczytaj(f'{KAT}/{n}')
-        if m and not od_nowa and pamieta(m, 'dz_wersja') == str(WERSJA): continue
+        if m and not od_nowa and pamieta(m, 'dz_wersja') == wydanie(): continue
         try: f(n); nowe.add(n)
         except Exception as e: bledy.append(f'{n}: {e}'); pisz(f'materiał {n}: {e}', True)
     ile = 0

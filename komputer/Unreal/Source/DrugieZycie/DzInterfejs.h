@@ -1,4 +1,4 @@
-// Cały interfejs gry w jednym widżecie. ADzGracz dodaje go do okna gry.
+﻿// Cały interfejs gry w jednym widżecie. ADzGracz dodaje go do okna gry.
 #pragma once
 #include "CoreMinimal.h"
 #include "Templates/SharedPointer.h"

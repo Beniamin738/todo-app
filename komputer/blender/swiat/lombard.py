@@ -55,7 +55,7 @@ def scena(ozdoby=True):
         l.use_nodes = True; nt = l.node_tree; em = next(x for x in nt.nodes if x.type == 'EMISSION'); lp = nt.nodes.new('ShaderNodeLightPath'); a = [nt.nodes.new('ShaderNodeMath') for _ in range(4)]; z = o['zasieg'] * SK  # okno zaniku jak w Unrealu
         for x, op, w in zip(a, ('DIVIDE', 'POWER', 'SUBTRACT', 'MULTIPLY'), (z, 4, 0, 0)): x.operation = op; x.inputs[1].default_value = w; x.use_clamp = op != 'DIVIDE'
         nt.links.new(lp.outputs['Ray Length'], a[0].inputs[0]); nt.links.new(a[0].outputs[0], a[1].inputs[0]); a[2].inputs[0].default_value = 1; nt.links.new(a[1].outputs[0], a[2].inputs[1]); nt.links.new(a[2].outputs[0], a[3].inputs[0]); nt.links.new(a[2].outputs[0], a[3].inputs[1]); nt.links.new(a[3].outputs[0], em.inputs['Strength'])
-        s.collection.objects.link(b); b.visible_glossy = o['promien'] <= .6
+        s.collection.objects.link(b); b.visible_glossy = o['promien'] <= .6; b.visible_camera = b.visible_transmission = False
     return q
 
 
