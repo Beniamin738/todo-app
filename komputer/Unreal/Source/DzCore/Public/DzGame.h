@@ -9,6 +9,7 @@ public:
 	Game(const GameData& data, uint64_t seed);
 	Json S;                                              // cały stan; interfejs czyta go bezpośrednio
 	const GameData& data;
+	Json newCats = Json::array();                        // źródła towaru otwarte przy ostatnim load()
 	std::function<int64_t()> now;                       // milisekundy od 1970; do podmiany w testach
 	std::function<std::string()> today;                 // RRRR-MM-DD
 
@@ -29,7 +30,9 @@ public:
 	// klienci, zamówienia, zlecenia
 	void newOrder(); bool fitsOrder(const Json&) const; bool hasColor(const Json&, int color) const; Json chapter(const Json& customer) const; bool canJob() const, takeJob(); Json returnJob(int uid); int estimate(const Json&) const; int offerFor(const Json& inst, const Json& customer, bool fav) const; bool canSpawn() const; Json spawnCustomer(); void dismiss(); Json sell(int uid, int price); bool toShelf(int uid);
 	// ulepszenia
-	int upgradeCost(const std::string& kind, const std::string& id = "") const; bool buyUpgrade(const std::string& kind, const std::string& id = ""); Json away(int64_t ms);
-	Rng rng;
+	int upgradeCost(const std::string& kind, const std::string& id = "") const; /* -1: wszystko już kupione */ bool buyUpgrade(const std::string& kind, const std::string& id = ""); Json away(int64_t ms);
+	// Kartka pod drzwiami: oddanie rzeczy na zamówienie (null: nie pasuje) i wyrzucenie kartki
+	Json deliverOrder(int uid); void skipOrder();
+	mutable Rng rng;                                     // offerFor() jest const, a losuje
 };
 } // namespace dz

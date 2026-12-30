@@ -5,7 +5,11 @@
 #include <cstdint>
 
 namespace dz {
+// Unreal ma makro PI; poza tym plikiem jego wartość wraca
+#pragma push_macro("PI")
+#undef PI
 constexpr double PI = 3.14159265358979323846;
+#pragma pop_macro("PI")
 inline double clamp(double x, double a, double b) { return std::max(a, std::min(b, x)); }
 struct Vec2 { double x = 0, y = 0; };
 inline Vec2 operator-(Vec2 a, Vec2 b) { return {a.x - b.x, a.y - b.y}; }

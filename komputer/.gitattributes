@@ -1,0 +1,15 @@
+# skrypty Windows trzymamy bajt w bajt (CRLF, ps1 z BOM), także w paczce zip
+*.bat -text
+*.ps1 -text
+*.sh text eol=lf
+*.py text eol=lf
+*.ini text
+*.glb binary
+*.dzs binary
+*.ico binary
+*.bmp binary
+*.png binary
+*.wav binary
+*.ttf binary
+*.uasset binary
+*.umap binary

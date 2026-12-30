@@ -33,7 +33,7 @@ public:
 	bool truthy() const { switch (type_) { case Type::Null: return false; case Type::Bool: case Type::Number: return num_ != 0 && num_ == num_; case Type::String: return !str_.empty(); default: return true; } }
 	explicit operator bool() const { return truthy(); }
 	double num(double def = 0) const { return type_ == Type::Number || type_ == Type::Bool ? num_ : def; }
-	int integer(int def = 0) const { return static_cast<int>(num(def)); }
+	int integer(int def = 0) const { const double v = num(def); return v >= -2147483648.0 && v <= 2147483647.0 ? static_cast<int>(v) : def; } // NaN i liczby spoza zakresu dają def
 	const std::string& str() const { return str_; }
 
 	size_t size() const { return type_ == Type::Array ? arr_.size() : type_ == Type::Object ? obj_.size() : 0; }
@@ -98,6 +98,7 @@ private:
 		if (*p == '[') { o = array(); ++p; ws(p, e); if (p < e && *p == ']') { ++p; return true; } for (;;) { Json v; if (!value(p, e, v, depth + 1)) return false; o.arr_.push_back(std::move(v)); ws(p, e); if (p >= e) return false; if (*p == ',') { ++p; continue; } if (*p == ']') { ++p; return true; } return false; } }
 		if (*p == '"') { o = Json(std::string()); return string(p, e, o.str_); }
 		if (lit(p, e, "true")) { o = Json(true); return true; } if (lit(p, e, "false")) { o = Json(false); return true; } if (lit(p, e, "null")) { o = Json(); return true; }
+		if (*p != '-' && (*p < '0' || *p > '9')) return false;
 		char* end = nullptr; const double v = std::strtod(p, &end); if (end == p || end > e) return false; p = end; o = Json(v); return true;
 	}
 	static void quote(std::string& o, const std::string& s) { o += '"'; for (const char c : s) { if (c == '"' || c == '\\') { o += '\\'; o += c; } else if (c == '\n') o += "\\n"; else if (c == '\r') o += "\\r"; else if (c == '\t') o += "\\t"; else if (static_cast<unsigned char>(c) < 0x20) { char b[8]; std::snprintf(b, sizeof b, "\\u%04x", c); o += b; } else o += c; } o += '"'; }

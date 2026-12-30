@@ -75,3 +75,16 @@ UCLASS() class ADzPrzedmiot : public AActor { public:
 ```
 Pliki czytane w grze leżą w `Unreal/Content/Dane` (json, dzs) i `Unreal/Content/Slate` (ttf, png); wchodzą do paczki przez `DirectoriesToAlwaysStageAsUFS`. Kopiuje je `Unreal/Skrypty/przygotuj.py` (bez Unreala) z `dane/` i `Import/`.
 `dane/swiat.json` pisze agent od warsztatu: lista `{siatka, pos, rot, skala, ozdoba?}` w układzie przepisu (1 = 10 cm), `swiatla`, `miejsca` (kamera dla każdego EDzMiejsce: `pos`, `cel`, `fov`), `stol` (środek przedmiotu na stole), `tacka`, `polki`.
+
+## Wydajność: komputer gracza NIE MA osobnej karty graficznej (ma pierwszeństwo przed wszystkim powyżej)
+
+Cel: płynne 30 kl./s w 1080p (wewnętrznie ok. 65–70% rozdzielczości) na zintegrowanej grafice Intel albo AMD z 8–16 GB wspólnej pamięci. Ma wyglądać dobrze właśnie tam, a mocniejszy sprzęt dostaje więcej.
+
+- Render: DirectX 11 i SM5 jako domyślne i jedyne (jeden zestaw shaderów, krótsze budowanie). Lumen, Nanite, wirtualne mapy cieni i śledzenie promieni wyłączone w projekcie. Wygładzanie: TAA z podnoszeniem rozdzielczości; TSR tylko w najwyższej jakości.
+- Światło: bez wypalania. Cień rzuca lampa na stole i najwyżej jedno światło w pokoju; reszta bez cieni i z małym promieniem. Otoczenie i odbicia w metalu daje ruchome SkyLight, które po ułożeniu sceny raz przechwytuje pokój (RecaptureSky), oraz ściemnione światła wypełniające. Kontaktowe zacienienie: SSAO w niskiej jakości.
+- Postproces: ekspozycja ręczna, winieta, lekkie ziarno. Bez głębi ostrości, rozmycia ruchu i odbić ekranowych w jakości niskiej.
+- Jakość: Niska, Średnia, Wysoka. Pierwsze uruchomienie dobiera ją samo, a dla zintegrowanej karty zawsze Niska. Ustawienia mają też skalę rozdzielczości i ograniczenie do 30 albo 60 kl./s.
+- Trójkąty: przedmiot do ok. 120 tys. (wyjątkowo 160 tys.), więcej tam, gdzie widać krawędź i zęby, mniej na płaskim i ukrytym. Narzędzie do 10 tys., ozdoba do 25 tys., cały świat do 350 tys. (jedna scena w kadrze do ok. 250 tys.). Drobne powtarzalne rzeczy jako instancje. Import tworzy po dwa poziomy szczegółów.
+- Tekstury: razem do ok. 45 MB PNG. 1024 px tylko dla kilku najważniejszych i dla dużych powierzchni świata, reszta 512, gładkie materiały 256 albo same parametry.
+- Materiał M_Przedmiot: jedno próbkowanie atlasu masek na warstwę z interpolacją w jednej osi, bez drogiego szumu proceduralnego na piksel (szum z małej tekstury kafelkowej). Przezroczystość tylko tam, gdzie konieczna.
+- Budowanie na słabym komputerze: ograniczona liczba równoległych kompilacji zależnie od pamięci, sprawdzenie miejsca na dysku i pamięci na początku.

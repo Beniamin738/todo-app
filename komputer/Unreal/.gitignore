@@ -1,0 +1,23 @@
+# wytwarza Unreal i zbuduj.ps1
+/Binaries/
+/Intermediate/
+/DerivedDataCache/
+/Saved/
+/Gotowe/
+/.vs/
+/*.sln
+/*.slnx
+/.vsconfig
+/Plugins/*/Binaries/
+/Plugins/*/Intermediate/
+/Build/Windows/FileOpenOrder/
+# powstają przy imporcie z Import/ i ../dane
+/Content/**/*.uasset
+/Content/**/*.umap
+/Content/**/*.ubulk
+/Content/Dane/
+/Content/Collections/
+/Import/kontrola.json
+/Import/**/*.tmp
+/Content/Developers/
+__pycache__/
