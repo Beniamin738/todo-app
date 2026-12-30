@@ -76,15 +76,16 @@ UCLASS() class ADzPrzedmiot : public AActor { public:
 Pliki czytane w grze leżą w `Unreal/Content/Dane` (json, dzs) i `Unreal/Content/Slate` (ttf, png); wchodzą do paczki przez `DirectoriesToAlwaysStageAsUFS`. Kopiuje je `Unreal/Skrypty/przygotuj.py` (bez Unreala) z `dane/` i `Import/`.
 `dane/swiat.json` pisze agent od warsztatu: lista `{siatka, pos, rot, skala, ozdoba?}` w układzie przepisu (1 = 10 cm), `swiatla`, `miejsca` (kamera dla każdego EDzMiejsce: `pos`, `cel`, `fov`), `stol` (środek przedmiotu na stole), `tacka`, `polki`.
 
-## Wydajność: komputer gracza NIE MA osobnej karty graficznej (ma pierwszeństwo przed wszystkim powyżej)
+## Wydajność: laptop gracza (ma pierwszeństwo przed wszystkim powyżej)
 
-Cel: płynne 30 kl./s w 1080p (wewnętrznie ok. 65–70% rozdzielczości) na zintegrowanej grafice Intel albo AMD z 8–16 GB wspólnej pamięci. Ma wyglądać dobrze właśnie tam, a mocniejszy sprzęt dostaje więcej.
+Ryzen 5 5600H (6 rdzeni), NVIDIA GeForce GTX 1650 (4 GB) obok zintegrowanej grafiki AMD, 15 GB pamięci, Windows 11, tylko 65 GB wolnego dysku. Cel: 60 kl./s w 1080p w jakości Średniej na GTX 1650 i ok. 30 kl./s w Niskiej na samej zintegrowanej grafice.
 
-- Render: DirectX 11 i SM5 jako domyślne i jedyne (jeden zestaw shaderów, krótsze budowanie). Lumen, Nanite, wirtualne mapy cieni i śledzenie promieni wyłączone w projekcie. Wygładzanie: TAA z podnoszeniem rozdzielczości; TSR tylko w najwyższej jakości.
-- Światło: bez wypalania. Cień rzuca lampa na stole i najwyżej jedno światło w pokoju; reszta bez cieni i z małym promieniem. Otoczenie i odbicia w metalu daje ruchome SkyLight, które po ułożeniu sceny raz przechwytuje pokój (RecaptureSky), oraz ściemnione światła wypełniające. Kontaktowe zacienienie: SSAO w niskiej jakości.
-- Postproces: ekspozycja ręczna, winieta, lekkie ziarno. Bez głębi ostrości, rozmycia ruchu i odbić ekranowych w jakości niskiej.
-- Jakość: Niska, Średnia, Wysoka. Pierwsze uruchomienie dobiera ją samo, a dla zintegrowanej karty zawsze Niska. Ustawienia mają też skalę rozdzielczości i ograniczenie do 30 albo 60 kl./s.
-- Trójkąty: przedmiot do ok. 120 tys. (wyjątkowo 160 tys.), więcej tam, gdzie widać krawędź i zęby, mniej na płaskim i ukrytym. Narzędzie do 10 tys., ozdoba do 25 tys., cały świat do 350 tys. (jedna scena w kadrze do ok. 250 tys.). Drobne powtarzalne rzeczy jako instancje. Import tworzy po dwa poziomy szczegółów.
-- Tekstury: razem do ok. 45 MB PNG. 1024 px tylko dla kilku najważniejszych i dla dużych powierzchni świata, reszta 512, gładkie materiały 256 albo same parametry.
-- Materiał M_Przedmiot: jedno próbkowanie atlasu masek na warstwę z interpolacją w jednej osi, bez drogiego szumu proceduralnego na piksel (szum z małej tekstury kafelkowej). Przezroczystość tylko tam, gdzie konieczna.
-- Budowanie na słabym komputerze: ograniczona liczba równoległych kompilacji zależnie od pamięci, sprawdzenie miejsca na dysku i pamięci na początku.
+- Gra ma działać na GTX 1650, nie na zintegrowanej karcie (laptop z dwiema kartami).
+- Render: DirectX 11 i SM5 jako jedyne (jeden zestaw shaderów, krótsze budowanie). Lumen, Nanite, wirtualne mapy cieni i śledzenie promieni wyłączone w projekcie: GTX 1650 ich nie uciągnie w 60 kl./s. Wygładzanie: TAA z podnoszeniem rozdzielczości; TSR tylko w Wysokiej.
+- Światło: bez wypalania. Niska: cień z lampy na stole. Średnia: lampa i dwa światła w pokoju. Wysoka: wszystkie ważne. Reszta bez cieni i z małym promieniem. Otoczenie i odbicia w metalu daje ruchome SkyLight, które po ułożeniu sceny raz przechwytuje pokój (RecaptureSky), oraz ściemnione światła wypełniające.
+- Postproces: ekspozycja ręczna, winieta, lekkie ziarno. Od Średniej SSAO, odbicia ekranowe i delikatna głębia ostrości przy stole; w Niskiej tylko tanie SSAO.
+- Jakość: Niska, Średnia, Wysoka. Pierwsze uruchomienie dobiera ją samo: zintegrowana karta Niska, GTX 1650 i podobne Średnia. Ustawienia mają też skalę rozdzielczości i limit 30, 60 albo bez limitu.
+- Trójkąty: przedmiot do ok. 160 tys. (wyjątkowo 200 tys.), więcej tam, gdzie widać krawędź i zęby, mniej na płaskim i ukrytym. Narzędzie do 15 tys., ozdoba do 40 tys., cały świat do 500 tys. Drobne powtarzalne rzeczy jako instancje. Import tworzy po dwa poziomy szczegółów.
+- Tekstury: razem do ok. 55 MB PNG. 1024 px dla ważnych i dla dużych powierzchni świata, reszta 512, gładkie materiały 256 albo same parametry. Pamięć karty w grze poniżej ok. 2,5 GB.
+- Materiał M_Przedmiot: jedno próbkowanie atlasu masek na warstwę z interpolacją w jednej osi, szum z małej tekstury kafelkowej T_szum. Przezroczystość tylko tam, gdzie konieczna.
+- Budowanie: liczba równoległych kompilacji zależna od pamięci (15 GB: ok. 6), sprawdzenie miejsca i pamięci na początku, jak najmniej plików pośrednich na dysku.
