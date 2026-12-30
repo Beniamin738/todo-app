@@ -149,6 +149,23 @@ def tabliczka(w, h, g=.016, wc=.05):
     return polacz([extr([q[:2] for q in ramka_pkt(w, h, wc)], g, {'bevel': .004, 'crease': .5}).przesun(0, 0, g / 2), bruzda(ramka_pkt(w - .05, h - .05, wc, z=g), .005)])
 
 
+def zaluzja(c, mat, x, y, z, w, h=.07, g=.05, tyl=False):
+    """Wytłoczony skrzelowy wlot powietrza, otwarty od dołu; patrzy w +z albo (tyl) w -z"""
+    M = T(x, y, z) @ (R('y', PI) if tyl else Matrix.Identity(4)); q = [(-.004, h / 2), (g * .45, h * .3), (g * .85, 0), (g, -h * .3), (g, -h / 2), (-.004, -h / 2)]
+    c.dodaj(mat, extr(q, w, {'bevel': .008, 'crease': .8}), R('y', -PI / 2), M); c.dodaj('czern', box(w * .93, .004, g * .72, .0001), T(0, -h / 2 - .001, g * .45), M)
+
+
+def belka(w, h, d, otw=(), faza=.007, r=.02):
+    """Płaskownik w xy z zaokrąglonymi rogami i otworami [(x, y, r)]"""
+    o = [(sx * (w / 2 - r) + r * math.cos(q * PI / 2 + i * PI / 6), sy * (h / 2 - r) + r * math.sin(q * PI / 2 + i * PI / 6)) for q, (sx, sy) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))) for i in range(4)]
+    return extr(o, d, {'bevel': faza, 'crease': .5, 'holes': [{'c': list(q)} for q in otw]})
+
+
+def galka(P, id, R_, sruba, gr=(-.04, .026), n=48):
+    """Zamienia ząbki pokręteł (dziesiątki klocków) na radełkowany krążek"""
+    c = P[id]; c.usun('brass'); a, b = gr; c.dodaj('brass', karby([[0, a], [R_ * .9, a], [R_ * .93, a + .006], [R_ * 1.045, a + .012], [R_ * 1.045, b - .014], [R_ * .93, b - .002], [R_ * .9, b], [0, b]], n, .012, R_), DO_Z)
+
+
 # ---------- młynek ----------
 def popraw(P):
     popraw_wkrety(P)
@@ -157,7 +174,7 @@ def popraw(P):
     g = skrzynka(2.2, 1.6, 2.2, .14, 8, [(-.7, -.5), (.7, -.5), (.7, .3), (-.7, .3)], .01); r = bruzda(ramka_pkt(1.72, 1.34, .12, z=1.1), .011)
     c.dodaj('paint', wytnij(g, r.obroc('y', PI / 2), r.obroc('y', -PI / 2), r.obroc('y', PI)), T(0, -.8, 0))
     c.dodaj('paint', rama(2.2, 2.2, [(.17, -1.74), (.2, -1.73), (.2, -1.66), (.17, -1.65), (.16, -1.63), (.1, -1.62), (.055, -1.6), (.035, -1.575), (0, -1.57), (-.15, -1.57)], .02))
-    N = lathe([[0, -1.87], [.1, -1.87], [.125, -1.85], [.14, -1.82], [.125, -1.785], [.09, -1.77], [.1, -1.755], [.17, -1.75], [.17, -1.735], [0, -1.735]])
+    N = lathe([[0, -1.87], [.1, -1.87], [.125, -1.85], [.14, -1.82], [.125, -1.785], [.09, -1.77], [.1, -1.755], [.17, -1.75], [.17, -1.735], [0, -1.735]], 20)
     for x in (-1, 1):
         for z in (-1, 1): c.dodaj('brass', N, T(x, 0, z))
     c.dodaj('walnut', wytnij(box(1.92, .05, 1.92, .004), cyl(.4, .2)), T(0, -.45, 0))

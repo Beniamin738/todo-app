@@ -13,6 +13,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "PhysicsEngine/BodySetup.h"
+#include "Scalability.h"
 #include "TextureResource.h"
 #include "UObject/ConstructorHelpers.h"
 #include <algorithm>
@@ -24,7 +25,7 @@ namespace
 	const FName P_Stara(TEXT("StaraFarba")), P_Nowa(TEXT("NowaFarba")), P_Podswietlenie(TEXT("Podswietlenie"));
 	const FName P_Kurz(TEXT("Kurz")), P_Rdza(TEXT("Rdza")), P_Mat(TEXT("Mat")), P_Blysk(TEXT("Blysk"));
 	// Nieobowiązkowe: brak parametru w materiale nic nie psuje
-	const FName P_Podklad(TEXT("Podklad")), P_PodkladMetal(TEXT("PodkladMetal")), P_Wylom(TEXT("Wylom")), P_Moc(TEXT("Moc")), P_Napis(TEXT("Napis"));
+	const FName P_Podklad(TEXT("Podklad")), P_PodkladMetal(TEXT("PodkladMetal")), P_Wylom(TEXT("Wylom")), P_Moc(TEXT("Moc")), P_Zakres(TEXT("Zakres")), P_Napis(TEXT("Napis"));
 
 	template <class T> T* Wczytaj(const FString& Katalog, const FString& Nazwa)
 	{
@@ -48,6 +49,9 @@ namespace
 	{
 		return .5 + ((Szum(X * 1.5 + Y * .5, Y * 1.5 - X * .4, Z * 1.6 + Y * .3) - .5) * .7 + (Szum(X * 4.1, Y * 4.1 + Z, Z * 4.1) - .5) * .42) * 1.25;
 	}
+
+	// Ruch tylko wtedy, gdy coś się zmieniło
+	void Poloz(USceneComponent* K, const FTransform& T) { if (!K->GetRelativeTransform().Equals(T, 1e-3)) K->SetRelativeTransform(T); }
 
 	// Płaty prawie w kwadrat
 	int32 PlatyWRzedzie(const FIntVector& N) { return FMath::Clamp(FMath::CeilToInt32(FMath::Sqrt(double(N.Z) * N.Y / FMath::Max(1, N.X))), 1, FMath::Max(1, N.Z)); }
@@ -161,6 +165,7 @@ void ADzPrzedmiot::Zbuduj(const dz::ItemDef& Opis, const dz::Json& Inst, bool bZ
 		Zarowka->SetIntensityUnits(ELightUnits::Candelas);
 		Zarowka->SetAttenuationRadius(Promien * 3.f); Zarowka->SetSourceRadius(1.f);
 	}
+	UstawCienie();
 	const bool bGotowa = Stan["at"].integer() >= int32(Stan["stages"].size());
 	UstawSwiecenie(bGotowa ? 1.f : 0.f);
 }
@@ -201,7 +206,6 @@ void ADzPrzedmiot::DodajCzesc(const dz::PartDef& P, bool bZMechanizmem)
 	K->SetCollisionResponseToAllChannels(ECR_Ignore); K->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 	K->SetCollisionEnabled(P.ghost ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryOnly);
 	K->SetGenerateOverlapEvents(false); K->SetCanEverAffectNavigation(false);
-	K->SetCastShadow(!P.ghost);
 	// Kawałek obudowy, a wnętrze i cała reszta jadą z korpusem
 	int32 Ktory = 0; for (int32 I = 0; I < Kawalki.Num(); ++I) if (Kawalki[I].bKorpus) { Ktory = I; break; }
 	for (size_t I = 0; I < Def->pieces.size(); ++I)
@@ -221,7 +225,7 @@ void ADzPrzedmiot::DodajCzesc(const dz::PartDef& P, bool bZMechanizmem)
 	K->RegisterComponent();
 
 	FDzCzesc& C = Czesci.AddDefaulted_GetRef();
-	C.Siatka = K; C.Nazwa = Nazwa; C.Id = P.id; C.bWnetrze = bWnetrze; C.bDuch = P.ghost; C.bPodglad = P.peek; C.Kawalek = Ktory;
+	C.Siatka = K; C.Nazwa = Nazwa; C.Id = P.id; C.bWnetrze = bWnetrze; C.bDuch = P.ghost; C.bDrobna = bMocowanie || Mesh->GetBounds().SphereRadius < (bWnetrze ? 5. : 1.5); C.Kawalek = Ktory;
 	UstawMaterialy(C);
 	const bool bGotowa = Stan["at"].integer() >= int32(Stan["stages"].size());
 	if (P.ghost && !bGotowa) K->SetVisibility(false);
@@ -251,8 +255,8 @@ void ADzPrzedmiot::UstawMaterialy(FDzCzesc& C)
 		if (!M) continue;
 		UMaterialInstanceDynamic* D = C.Siatka->CreateDynamicMaterialInstance(I, M);
 		if (!D) continue;
-		if (bNapis) { if (bPusty) if (UTexture2D* T = Wczytaj<UTexture2D>(TEXT("/Game/Tekstury"), TEXT("T_napis_") + Typ + TEXT("_") + DzAscii(Klucz))) D->SetTextureParameterValue(P_Napis, T); continue; }
-		C.Mat.Add(D);
+		if (bNapis) { if (bPusty) if (UTexture2D* T = Wczytaj<UTexture2D>(TEXT("/Game/Tekstury"), TEXT("T_napis_") + Typ + TEXT("_") + DzAscii(Klucz))) D->SetTextureParameterValue(P_Napis, T); }
+		C.Mat.Add(D); // także napisy: brud kładzie się i na nich
 		if (Klucz.StartsWith(TEXT("glow")) || Klucz == TEXT("holo")) C.Swiatla.Add(D);
 		D->SetVectorParameterValue(P_Stara, Stara); D->SetVectorParameterValue(P_Nowa, Nowa); D->SetVectorParameterValue(P_Podswietlenie, FLinearColor::Black);
 		if (Klucz == TEXT("paint"))
@@ -341,6 +345,7 @@ void ADzPrzedmiot::Zuzycie(FDzCzesc& C, float Kurz, float Rdza, float Matowosc, 
 void ADzPrzedmiot::Podlacz(dz::Bench* NowyStol, const dz::SurfaceData*)
 {
 	Stol = NowyStol;
+	UstawCienie();
 	if (!Stol || !Def) return;
 	ZnajdzBlat();
 	for (FDzCzesc& C : Czesci)
@@ -351,6 +356,16 @@ void ADzPrzedmiot::Podlacz(dz::Bench* NowyStol, const dz::SurfaceData*)
 	}
 	for (FDzKawalek& K : Kawalki) if (!K.Id.empty()) { K.Stan = Stol->piece(K.Id); K.T = 1.f; }
 	UstawWezly(0.f);
+}
+
+void ADzPrzedmiot::UstawCienie()
+{
+	const bool bNiska = Scalability::GetQualityLevels().ShadowQuality <= 0;
+	for (FDzCzesc& C : Czesci) if (IsValid(C.Siatka))
+	{
+		const bool bCien = !C.bDuch && !(bNiska && C.bDrobna);
+		if (bool(C.Siatka->CastShadow) != bCien) C.Siatka->SetCastShadow(bCien);
+	}
 }
 
 void ADzPrzedmiot::ZnajdzBlat()
@@ -386,9 +401,9 @@ void ADzPrzedmiot::UstawWezly(float Dt)
 	if (!Def) return;
 	for (FDzKawalek& K : Kawalki)
 	{
-		if (!IsValid(K.Wezel)) continue;
+		if (!IsValid(K.Wezel) || K.bNaStanowisku) continue;
 		const FTransform C = CelWezla(K);
-		if (K.T >= 1.f) { K.Wezel->SetRelativeTransform(C); continue; }
+		if (K.T >= 1.f) { Poloz(K.Wezel, C); continue; }
 		K.T = FMath::Min(1.f, K.T + Dt / .55f);
 		const double E = K.T < .5f ? 4. * K.T * K.T * K.T : 1. - FMath::Pow(-2. * K.T + 2., 3.) * .5;
 		K.Wezel->SetRelativeTransform(FTransform(FQuat::Slerp(K.Od.GetRotation(), C.GetRotation(), E),
@@ -417,7 +432,7 @@ void ADzPrzedmiot::Stanowisko(const dz::Bench::Station* S)
 		{
 			const FTransform T = CelWezla(*K); const double R = K->R * T.GetScale3D().X; const FBox B = Wanna->GetStaticMesh()->GetBoundingBox();
 			const double Skala = 2.5 * R / FMath::Max(1., B.GetSize().X); FVector P = T.GetTranslation(); P.Z -= S->c * R * 1.15;
-			Wanna->SetRelativeTransform(FTransform(FQuat::Identity, P - B.GetCenter() * Skala, FVector(Skala)));
+			Poloz(Wanna, FTransform(FQuat::Identity, P - B.GetCenter() * Skala, FVector(Skala)));
 		}
 	}
 	Widac(Wanna, bWanna);
@@ -431,11 +446,11 @@ void ADzPrzedmiot::Stanowisko(const dz::Bench::Station* S)
 		const auto Przesun = [](double X, double Y, double Z) { return FTransform(DzToUE(dz::Vec3{X, Y, Z})); };
 		const double Skala = Promien / 24.; const FTransform Rozmiar(FQuat::Identity, FVector::ZeroVector, FVector(Skala));
 		const FTransform Stolik = Rozmiar * ObrotX(bKartka ? -.56 : .39);
-		if (Oselka) Oselka->SetRelativeTransform(FTransform(FQuat::Identity, FVector(0., 0., -2.5), FVector(.17, .35, .05)) * Stolik);
+		if (Oselka) Poloz(Oselka, FTransform(FQuat::Identity, FVector(0., 0., -2.5), FVector(.17, .35, .05)) * Stolik);
 		if (bKartka) for (const double Znak : {-1., 1.})
 		{
 			UStaticMeshComponent* K = Znak < 0 ? KartkaL : KartkaP; const double U = FMath::Clamp(S->c, 0., 1.);
-			if (K) K->SetRelativeTransform(FTransform(FQuat::Identity, FVector::ZeroVector, FVector(.115, .0004, .30)) * ObrotZ(-Znak * .22 * U) * Przesun(Znak * (.575 + .28 * U), 0, 0) * Stolik);
+			if (K) Poloz(K, FTransform(FQuat::Identity, FVector::ZeroVector, FVector(.115, .0004, .30)) * ObrotZ(-Znak * .22 * U) * Przesun(Znak * (.575 + .28 * U), 0, 0) * Stolik);
 		}
 		if (C && IsValid(C->Siatka) && Kawalki.IsValidIndex(C->Kawalek))
 		{
@@ -445,10 +460,11 @@ void ADzPrzedmiot::Stanowisko(const dz::Bench::Station* S)
 			const FTransform Plasko = Poziomo * FTransform(FVector(-Sr.X, 0., -Sr.Z + Ro.Z * .5)) * FTransform(FQuat::Identity, FVector::ZeroVector, FVector(F)) * ObrotX(UE_DOUBLE_HALF_PI);
 			const FTransform W = bKartka ? Plasko * ObrotZ(.35) * ObrotX(-UE_DOUBLE_HALF_PI - .5) * Przesun(.6, 1.42 - 3. * FMath::Clamp(S->c, 0., 1.), .5) * Stolik
 				: Plasko * ObrotX(-FMath::DegreesToRadians(S->a)) * ObrotY(S->flip * UE_DOUBLE_PI) * Przesun(0, .03 + .6 * S->lift, S->c * 1.35) * Stolik;
-			FDzKawalek& K = Kawalki[C->Kawalek]; K.T = 1.f;
-			K.Wezel->SetRelativeTransform(C->Siatka->GetRelativeTransform().Inverse() * W);
+			FDzKawalek& K = Kawalki[C->Kawalek]; K.bNaStanowisku = true;
+			Poloz(K.Wezel, C->Siatka->GetRelativeTransform().Inverse() * W);
 		}
 	}
+	if (!bOstrze) for (FDzKawalek& K : Kawalki) if (K.bNaStanowisku) { K.bNaStanowisku = false; K.Od = K.Wezel->GetRelativeTransform(); K.T = 0.f; }
 	Widac(Oselka, bOstrze && !bKartka); Widac(KartkaL, bKartka); Widac(KartkaP, bKartka);
 }
 
@@ -493,13 +509,19 @@ void ADzPrzedmiot::Odswiez(float Dt)
 		// Na swoim miejscu część podaje położenie w układzie przedmiotu, na blacie i w dłoni w układzie kawałka
 		const FDzKawalek& Kaw = Kawalki[C.Kawalek]; dz::Xform X = V.x; if (Kaw.Stan == dz::PieceState::On) X.pos = X.pos - Kaw.Srodek;
 		const FTransform T = DzToUE(X);
-		if (!C.Siatka->GetRelativeTransform().Equals(T, 1e-4)) C.Siatka->SetRelativeTransform(T);
+		Poloz(C.Siatka, T);
 		if (const dz::Mask* M = Stol->mask(C.Id); M && M->dirty) { MaskaZeStolu(C, *M); Stol->maskSent(C.Id); }
 		Zuzycie(C, float(V.dust), float(V.rust), float(V.dull), float(V.broken));
 
 		if (V.flash != C.Blysk || V.flash)
 		{
-			if (V.flash != C.Blysk) C.BlyskCzas = 0.f;
+			if (V.flash != C.Blysk)
+			{
+				C.BlyskCzas = 0.f;
+				// Podpowiedź przy pracy na powierzchni: świeci tylko to, czego jeszcze nie ruszono
+				const float Zakres = V.flash == 3 && Kaw.Stan == dz::PieceState::Held && !Stol->tool().empty() ? (Stol->tool() == "paint" ? 2.f : 1.f) : 0.f;
+				for (UMaterialInstanceDynamic* D : C.Mat) if (D) D->SetScalarParameterValue(P_Zakres, Zakres);
+			}
 			C.Blysk = V.flash; C.BlyskCzas += Dt;
 			FLinearColor B = FLinearColor::Black;
 			if (V.flash == 1) B = FLinearColor(1.f, .48f, .07f) * (.35f + .25f * FMath::Cos(C.BlyskCzas * 14.f));          // działa
@@ -556,9 +578,9 @@ void ADzPrzedmiot::UstawKolor(int32 Farba)
 
 void ADzPrzedmiot::UstawSwiecenie(float Moc)
 {
-	if (FMath::Abs(Moc - Swiecenie) < .004f) return;
+	if (FMath::Abs(Moc - Swiecenie) < .02f) return;
 	Swiecenie = Moc;
-	for (FDzCzesc& C : Czesci) for (UMaterialInstanceDynamic* D : C.Swiatla) if (D) D->SetScalarParameterValue(P_Moc, .12f + Moc);
+	for (FDzCzesc& C : Czesci) for (UMaterialInstanceDynamic* D : C.Swiatla) if (D) D->SetScalarParameterValue(P_Moc, .15f + 1.4f * Moc);
 	const bool bLampa = Def && Def->def["lamp"].size() >= 4 && Moc > .01f;
 	Zarowka->SetVisibility(bLampa); if (bLampa) Zarowka->SetIntensity(1.2f * Moc);
 }

@@ -1,10 +1,8 @@
-#include "DzStyl.h"
+﻿#include "DzStyl.h"
 #include "Brushes/SlateColorBrush.h"
 #include "Engine/Texture2D.h"
-#include "Framework/Application/SlateApplication.h"
 #include "ImageUtils.h"
 #include "Misc/Paths.h"
-#include "Styling/CoreStyle.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScaleBox.h"
 #include "Widgets/Layout/SSpacer.h"
@@ -107,8 +105,6 @@ void SDzPanel::Construct(const FArguments& A)
 	];
 }
 
-const FSlateBrush* SDzGuzik::GetFocusBrush() const { return FCoreStyle::Get().GetBrush(TEXT("NoBrush")); }
-
 void SDzPrzycisk::Construct(const FArguments& A)
 {
 	Zrob = A._OnKlik; Rodzaj = A._Rodzaj; Aktywny = A._Aktywny; FDzStyl& S = *A._Styl;
@@ -145,13 +141,8 @@ void SDzPrzycisk::Construct(const FArguments& A)
 	}
 	O->AddSlot()
 	[
-		SAssignNew(Guzik, SDzGuzik).ButtonStyle(S.Przycisk(Rodzaj)).ContentPadding(FMargin(A._Boki, 0.f)).HAlign(A._Wyrownaj).VAlign(VAlign_Center).IsFocusable(A._Fokus).OnClicked(this, &SDzPrzycisk::Klik)
+		SAssignNew(Guzik, SButton).ButtonStyle(S.Przycisk(Rodzaj)).ContentPadding(FMargin(A._Boki, 0.f)).HAlign(A._Wyrownaj).VAlign(VAlign_Center).IsFocusable(false).OnClicked(this, &SDzPrzycisk::Klik)
 		[ Tresc ]
-	];
-	O->AddSlot().Padding(-5.f)
-	[
-		SNew(SImage).Image(S.ObrysMaly()).ColorAndOpacity(DzBarwa::Bursztyn())
-			.Visibility_Lambda([this] { const TOptional<EFocusCause> F = Guzik->HasAnyUserFocus(); return F.IsSet() && F.GetValue() == EFocusCause::Navigation ? EVisibility::HitTestInvisible : EVisibility::Hidden; })
 	];
 	if (A._Wysokosc > 0.f) ChildSlot[SNew(SBox).HeightOverride(A._Wysokosc)[O]]; else ChildSlot[O];
 }

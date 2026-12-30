@@ -1,0 +1,20 @@
+﻿DRUGIE ŻYCIE
+
+1. Skopiuj cały ten folder na dysk komputera, na przykład do C:\Gry. Nie graj z pendrive'a.
+2. Kliknij dwa razy ZROB_SKROT.bat. Na pulpicie pojawi się skrót.
+3. Graj. Niczego więcej nie trzeba instalować. Jeśli brakuje bibliotek Visual C++, ZROB_SKROT.bat powie, co kliknąć.
+
+GDY COŚ NIE DZIAŁA
+Windows ostrzega przed nieznanym programem: kliknij „Więcej informacji”, potem „Uruchom mimo to”. Gra powstała na prywatnym komputerze i nie ma podpisu.
+Gra nie rusza albo ekran jest czarny: zaktualizuj sterownik karty graficznej.
+Laptop z dwiema kartami, a gra zacina: Ustawienia Windows, System, Ekran, Grafika, dodaj Drugie Życie\DrugieZycie\Binaries\Win64\DrugieZycie-Win64-Shipping.exe, Opcje, Wysoka wydajność. Podłącz zasilacz.
+Nadal zacina: zmniejsz jakość w ustawieniach gry.
+
+STEROWANIE
+lewy przycisk myszy: praca narzędziem     prawy: obracanie przedmiotu
+kółko: przybliżanie                       środkowy: przesuwanie widoku
+1 do 9: narzędzie     Spacja: odłóż      H: Pokaż     T: Próba
+Tab: schemat          Esc: menu          Alt+Enter: okno albo pełny ekran
+
+USUWANIE
+Usuń skrót i ten folder. Zapisy leżą w %LOCALAPPDATA%\DrugieZycie (wklej to w pasku adresu Eksploratora).

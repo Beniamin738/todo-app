@@ -19,7 +19,7 @@ except NameError: _TU = os.path.join(unreal.Paths.convert_relative_path_to_full(
 if _TU not in sys.path: sys.path.insert(0, _TU)
 import przygotuj as P
 
-WERSJA = 3  # zmiana buduje materiały od nowa
+WERSJA = 4  # zmiana buduje materiały od nowa
 KAT, TEX = '/Game/Materialy', '/Game/Tekstury'
 SZKLO = {'glass': .22, 'water': .5, 'window': .8, 'ruby': .92, 'holo': .5}                                             # klucz -> krycie, gdy nie ma Tekstury/materialy.json
 SWIECI = {'glow': ('#ff8a1e', .15), 'glowN': ('#ff4d0c', .15), 'glowC': ('#12cfff', .15), 'glowM': ('#ff1f8f', .15), 'holo': ('#12cfff', .15)}  # barwa i moc w spoczynku; w próbie moc podnosi gra
@@ -62,141 +62,84 @@ def wczytaj(sciezka): return E().load_asset(sciezka) if E().does_asset_exist(sci
 
 
 # ---------- HLSL ----------
-# Funkcje w strukturze, bo ciało węzła Custom trafia do środka funkcji. Bez ddx/ddy: w Nanite liczy to shader obliczeniowy.
-WSPOLNE = """
-struct FDz
-{
-	float3 Los(int3 i)
-	{
-		uint n = uint(i.x) * 1597334673u ^ uint(i.y) * 3812015801u ^ uint(i.z) * 2798796415u;
-		n = (n ^ (n >> 15u)) * 2246822519u; n = (n ^ (n >> 13u)) * 3266489917u; n = n ^ (n >> 16u);
-		return float3(float(n & 1023u), float((n >> 10u) & 1023u), float((n >> 20u) & 1023u)) / 1023.0;
-	}
-	float3 Szum(float3 p)
-	{
-		float3 f = floor(p); int3 i = int3(f); f = p - f; f = f * f * (3.0 - 2.0 * f);
-		float3 a = lerp(lerp(Los(i), Los(i + int3(1, 0, 0)), f.x), lerp(Los(i + int3(0, 1, 0)), Los(i + int3(1, 1, 0)), f.x), f.y);
-		float3 b = lerp(lerp(Los(i + int3(0, 0, 1)), Los(i + int3(1, 0, 1)), f.x), lerp(Los(i + int3(0, 1, 1)), Los(i + int3(1, 1, 1)), f.x), f.y);
-		return lerp(a, b, f.z);
-	}
-	// Pasma: plamy co 3 cm, zacieki co 8 mm, drobiny co 2 mm, ziarno poniżej milimetra
-	float3 A(float3 p) { return Szum(p * 0.33 + float3(11.3, 5.1, 7.7)); }
-	float3 B(float3 p) { return Szum(p * 1.21 + float3(3.7, 19.2, 1.4)); }
-	float3 C(float3 p) { return Szum(p * 4.70 + float3(27.1, 8.8, 14.9)); }
-	float3 D(float3 p) { return Szum(p * 15.3 + float3(5.9, 33.4, 21.6)); }
-	float Twardy(float q) { return smoothstep(0.5, 1.0, q); }
-"""
-MASKA = """
-	float4 Plat(Texture2D T, SamplerState S, float2 xy, float k, float4 W, float2 R)
-	{
-		float w = floor((k + 0.5) / W.w);
-		return T.SampleLevel(S, (float2(k - w * W.w, w) * W.xy + xy) / R, 0.0);
-	}
-	float4 Maska(Texture2D T, SamplerState S, float3 p, float4 W, float3 lo, float kom)
-	{
-		float4 m = float4(0.0, 0.0, 0.0, 1.0);
-		if (W.x > 0.5)
-		{
-			W.w = max(1.0, floor(W.w + 0.5)); float2 R = float2(W.x * W.w, W.y * ceil(W.z / W.w - 0.001));
-			float3 g = (p - lo) / max(kom, 0.0001); float2 xy = clamp(g.xy, float2(0.5, 0.5), W.xy - 0.5);
-			float z = clamp(g.z - 0.5, 0.0, W.z - 1.0), k = min(floor(z), max(W.z - 2.0, 0.0));
-			m = lerp(Plat(T, S, xy, k, W, R), Plat(T, S, xy, min(k + 1.0, W.z - 1.0), W, R), z - k);
-		}
-		return m;
-	}
-	// Szerokie progi 0..1: Twardy(q) to sama warstwa, reszta to zaciek wokół niej. Zero w masce daje dokładnie zero.
-	float4 Warstwy(float4 m, float Rdza, float Metalowa, float Malowana, float3 a, float3 b, float3 c)
-	{
-		float3 v = float3(m.r, max(m.g, Rdza) * Metalowa, m.b * Malowana), n = a * 0.20 + b * 0.45 + c * 0.35;
-		float3 q = smoothstep(0.18, 0.62, v * 1.5 - 0.25 + (n - 0.5) * 0.85) * step(0.004, v);
-		q.z *= 1.0 - 0.95 * smoothstep(0.60, 0.65, a.z * 0.40 + b.y * 0.25 + c.x * 0.35);
-		return float4(q, Malowana * smoothstep(0.15, 0.75, m.a + (b.x * 0.4 + c.z * 0.6 - 0.5) * 1.6 * m.a * (1.0 - m.a)));
-	}
-	float Wysokosc(float4 q, float3 b, float3 c)
-	{
-		float o = Twardy(q.z), r = Twardy(q.y), d = Twardy(q.x);
-		return q.w * 0.35 + o * (0.75 + 0.25 * c.x) + r * (0.25 + 0.75 * c.y + 0.3 * b.y) + d * (0.15 + 0.8 * c.x + 0.45 * b.x);
-	}
-"""
-KONIEC = "};\nFDz Dz;\n"
-_M = ['Miejsce', 'Maska', 'MaskaWymiar', 'MaskaRzad', 'MaskaLo', 'MaskaKomorka', 'Rdza', 'Metalowa', 'Malowana']
-_CZYT = "float3 a = Dz.A(Miejsce), b = Dz.B(Miejsce), c = Dz.C(Miejsce);\n"
+# Tanio dla SM5: trzy próbki faktury, dwie atlasu masek, po jednej z T_szum i T_dz_ziarno. Bez szumu liczonego, bez ddx/ddy i bez rozgałęzień.
+# T_szum (kanały równomierne 0..1): R chmury, G plamy, B drobiny, A wżery. T_dz_ziarno: RG dwa pola szumu, BA nachylenie pola R.
+# Szum leży na siatce przez dwa skośne rzuty (kierunki 1,1,1 i 1,-1,1): na ścianach prostopadłych do osi nie ma smug ani szwów.
+H_UV = """float u1 = (Miejsce.x - Miejsce.y) * 0.7071, v1 = (Miejsce.x + Miejsce.y - 2.0 * Miejsce.z) * 0.4082;
+float u2 = (Miejsce.x + Miejsce.y) * 0.7071, v2 = (Miejsce.y - Miejsce.x + 2.0 * Miejsce.z) * 0.4082;
+return float4(u1 / Kafel1, v1 / Kafel1, u2 / Kafel2, v2 / Kafel2);"""
+_SZ = "float4 N = float4(Szum, SzumA), E = float4(Ziarno, ZiarnoA);\n"
+_TW = "float d = smoothstep(0.5, 1.0, W.x), r = smoothstep(0.5, 1.0, W.y), o = smoothstep(0.5, 1.0, W.z), w = W.w;\n"
+_KU = "float k = saturate(Kurz * (0.35 + 0.75 * saturate(Gora.z * 0.5 + 0.5)) * (0.55 + 0.45 * N.y + 0.35 * N.z));\n"
 
-# q: (brud, rdza, stara farba, nowa farba)
-H_WARSTWY = WSPOLNE + MASKA + KONIEC + _CZYT + "return Dz.Warstwy(Dz.Maska(Maska, MaskaSampler, Miejsce, float4(MaskaWymiar, MaskaRzad), MaskaLo, MaskaKomorka), Rdza, Metalowa, Malowana, a, b, c);"
+# q: (brud, rdza, stara farba, nowa farba). Progi są szerokie: smoothstep(.5, 1, q) to sama warstwa, reszta to zaciek wokół niej. Zero w masce daje dokładnie zero.
+H_WARSTWY = _SZ + """float4 A = float4(max(MaskaWymiar, float3(1.0, 1.0, 1.0)), max(1.0, floor(MaskaRzad + 0.5))); float2 R = float2(A.x * A.w, A.y * ceil(A.z / A.w - 0.001));
+float3 g = (Miejsce - MaskaLo) / max(MaskaKomorka, 0.0001); float2 xy = clamp(g.xy, float2(0.5, 0.5), A.xy - 0.5);
+float z = clamp(g.z - 0.5, 0.0, A.z - 1.0), k = min(floor(z), max(A.z - 2.0, 0.0));
+float k2 = min(k + 1.0, A.z - 1.0), w = floor((k + 0.5) / A.w), w2 = floor((k2 + 0.5) / A.w);
+float4 m = lerp(Maska.SampleLevel(MaskaSampler, (float2(k - w * A.w, w) * A.xy + xy) / R, 0.0), Maska.SampleLevel(MaskaSampler, (float2(k2 - w2 * A.w, w2) * A.xy + xy) / R, 0.0), z - k);
+m = lerp(float4(0.0, 0.0, 0.0, 1.0), m, step(0.5, MaskaWymiar.x));
+float3 v = float3(m.r, max(m.g, Rdza) * Metalowa, m.b * Malowana);
+float3 n = float3(N.x * 0.25 + N.y * 0.50 + E.x * 0.25, (1.0 - N.x) * 0.20 + N.w * 0.30 + N.y * 0.50, N.y * 0.50 + N.w * 0.50);
+float3 q = smoothstep(0.18, 0.62, v * 1.5 - 0.25 + (n - 0.5) * 0.70) * step(0.004, v);
+q.z *= 1.0 - 0.95 * smoothstep(0.75, 0.80, n.z);
+return float4(q, Malowana * smoothstep(0.15, 0.75, m.a + (N.y * 0.5 + N.z * 0.5 - 0.5) * 1.6 * m.a * (1.0 - m.a)));"""
 
-# Nachylenie warstw w układzie części: krawędź farby i grudki brudu łapią światło
-H_NACHYLENIE = WSPOLNE + MASKA + KONIEC + """float4 W = float4(MaskaWymiar, MaskaRzad); float3 g = float3(0.0, 0.0, 0.0); float h[4]; float ile = 0.0;
-for (int i = 0; i < 4; i++)
-{
-	h[i] = 0.0;
-	if (i == 0 || ile > 0.0)
-	{
-		float3 p = Miejsce + float3(i == 1 ? 0.035 : 0.0, i == 2 ? 0.035 : 0.0, i == 3 ? 0.035 : 0.0); float3 a = Dz.A(p), b = Dz.B(p), c = Dz.C(p);
-		float4 q = Dz.Warstwy(Dz.Maska(Maska, MaskaSampler, p, W, MaskaLo, MaskaKomorka), Rdza, Metalowa, Malowana, a, b, c);
-		h[i] = Dz.Wysokosc(q, b, c); if (i == 0) ile = max(max(q.x, q.y), max(q.z, q.w * (1.0 - q.w)));
-	}
-}
-if (ile > 0.0) g = float3(h[1] - h[0], h[2] - h[0], h[3] - h[0]) * (0.022 / 0.035);
-return clamp(g, -0.7, 0.7);"""
+# Nachylenie w układzie części: grudki brudu i rdzy oraz postrzępione krawędzie farby łapią światło
+H_NACHYLENIE = _TW + """float e = 4.0 * max(max(W.x * (1.0 - W.x), W.y * (1.0 - W.y)), max(W.z * (1.0 - W.z), W.w * (1.0 - W.w)));
+float s = d * 0.32 + r * 0.50 + o * 0.12 + w * 0.025 + e * 0.35; float2 g = (float2(Ziarno.z, ZiarnoA) - 0.502) * 2.0 * s;
+return float3(g.x * 0.7071 - g.y * 0.4082, g.x * 0.7071 + g.y * 0.4082, g.y * 0.8165);"""
 
-H_KURZ = """float up = saturate(Gora.z * 0.5 + 0.5), k = saturate(Kurz * (0.35 + 0.75 * up) * (0.45 + 1.1 * (b.z * 0.5 + c.y * 0.5)));
-"""
-H_BARWA = WSPOLNE + KONIEC + _CZYT + H_KURZ + """float3 e = Dz.D(Miejsce); float d = Dz.Twardy(W.x), r = Dz.Twardy(W.y), o = Dz.Twardy(W.z), w = W.w;
-float3 k0 = lerp(Faktura * Odcien, Faktura / max(Srednia, float3(0.01, 0.01, 0.01)) * Podklad, Malowana);
-k0 *= 1.0 + (a.y - 0.5) * 0.10 + (b.z - 0.5) * 0.04;
-k0 = lerp(k0, k0 * 0.60 + float3(0.075, 0.065, 0.050), saturate(Mat) * (0.50 + 0.45 * a.z) * (1.0 - w));
-k0 = lerp(k0, k0 * float3(0.62, 0.55, 0.50), saturate(Wylom) * smoothstep(0.35, 0.7, b.x * 0.6 + c.x * 0.4));
-k0 = lerp(k0, NowaFarba * (1.0 + (a.x - 0.5) * 0.05), w);
-k0 = lerp(k0, k0 * 0.72 + float3(0.05, 0.045, 0.035), saturate(Mat) * w * (0.35 + 0.5 * a.z));
-float3 st = lerp(StaraFarba, float3(0.30, 0.26, 0.20), 0.20 + 0.15 * b.y) * (0.58 + 0.50 * a.x);
-st *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.05, abs(b.z * 0.6 + c.z * 0.4 - 0.5))) * smoothstep(0.45, 0.6, a.y);
-st = lerp(st, float3(0.44, 0.40, 0.33), 0.75 * saturate(4.0 * o * (1.0 - o)));
-k0 = lerp(k0, st, o);
-k0 *= lerp(float3(1.0, 1.0, 1.0), float3(0.70, 0.52, 0.40), W.y * (1.0 - r) * 0.75);
-float rz = saturate((a.y * 0.25 + b.y * 0.35 + c.y * 0.30 + e.y * 0.25 - 0.575) * 2.2 + 0.42);
-float3 rd = lerp(float3(0.040, 0.014, 0.007), float3(0.205, 0.066, 0.020), smoothstep(0.0, 0.62, rz)); rd = lerp(rd, float3(0.430, 0.170, 0.055), smoothstep(0.62, 1.0, rz));
-k0 = lerp(k0, rd, r);
-k0 *= lerp(float3(1.0, 1.0, 1.0), float3(0.62, 0.55, 0.46), W.x * (1.0 - d) * 0.8);
-float bz = saturate((a.x * 0.35 + b.z * 0.25 + c.y * 0.22 + e.z * 0.33 - 0.575) * 1.5 + 0.40);
-k0 = lerp(k0, lerp(float3(0.030, 0.021, 0.013), float3(0.150, 0.122, 0.083), bz) * (0.80 + 0.40 * a.y), d * (0.86 + 0.12 * smoothstep(0.3, 0.7, b.y)));
-k0 = lerp(k0, float3(0.30, 0.27, 0.225) * (0.8 + 0.4 * c.x), k * 0.85);
-return saturate(k0 * (1.0 + 0.05 * Blysk));"""
+H_BARWA = _SZ + _TW + _KU + """float3 c = lerp(Faktura * Odcien, Faktura / max(Srednia, float3(0.01, 0.01, 0.01)) * Podklad, Malowana);
+c *= 1.0 + (N.x - 0.5) * 0.06 + (E.y - 0.5) * 0.05;
+c = lerp(c, c * 0.60 + float3(0.075, 0.065, 0.050), saturate(Mat) * (0.50 + 0.30 * N.x + 0.15 * N.y) * (1.0 - w));
+c = lerp(c, c * float3(0.62, 0.55, 0.50), saturate(Wylom) * smoothstep(0.35, 0.7, N.y * 0.6 + N.z * 0.4));
+c = lerp(c, NowaFarba * (1.0 + (N.x - 0.5) * 0.04), w);
+c = lerp(c, c * 0.72 + float3(0.050, 0.045, 0.035), saturate(Mat) * w * (0.35 + 0.35 * N.x));
+float3 st = lerp(StaraFarba, float3(0.30, 0.26, 0.20), 0.20 + 0.15 * N.y) * (0.68 + 0.22 * N.x + 0.14 * E.x);
+st *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.035, abs(E.y * 0.7 + N.y * 0.3 - 0.5))) * smoothstep(0.45, 0.6, N.x);
+c = lerp(c, lerp(st, float3(0.44, 0.40, 0.33), 0.6 * saturate(4.0 * o * (1.0 - o))), o);
+c *= lerp(float3(1.0, 1.0, 1.0), float3(0.70, 0.52, 0.40), W.y * (1.0 - r) * 0.75);
+float rz = N.x * 0.15 + N.y * 0.25 + N.w * 0.35 + E.x * 0.25;
+c = lerp(c, lerp(lerp(float3(0.040, 0.014, 0.007), float3(0.205, 0.066, 0.020), smoothstep(0.20, 0.62, rz)), float3(0.430, 0.170, 0.055), smoothstep(0.62, 0.90, rz)), r);
+c *= lerp(float3(1.0, 1.0, 1.0), float3(0.62, 0.55, 0.46), W.x * (1.0 - d) * 0.8);
+float bz = N.x * 0.25 + N.y * 0.15 + N.z * 0.20 + E.x * 0.20 + E.y * 0.20;
+c = lerp(c, lerp(float3(0.052, 0.039, 0.025), float3(0.125, 0.101, 0.069), smoothstep(0.15, 0.85, bz)), d * (0.88 + 0.10 * N.y));
+c = lerp(c, float3(0.30, 0.27, 0.225) * (0.85 + 0.30 * N.z), k * 0.85);
+return saturate(c * (1.0 + 0.05 * Blysk));"""
 
 # x: metaliczność, y: szorstkość, z: okluzja, w: ile powierzchni zasłania osad
-H_POWIERZCHNIA = WSPOLNE + KONIEC + _CZYT + H_KURZ + """float d = Dz.Twardy(W.x), r = Dz.Twardy(W.y), o = Dz.Twardy(W.z), w = W.w;
-float m = lerp(ORM.z * MetalK, PodkladMetal, Malowana), s = saturate(ORM.y * SzorstkoscK) * (1.0 + (a.y - 0.5) * 0.16);
-s = lerp(s, max(s, 0.62 + 0.20 * b.y), saturate(Mat) * (0.65 + 0.35 * a.z)); s = lerp(s, 0.75, saturate(Wylom) * 0.5);
+H_POWIERZCHNIA = _SZ + _TW + _KU + """float m = lerp(ORM.z * MetalK, PodkladMetal, Malowana), s = saturate(ORM.y * SzorstkoscK) * (1.0 + (E.y - 0.5) * 0.14);
+s = lerp(s, max(s, 0.62 + 0.18 * N.y), saturate(Mat) * (0.65 + 0.35 * N.x)); s = lerp(s, 0.75, saturate(Wylom) * 0.5);
 s *= 1.0 - 0.28 * Blysk * (1.0 - w);
-s = lerp(s, saturate(LakierORM.y) * (1.0 + (a.x - 0.5) * 0.12) + 0.32 * saturate(Mat) * a.z, w); m *= 1.0 - w;
-s = lerp(s, 0.60 + 0.25 * c.y, o); m *= 1.0 - o;
+s = lerp(s, Lakier * (1.0 + (N.x - 0.5) * 0.12) + 0.32 * saturate(Mat) * N.x, w); m *= 1.0 - w;
+s = lerp(s, 0.60 + 0.25 * E.x, o); m *= 1.0 - o;
 s = lerp(s, 0.80, (W.y * (1.0 - r) + W.x * (1.0 - d)) * 0.5); m *= 1.0 - 0.6 * W.y * (1.0 - r);
-float z = max(r, d); s = lerp(s, 0.84 + 0.15 * c.x, z); m *= 1.0 - z;
+float z = max(r, d); s = lerp(s, 0.84 + 0.15 * N.z, z); m *= 1.0 - z;
 s = lerp(s, 0.93, k * 0.9); m *= 1.0 - k * 0.8;
-return float4(saturate(m), clamp(s, 0.03, 1.0), saturate(ORM.x) * (1.0 - z * 0.35 * (1.0 - c.x)), max(max(z * 0.95, o), max(w, k * 0.55)));"""
+return float4(saturate(m), clamp(s, 0.03, 1.0), saturate(ORM.x) * (1.0 - z * 0.35 * (1.0 - E.x)), max(max(z * 0.95, o), max(w, k * 0.55)));"""
 
-H_NORMALNA = """float r = smoothstep(0.5, 1.0, max(W.x, W.y)), f = max(W.w, smoothstep(0.5, 1.0, W.z));
-float3 n = lerp(Faktura, Lakier, f); n = lerp(n, float3(0.0, 0.0, 1.0), r * 0.75);
+H_NORMALNA = """float f = max(max(W.w, smoothstep(0.5, 1.0, W.z)), 0.75 * smoothstep(0.5, 1.0, max(W.x, W.y)));
+float3 n = lerp(Faktura, float3(0.0, 0.0, 1.0), f);
 return normalize(float3(n.xy - Nachylenie.xy, max(n.z, 0.15)));"""
 
 H_SWIECENIE = """float z = max(max(smoothstep(0.5, 1.0, W.x), smoothstep(0.5, 1.0, W.y)), smoothstep(0.5, 1.0, W.z));
-float k = Zakres < 1.0 ? lerp(1.0, z, saturate(Zakres)) : lerp(z, Malowana * (1.0 - W.w) * (1.0 - z), saturate(Zakres - 1.0));
-float b = 1.0 - saturate(abs(dot(normalize(Oko), normalize(Gora))));
+float k = lerp(lerp(1.0, z, saturate(Zakres)), Malowana * (1.0 - W.w) * (1.0 - z), saturate(Zakres - 1.0));
+float b = 1.0 - saturate(abs(dot(Oko, Gora)));
 return Podswietlenie * k * (0.35 + 0.65 * b * b) + Kolor * Moc * (1.0 - 0.9 * max(smoothstep(0.5, 1.0, W.x), Zaslona));"""
 
-H_KRYCIE = """float b = 1.0 - saturate(abs(dot(normalize(Oko), normalize(Gora)))); b = b * b * b;
+H_KRYCIE = """float b = 1.0 - saturate(abs(dot(Oko, Gora))); b = b * b * b;
 return saturate(max(lerp(Krycie, max(Krycie, 0.80), b), Zaslona));"""
 
-H_SWIAT_BARWA = WSPOLNE + KONIEC + """float3 a = Dz.Szum(Miejsce * 0.021 + 3.1), b = Dz.Szum(Miejsce * 0.093 + 7.7), c = Dz.C(Miejsce * 0.2);
-float3 k = Faktura * Odcien * (1.0 + (a.x - 0.5) * 0.22 + (b.y - 0.5) * 0.10);
-k = lerp(k, k * float3(0.50, 0.44, 0.36), saturate(Zuzycie) * smoothstep(0.45, 0.75, a.y * 0.5 + b.x * 0.35 + c.z * 0.15));
-return saturate(k * lerp(1.0, 0.55, saturate(Mokro) * (1.0 - MetalK * ORM.z)));"""
-H_SWIAT_POW = WSPOLNE + KONIEC + """float3 a = Dz.Szum(Miejsce * 0.021 + 3.1), b = Dz.Szum(Miejsce * 0.093 + 7.7);
-float s = saturate(ORM.y * SzorstkoscK) * (1.0 + (a.z - 0.5) * 0.20 + (b.z - 0.5) * 0.10), kal = saturate(Mokro) * smoothstep(0.35, 0.6, a.x * 0.6 + b.x * 0.4);
-s = lerp(s, max(s, 0.8), saturate(Zuzycie) * 0.5 * a.y); s = lerp(s, s * 0.55, saturate(Mokro)); s = lerp(s, 0.05, kal);
+# Świat: jedna próbka T_szum w dużym kaflu rozbija powtarzanie faktur
+H_SWIAT_BARWA = """float3 c = Faktura * Odcien * (1.0 + (Szum.x - 0.5) * 0.18 + (Szum.y - 0.5) * 0.08);
+c = lerp(c, c * float3(0.50, 0.44, 0.36), saturate(Zuzycie) * smoothstep(0.62, 0.92, Szum.y * 0.5 + SzumA * 0.2 + Szum.x * 0.3));
+return saturate(c * lerp(1.0, 0.55, saturate(Mokro) * (1.0 - MetalK * ORM.z)));"""
+H_SWIAT_POW = """float s = saturate(ORM.y * SzorstkoscK) * (1.0 + (Szum.x - 0.5) * 0.12 + (Szum.y - 0.5) * 0.10), kal = saturate(Mokro) * smoothstep(0.35, 0.6, Szum.x * 0.7 + Szum.y * 0.3);
+s = lerp(s, max(s, 0.8), saturate(Zuzycie) * 0.4 * Szum.y); s = lerp(s, s * 0.55, saturate(Mokro)); s = lerp(s, 0.05, kal);
 return float4(saturate(ORM.z * MetalK), clamp(s, 0.03, 1.0), saturate(ORM.x), kal);"""
 H_SWIAT_NORM = "return normalize(float3(Faktura.xy * (1.0 - 0.85 * W.w), max(Faktura.z, 0.1)));"
-H_CZASTKA = """float f = saturate(abs(dot(normalize(Oko), normalize(Gora)))); return saturate(Krycie * lerp(1.0, f * f, step(Krycie, 0.95)));"""
+H_CZASTKA = """float f = saturate(abs(dot(Oko, Gora))); return saturate(Krycie * lerp(1.0, f * f, step(Krycie, 0.95)));"""
 
 
 # ---------- budowanie grafu ----------
@@ -251,7 +194,7 @@ class Graf:
         """Pozycja piksela w układzie siatki, w cm"""
         w = s.wezel('WorldPosition', 0); t = s.wezel('TransformPosition', 1, transform_source_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD, transform_type=unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_LOCAL); s.lacz(w, '', t, ''); return t
 
-    def koniec(s, uzycia=('INSTANCED_STATIC_MESHES', 'NANITE')):
+    def koniec(s, uzycia=('INSTANCED_STATIC_MESHES',)):
         for u in ('STATIC_MESH',) + tuple(uzycia):
             q = wartosc('MaterialUsage', 'MATUSAGE_' + u)
             if q is not None: s.L.set_material_usage(s.m, q)
@@ -273,42 +216,49 @@ def pamieta(o, k):
 def _blend(m, n): ustaw(m, wazne=True, blend_mode=getattr(unreal.BlendMode, 'BLEND_' + n))
 
 
+def _szum(g, x, k1, k2=None):
+    """Próbki szumu do węzłów Custom: {'Szum': …, 'SzumA': …, 'Ziarno': …, 'ZiarnoA': …}; kafle w cm"""
+    u = g.custom('Rzut szumu', H_UV, 4, 1, {'Miejsce': x, 'Kafel1': g.skalar('KafelSzumu', k1), 'Kafel2': g.skalar('KafelZiarna', k2 or 5)}); o = {}
+    for n, t, k in (('Szum', 'T_szum', 'rg'),) + ((('Ziarno', 'T_dz_ziarno', 'ba'),) if k2 else ()): z = g.tekstura(n, t, 'LINEAR_COLOR', g.czesc(u, k, 1)); o[n] = (z, 'RGB'); o[n + 'A'] = (z, 'A')
+    return o
+
+
 def przedmiotowy(nazwa):
     """Wspólny graf rzeczy na stole; rodzaj zmienia krycie i świecenie"""
     g = Graf(nazwa); m = g.m; szklo, napis, swieci = nazwa == 'M_Szklo', nazwa == 'M_Napis', nazwa == 'M_Swiecacy'
     _blend(m, 'TRANSLUCENT' if szklo else 'MASKED' if napis else 'OPAQUE')
-    if szklo: ustaw(m, translucency_lighting_mode=wartosc('TranslucencyLightingMode', 'TLM_SURFACE_PER_PIXEL_LIGHTING', 'TLM_SURFACE'), allow_front_layer_translucency=True, refraction_method=wartosc('RefractionMode', 'RM_NONE'))
+    if szklo: ustaw(m, translucency_lighting_mode=wartosc('TranslucencyLightingMode', 'TLM_SURFACE_PER_PIXEL_LIGHTING', 'TLM_SURFACE'), refraction_method=wartosc('RefractionMode', 'RM_NONE'))
     if napis: ustaw(m, two_sided=True, dither_opacity_mask=True, opacity_mask_clip_value=.3333)
-    x = g.lokalnie(); gora = g.wezel('VertexNormalWS', 0); oko = g.wezel('CameraVectorWS', 0)
+    x = g.lokalnie(); gora = g.wezel('VertexNormalWS', 0); oko = g.wezel('CameraVectorWS', 0); N = _szum(g, x, 14, 4.3)
     uv = g.wezel('TextureCoordinate', 0)
     if not napis: sk = g.wezel('Multiply', 1); g.lacz(uv, '', sk, 'A'); g.lacz(g.skalar('SkalaUV', 1), '', sk, 'B'); uv = sk
     bc = g.tekstura('Napis', 'T_dz_napis', 'COLOR') if napis else g.tekstura('Faktura', 'T_dz_biel', 'COLOR', uv)
-    if napis: orm = lak = g.wektor('ORM', (1, .5, 0, 0)); nor = lnor = g.wektor('Plasko', (0, 0, 1, 0))
-    else: orm, nor = g.tekstura('FakturaORM', 'T_dz_orm', 'MASKS', uv), g.tekstura('FakturaN', 'T_dz_n', 'NORMAL', uv); lak, lnor = (g.tekstura('LakierORM', 'T_dz_lakier', 'MASKS', uv), g.tekstura('LakierN', 'T_dz_n', 'NORMAL', uv)) if nazwa == 'M_Przedmiot' else (orm, nor)
+    if napis: orm = g.wektor('ORM', (1, .5, 0, 0)); nor = g.wektor('Plasko', (0, 0, 1, 0))
+    else: orm, nor = g.tekstura('FakturaORM', 'T_dz_orm', 'MASKS', uv), g.tekstura('FakturaN', 'T_dz_n', 'NORMAL', uv)
     wym = g.wektor('MaskaWymiar'); mal = g.skalar('Malowana', 0)
-    M = {'Miejsce': x, 'Maska': g.tekstura('Maska', 'T_dz_maska', 'LINEAR_COLOR', obiekt=True), 'MaskaWymiar': wym, 'MaskaRzad': (wym, 'A'), 'MaskaLo': g.wektor('MaskaLo'), 'MaskaKomorka': g.skalar('MaskaKomorka', 1), 'Rdza': g.skalar('Rdza'), 'Metalowa': g.skalar('Metalowa', 0), 'Malowana': mal}
-    W = g.custom('Warstwy', H_WARSTWY, 4, 2, M); kurz, mat, wyl, bl = (g.skalar(n) for n in ('Kurz', 'Mat', 'Wylom', 'Blysk'))
-    pow_ = g.custom('Powierzchnia', H_POWIERZCHNIA, 4, 3, {'Miejsce': x, 'Gora': gora, 'W': W, 'ORM': orm, 'LakierORM': lak, 'MetalK': g.skalar('MetalK', 1), 'SzorstkoscK': g.skalar('SzorstkoscK', 1), 'PodkladMetal': g.skalar('PodkladMetal', .85), 'Malowana': mal, 'Kurz': kurz, 'Mat': mat, 'Wylom': wyl, 'Blysk': bl})
-    barwa = g.custom('Barwa', H_BARWA, 3, 3, {'Miejsce': x, 'Gora': gora, 'W': W, 'Faktura': bc, 'Odcien': g.wektor('Odcien', (1, 1, 1, 1)), 'Srednia': g.wektor('Srednia', (1, 1, 1, 1)), 'Podklad': g.wektor('Podklad', (.397, .429, .445, 1)), 'Malowana': mal, 'StaraFarba': g.wektor('StaraFarba', (.18, .15, .11, 1)), 'NowaFarba': g.wektor('NowaFarba', (.5, .5, .5, 1)), 'Kurz': kurz, 'Mat': mat, 'Wylom': wyl, 'Blysk': bl})
-    nach = g.custom('Nachylenie', H_NACHYLENIE, 3, 2, M); tr = g.wezel('Transform', 3, transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL, transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_TANGENT); g.lacz(nach, '', tr, '')
-    norm = g.custom('Normalna', H_NORMALNA, 3, 4, {'Faktura': nor, 'Lakier': lnor, 'W': W, 'Nachylenie': tr}); zas = g.czesc(pow_, 'a', 4) if szklo or swieci else g.skalar('Zaslona', 0); pod = g.wektor('Podswietlenie')
+    W = g.custom('Warstwy', H_WARSTWY, 4, 2, {'Miejsce': x, **N, 'Maska': g.tekstura('Maska', 'T_dz_maska', 'LINEAR_COLOR', obiekt=True), 'MaskaWymiar': wym, 'MaskaRzad': (wym, 'A'), 'MaskaLo': g.wektor('MaskaLo'), 'MaskaKomorka': g.skalar('MaskaKomorka', 1), 'Rdza': g.skalar('Rdza'), 'Metalowa': g.skalar('Metalowa', 0), 'Malowana': mal})
+    kurz, mat, wyl, bl = (g.skalar(n) for n in ('Kurz', 'Mat', 'Wylom', 'Blysk')); wsp = {'Gora': gora, 'W': W, **N, 'Malowana': mal, 'Kurz': kurz, 'Mat': mat, 'Wylom': wyl, 'Blysk': bl}
+    pow_ = g.custom('Powierzchnia', H_POWIERZCHNIA, 4, 3, {**wsp, 'ORM': orm, 'Lakier': g.skalar('Lakier', .24), 'MetalK': g.skalar('MetalK', 1), 'SzorstkoscK': g.skalar('SzorstkoscK', 1), 'PodkladMetal': g.skalar('PodkladMetal', .85)})
+    barwa = g.custom('Barwa', H_BARWA, 3, 3, {**wsp, 'Faktura': bc, 'Odcien': g.wektor('Odcien', (1, 1, 1, 1)), 'Srednia': g.wektor('Srednia', (1, 1, 1, 1)), 'Podklad': g.wektor('Podklad', (.397, .429, .445, 1)), 'StaraFarba': g.wektor('StaraFarba', (.18, .15, .11, 1)), 'NowaFarba': g.wektor('NowaFarba', (.5, .5, .5, 1))})
+    nach = g.custom('Nachylenie', H_NACHYLENIE, 3, 3, {'W': W, 'Ziarno': N['Ziarno'], 'ZiarnoA': N['ZiarnoA']}); tr = g.wezel('Transform', 3, transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL, transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_TANGENT); g.lacz(nach, '', tr, '')
+    norm = g.custom('Normalna', H_NORMALNA, 3, 4, {'Faktura': nor, 'W': W, 'Nachylenie': tr}); zas = g.czesc(pow_, 'a', 4) if szklo or swieci else g.skalar('Zaslona', 0); pod = g.wektor('Podswietlenie')
     swi = g.custom('Swiecenie', H_SWIECENIE, 3, 4, {'Podswietlenie': pod, 'Zakres': g.skalar('Zakres', 0), 'W': W, 'Malowana': mal, 'Oko': oko, 'Gora': gora, 'Kolor': g.wektor('Kolor', (0, 0, 0, 1) if not swieci else (1, .5, .15, 1)), 'Moc': g.skalar('Moc', 0 if not swieci else 1), 'Zaslona': zas})
     g.wyjscie(barwa, '', 'MP_BASE_COLOR'); g.wyjscie(norm, '', 'MP_NORMAL'); g.wyjscie(swi, '', 'MP_EMISSIVE_COLOR')
     for k, co in (('r', 'MP_METALLIC'), ('g', 'MP_ROUGHNESS'), ('b', 'MP_AMBIENT_OCCLUSION')): g.wyjscie(g.czesc(pow_, k, 4), '', co)
     if napis: g.wyjscie(bc, 'A', 'MP_OPACITY_MASK')
     if szklo: g.wyjscie(g.custom('Krycie', H_KRYCIE, 1, 5, {'Krycie': g.skalar('Krycie', .22), 'Oko': oko, 'Gora': gora, 'Zaslona': zas}), '', 'MP_OPACITY')
-    return g.koniec(('INSTANCED_STATIC_MESHES',) if szklo else ('INSTANCED_STATIC_MESHES', 'NANITE'))
+    return g.koniec()
 
 
 def swiatowy(nazwa='M_Swiat'):
     g = Graf(nazwa); _blend(g.m, 'OPAQUE'); x = g.lokalnie(); uv = g.wezel('TextureCoordinate', 0); sk = g.wezel('Multiply', 1); g.lacz(uv, '', sk, 'A'); g.lacz(g.skalar('SkalaUV', 1), '', sk, 'B')
     bc, orm, nor = g.tekstura('Faktura', 'T_dz_biel', 'COLOR', sk), g.tekstura('FakturaORM', 'T_dz_orm', 'MASKS', sk), g.tekstura('FakturaN', 'T_dz_n', 'NORMAL', sk)
-    mok, zuz, mk = g.skalar('Mokro'), g.skalar('Zuzycie', .35), g.skalar('MetalK', 1)
-    W = g.custom('Powierzchnia', H_SWIAT_POW, 4, 2, {'Miejsce': x, 'ORM': orm, 'MetalK': mk, 'SzorstkoscK': g.skalar('SzorstkoscK', 1), 'Mokro': mok, 'Zuzycie': zuz})
-    g.wyjscie(g.custom('Barwa', H_SWIAT_BARWA, 3, 2, {'Miejsce': x, 'Faktura': bc, 'Odcien': g.wektor('Odcien', (1, 1, 1, 1)), 'ORM': orm, 'MetalK': mk, 'Mokro': mok, 'Zuzycie': zuz}), '', 'MP_BASE_COLOR')
+    N = _szum(g, x, 170); mok, zuz, mk = g.skalar('Mokro'), g.skalar('Zuzycie', .3), g.skalar('MetalK', 1)
+    W = g.custom('Powierzchnia', H_SWIAT_POW, 4, 2, {'Szum': N['Szum'], 'ORM': orm, 'MetalK': mk, 'SzorstkoscK': g.skalar('SzorstkoscK', 1), 'Mokro': mok, 'Zuzycie': zuz})
+    g.wyjscie(g.custom('Barwa', H_SWIAT_BARWA, 3, 2, {**N, 'Faktura': bc, 'Odcien': g.wektor('Odcien', (1, 1, 1, 1)), 'ORM': orm, 'MetalK': mk, 'Mokro': mok, 'Zuzycie': zuz}), '', 'MP_BASE_COLOR')
     g.wyjscie(g.custom('Normalna', H_SWIAT_NORM, 3, 3, {'Faktura': nor, 'W': W}), '', 'MP_NORMAL')
     for k, co in (('r', 'MP_METALLIC'), ('g', 'MP_ROUGHNESS'), ('b', 'MP_AMBIENT_OCCLUSION')): g.wyjscie(g.czesc(W, k, 3), '', co)
-    e = g.wezel('Multiply', 2); g.lacz(g.wektor('Kolor', (0, 0, 0, 1)), '', e, 'A'); g.lacz(g.skalar('Moc', 0), '', e, 'B'); e2 = g.wezel('Multiply', 3); g.lacz(e, '', e2, 'A'); g.lacz(bc, 'RGB', e2, 'B'); g.wyjscie(e2, '', 'MP_EMISSIVE_COLOR')
+    e = g.wezel('Multiply', 2); g.lacz(g.wektor('Kolor', (0, 0, 0, 1)), '', e, 'A'); g.lacz(g.skalar('Moc', 0), '', e, 'B'); g.wyjscie(e, '', 'MP_EMISSIVE_COLOR')
     return g.koniec()
 
 
@@ -317,7 +267,7 @@ def czastka(nazwa='M_Czastka'):
     k = g.wektor('Kolor', (.5, .5, .5, 1)); e = g.wezel('Multiply', 2); g.lacz(k, '', e, 'A'); g.lacz(g.skalar('Moc', 0), '', e, 'B'); r = g.skalar('Szorstkosc', .5)
     g.wyjscie(k, '', 'MP_BASE_COLOR'); g.wyjscie(e, '', 'MP_EMISSIVE_COLOR'); g.wyjscie(r, '', 'MP_ROUGHNESS')
     g.wyjscie(g.custom('Krycie', H_CZASTKA, 1, 2, {'Krycie': g.skalar('Krycie', .3), 'Oko': g.wezel('CameraVectorWS', 0), 'Gora': g.wezel('VertexNormalWS', 0)}), '', 'MP_OPACITY')
-    return g.koniec(('INSTANCED_STATIC_MESHES',))
+    return g.koniec()
 
 
 MATERIALY = {'M_Przedmiot': przedmiotowy, 'M_Szklo': przedmiotowy, 'M_Swiecacy': przedmiotowy, 'M_Napis': przedmiotowy, 'M_Swiat': swiatowy, 'M_Czastka': czastka}
@@ -356,17 +306,26 @@ def przepisy_instancji():
         O['MI_' + k] = ({'szklo': 'M_Szklo', 'swiecacy': 'M_Swiecacy'}.get(rodzaj, 'M_Przedmiot'), t, s, v)
     # Farba: pod lakierem goła stal albo drewno; importuj.py wybiera wariant według przepisu
     for n, z, pod, met in (('MI_paint', 'steel', '#a9afb2', .85), ('MI_paint_wood', 'wood', '#8d6541', 0.)):
-        t = tekstury(z); sr = lin(T.get(z, {}).get('kolor', MAT.get(z, ['#808080'])[0])) if 'Faktura' in t else [1, 1, 1]; t.update({p: x for p, x in tekstury('paint', ('', 'LakierN', 'LakierORM')).items() if p})
+        t = tekstury(z); sr = lin(T.get(z, {}).get('kolor', MAT.get(z, ['#808080'])[0])) if 'Faktura' in t else [1, 1, 1]; 
         O[n] = ('M_Przedmiot', t, {'Metalowa': float(z == 'steel'), 'Malowana': 1., 'PodkladMetal': met, 'MetalK': met, 'SzorstkoscK': 1. if 'FakturaORM' in t else .5 if z == 'steel' else .75}, {'Srednia': sr, 'Podklad': lin(pod)})
-    # Świat: klucze spoza materialy.json, opis bierzemy z GLB
-    for f, q in K.items():
-        if not f.startswith('Swiat/'): continue
-        for k, m in q.get('materialy', {}).items():
-            if 'MI_' + k in O or k == 'brak' or k.startswith('decal'): continue
-            t, s, v = zwykly(k, m['kolor'][:3], m['metal'], m['szorstkosc'], False); s.pop('Metalowa'); s.pop('Malowana'); v['Odcien'] = m['kolor'][:3]; r = m['rodzaj']; rodzic = 'M_Swiat'
-            if r == 'swiecacy': rodzic = 'M_Swiecacy'; v['Kolor'] = m['emisja']; s['Moc'] = float(m['sila'])
-            elif r == 'szklo': rodzic = 'M_Szklo'; s['Krycie'] = min(1., max(.05, m['kolor'][3] if m['kolor'][3] < 1 else .2))
-            O['MI_' + k] = (rodzic, t, s, v)
+    # Świat: klucze spoza materialy.json. Opis z Import/Swiat/materialy_swiata.json, w drugiej kolejności z GLB. UV siatek mają już skalę kafla.
+    S = P.json_z(os.path.join(P.WE, 'Swiat', 'materialy_swiata.json'), {}) or {}; G = {k: m for f, q in K.items() if f.startswith('Swiat/') for k, m in q.get('materialy', {}).items()}
+    for k in sorted({P.ascii_(k) for k in S if not k.startswith('_')} | set(G)):
+        if 'MI_' + k in O or k == 'brak' or k.startswith('decal'): continue
+        d, m = S.get(k), G.get(k); s = {}
+        if d:
+            kol, met, szor, kr, em, nit, szklo = lin(d['kolor']), float(d['metalicznosc']), float(d['szorstkosc']), float(d['krycie']), lin(d.get('emisja') or d['kolor']), float(d.get('emisja_nit') or 0), d.get('szklo') or d['krycie'] < 1; nt = d.get('tekstury') or {}
+            t = {p: nt[r] for p, r in (('Faktura', 'BC'), ('FakturaN', 'N'), ('FakturaORM', 'ORM')) if r in nt and E().does_asset_exist(f'{TEX}/{nt[r]}')}
+            if 'FakturaORM' in t and not met: met = 1.  # metaliczność daje wtedy sama faktura
+        else:
+            z = zestaw(k); t = tekstury(z); wlasny = z == k and k in T; kol, met, szor, kr, em, nit, szklo = m['kolor'][:3], m['metal'], m['szorstkosc'], m['kolor'][3], m['emisja'], m['sila'] if m['rodzaj'] == 'swiecacy' else 0, m['rodzaj'] == 'szklo'
+            if wlasny: kol = [1., 1., 1.]; met = szor = 1.   # faktura klucza ma już swoją barwę
+        s.update(MetalK=float(met), SzorstkoscK=float(szor)); v = {'Odcien': kol}; rodzic = 'M_Swiat'
+        if nit: v['Kolor'] = em; s['Moc'] = float(nit)
+        if szklo: rodzic = 'M_Szklo'; s['Krycie'] = min(1., max(.04, kr if kr < 1 else .2))
+        if k == 's_deszcz': rodzic, t, s, v = 'M_Czastka', {}, {'Krycie': kr, 'Moc': .05, 'Szorstkosc': .1}, {'Kolor': kol}
+        O['MI_' + k] = (rodzic, t, s, v)
+    O['MI_deszcz'] = ('M_Czastka', {}, {'Krycie': .16, 'Moc': .05, 'Szorstkosc': .1}, {'Kolor': lin('#a9bccb')})
     # Napisy
     for d, id in napisy(): O[f'MI_napis_{id}'] = ('M_Napis', {'Napis': f'T_napis_{id}'}, {}, {})
     return O
@@ -415,6 +374,5 @@ def zbuduj(od_nowa=False):
     pisz(f'materiały: zbudowane od nowa {len(nowe)}, instancji zmienionych {ile}'); return bledy
 
 
-if __name__ == '__main__':
-    b = zbuduj(True)
-    if b: raise RuntimeError('DZ: materiały z błędami: ' + '; '.join(b))
+if __name__ != 'materialy_ue':   # uruchomione osobno: najpierw tekstury, bo instancje ich potrzebują
+    import importuj; importuj.main(('tekstury', 'materialy'))

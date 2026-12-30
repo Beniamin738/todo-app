@@ -2,7 +2,7 @@
   python przygotuj.py
 Kopiuje dane/ do Content/Dane, liczy oczekiwane wymiary siatek do Import/kontrola.json.
 importuj.py bierze stąd też nazwy zasobów, odczyt i zapis GLB oraz PNG."""
-import array, hashlib, json, math, os, re, struct, sys, zlib
+import array, hashlib, json, math, os, random, re, struct, sys, zlib
 
 U = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # komputer/Unreal
 DANE, WE, TRESC = os.path.join(os.path.dirname(U), 'dane'), os.path.join(U, 'Import'), os.path.join(U, 'Content')
@@ -192,8 +192,10 @@ def _png(p, wierszy=None):
         elif t == b'PLTE': pal = d
         elif t == b'tRNS' and ct == 3: return None
         elif t == b'IDAT': I.append(d)
-    if gl != 8 or prz or ct not in (0, 2, 3, 6): return None
-    r = 1 + w * {0: 1, 2: 3, 3: 1, 6: 4}[ct]; h2 = min(h, wierszy or h); z = zlib.decompressobj().decompress(b''.join(I), r * h2); return w, h, ct, [z[y * r:(y + 1) * r] for y in range(h2)], pal
+    if (gl != 8 and ct != 3) or prz or ct not in (0, 2, 3, 6): return None
+    r = 1 + (w * gl + 7) // 8 * {0: 1, 2: 3, 3: 1, 6: 4}[ct]; h2 = min(h, wierszy or h); z = zlib.decompressobj().decompress(b''.join(I), r * h2); W = [z[y * r:(y + 1) * r] for y in range(h2)]
+    if gl != 8: n = 8 // gl; T = [bytes((b >> (8 - gl * (k + 1))) & ((1 << gl) - 1) for k in range(n)) for b in range(256)]; W = [b'\0' + b''.join(T[b] for b in x)[:w] for x in _odfiltruj(W, 1)]   # mała paleta: kilka pikseli w bajcie
+    return w, h, ct, W, pal
 
 
 def _odfiltruj(W, bpp):
@@ -237,6 +239,40 @@ def normalna_opengl(p, wierszy=48):
     for y in range(len(W) - 1):
         for x in range(n - 1): a = nx[y + 1][x] - nx[y][x] + nx[y + 1][x + 1] - nx[y][x + 1]; c = ny[y][x + 1] - ny[y][x] + ny[y + 1][x + 1] - ny[y + 1][x]; gl += (a + c) ** 2; dx += (a - c) ** 2
     return True if gl * 1.3 < dx else False if dx * 1.3 < gl else None
+
+
+# ---------- szum ----------
+def _pole(n, okresy, los):
+    """Kafelkowy szum wartości n x n: [(liczba komórek, waga)], wynik jako płaska lista"""
+    o = [0.] * (n * n)
+    for m, w in okresy:
+        S = [[los.random() for _ in range(m)] for _ in range(m)]; T = []
+        for i in range(n): x = i * m / n; k = int(x); f = x - k; T.append((k, (k + 1) % m, f * f * (3 - 2 * f)))
+        for y, (a, b, f) in enumerate(T):
+            W = [p + (q - p) * f for p, q in zip(S[a], S[b])]; r = y * n
+            for x, (c, d, g) in enumerate(T): o[r + x] += w * (W[c] + (W[d] - W[c]) * g)
+    return o
+
+
+def _rowno(q):
+    """Każda wartość 0..1 tak samo częsta: próg t pokrywa 1 - t powierzchni"""
+    o = [0.] * len(q)
+    for i, k in enumerate(sorted(range(len(q)), key=q.__getitem__)): o[k] = i / (len(q) - 1)
+    return o
+
+
+def ziarno(p, n=256):
+    """T_dz_ziarno: R drobny szum, G szum średni, B i A nachylenie pola R (128 = płasko)"""
+    los = random.Random(7); f = _pole(n, ((14, .5), (29, .33), (61, .17)), los); g = _rowno(_pole(n, ((4, .5), (9, .3), (19, .2)), los)); r = _rowno(f)
+    dx = [f[y * n + (x + 1) % n] - f[y * n + x - (1 if x else 1 - n)] for y in range(n) for x in range(n)]; dy = [f[(y + 1) % n * n + x] - f[(y - 1) % n * n + x] for y in range(n) for x in range(n)]
+    s = 127 / (2.6 * math.sqrt(sum(a * a + b * b for a, b in zip(dx, dy)) / len(dx) / 2)); t = lambda v: max(1, min(255, round(128 + v * s)))
+    zapisz_png(p, n, n, bytes(v for q in zip(r, g, dx, dy) for v in (round(q[0] * 255), round(q[1] * 255), t(q[2]), t(q[3]))), 4)
+
+
+def szum(p, n=256):
+    """Zastępczy T_szum o tym samym układzie kanałów co z blender/materialy.py"""
+    los = random.Random(11); K = [_rowno(_pole(n, q, los)) for q in (((2, .55), (4, .28), (8, .17)), ((6, .4), (12, .26), (25, .19), (50, .15)), ((62, .7), (120, .3)), ((22, .8), (44, .2)))]
+    zapisz_png(p, n, n, bytes(round(v * 255) for q in zip(*K) for v in q), 4)
 
 
 # ---------- dane do gry ----------

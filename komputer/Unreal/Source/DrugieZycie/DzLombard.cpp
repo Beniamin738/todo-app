@@ -2,7 +2,7 @@
 #include "DzPrzedmiot.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
-#include "Components/RectLightComponent.h"
+#include "Components/SkyLightComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/GameInstance.h"
@@ -33,7 +33,7 @@ namespace
 		static const dz::Json Nic; for (const char* N : Nazwy) if (const dz::Json* P = J.find(N)) return *P; return Nic;
 	}
 	FTransform Uklad(const dz::Json& O) { return FTransform(Obrot(O["rot"]), DzToUE(DzVec(O["pos"])), Rozmiar(O["skala"])); }
-	constexpr int32 KROPLE = 260;
+	constexpr int32 KROPLE = 90, WARSTWY = 2; // deszcz to dwa wywołania rysowania
 }
 
 ADzLombard::ADzLombard()
@@ -42,6 +42,9 @@ ADzLombard::ADzLombard()
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Korzen"));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> K(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	if (K.Succeeded()) Kostka = K.Object;
+	// Zamiast Lumen: ruchome niebo, które fotografuje pokój i oddaje go jako odbicia w metalu i miękkie światło
+	Niebo = CreateDefaultSubobject<USkyLightComponent>(TEXT("Niebo")); Niebo->SetupAttachment(RootComponent); Niebo->SetMobility(EComponentMobility::Movable);
+	Niebo->SourceType = SLS_CapturedScene; Niebo->SkyDistanceThreshold = 1.f; Niebo->bLowerHemisphereIsBlack = false; Niebo->CastShadows = false; Niebo->Intensity = 1.f;
 }
 
 UDzGra* ADzLombard::Gra() const { const UGameInstance* G = GetGameInstance(); return G ? G->GetSubsystem<UDzGra>() : nullptr; }
@@ -86,6 +89,9 @@ void ADzLombard::Ustaw(const dz::Json& Swiat)
 	}
 	for (const dz::Json& O : Swiat["swiatla"].items()) DodajSwiatlo(O);
 	if (Swiatla.Num() == 0) DomyslneSwiatla();
+	DodajWypelnienie(); UstalEkspozycje(); UstalCienie();
+	// Zdjęcie dopiero, gdy siatki i tekstury są na miejscu; drugie dokłada kolejne odbicie światła
+	if (Niebo) { const UDzGra* G = Gra(); Niebo->SetWorldLocation((G ? G->PunktStolu() : FVector::ZeroVector) + FVector(0, 25, 45)); Zdjecia = {.4, 2.5}; }
 	const dz::Json& D = Swiat["deszcz"];
 	if (D.isArray() && D.size() > 0 && D[0].isObject()) { for (const dz::Json& O : D.items()) DodajDeszcz(O); }
 	else if (D.isObject()) DodajDeszcz(D);
@@ -94,20 +100,18 @@ void ADzLombard::Ustaw(const dz::Json& Swiat)
 
 void ADzLombard::DodajSwiatlo(const dz::Json& O)
 {
+	// Prostokątne lampy są drogie, więc udaje je szeroki stożek z dużym źródłem
 	const std::string& Typ = Pole(O, {"typ", "rodzaj"}).str();
-	const bool bProst = Typ == "rect" || Typ == "prostokat" || Typ == "area", bStozek = Typ == "spot" || Typ == "stozek" || Typ == "reflektor";
-	ULocalLightComponent* L = nullptr;
-	if (bProst)
+	const bool bProst = Typ == "rect" || Typ == "prostokat" || Typ == "area", bStozek = bProst || Typ == "spot" || Typ == "stozek" || Typ == "reflektor";
+	UPointLightComponent* L = nullptr;
+	if (bStozek)
 	{
-		URectLightComponent* R = NewObject<URectLightComponent>(this); const dz::Json& W = Pole(O, {"rozmiar", "wymiar"});
-		R->SourceWidth = static_cast<float>(FMath::Max(1.0, W[0].num(4) * DZ_CM)); R->SourceHeight = static_cast<float>(FMath::Max(1.0, W[1].num(4) * DZ_CM)); L = R;
+		USpotLightComponent* S = NewObject<USpotLightComponent>(this); L = S;
+		S->OuterConeAngle = static_cast<float>(bProst ? 75 : FMath::Clamp(Pole(O, {"kat", "stozek"}).num(40), 1.0, 80.0)); S->InnerConeAngle = S->OuterConeAngle * (bProst ? .1f : .5f);
 	}
-	else if (bStozek)
-	{
-		USpotLightComponent* S = NewObject<USpotLightComponent>(this); const double Kat = Pole(O, {"kat", "stozek"}).num(40);
-		S->OuterConeAngle = static_cast<float>(FMath::Clamp(Kat, 1.0, 80.0)); S->InnerConeAngle = S->OuterConeAngle * .5f; S->SourceRadius = static_cast<float>(O["promien"].num(.3) * DZ_CM); L = S;
-	}
-	else { UPointLightComponent* P = NewObject<UPointLightComponent>(this); P->SourceRadius = static_cast<float>(O["promien"].num(.2) * DZ_CM); L = P; }
+	else L = NewObject<UPointLightComponent>(this);
+	const dz::Json& W = Pole(O, {"rozmiar", "wymiar"});
+	L->SourceRadius = static_cast<float>(FMath::Clamp(bProst ? FMath::Max(W[0].num(2), W[1].num(2)) * .4 : O["promien"].num(.2), 0.0, 6.0) * DZ_CM);
 
 	const float Sila = static_cast<float>(FMath::Max(0.0, Pole(O, {"sila", "lumeny", "moc"}).num(400)));
 	L->SetMobility(EComponentMobility::Movable); L->SetupAttachment(RootComponent);
@@ -116,11 +120,49 @@ void ADzLombard::DodajSwiatlo(const dz::Json& O)
 	const dz::Json& Na = Pole(O, {"cel", "na"}); if (Na.isArray()) { const FVector K = (DzToUE(DzVec(Na)) - Poz).GetSafeNormal(); if (!K.IsNearlyZero()) Q = FRotationMatrix::MakeFromX(K).ToQuat(); }
 	else if (O["kierunek"].isArray()) { const FVector K = DzKierunek(DzVec(O["kierunek"])).GetSafeNormal(); if (!K.IsNearlyZero()) Q = FRotationMatrix::MakeFromX(K).ToQuat(); }
 	L->SetRelativeLocationAndRotation(Poz, Q);
-	L->AttenuationRadius = static_cast<float>(FMath::Max(20.0, Pole(O, {"zasieg"}).num(60) * DZ_CM));
+	L->AttenuationRadius = static_cast<float>(FMath::Max(20.0, FMath::Min(80.0, Pole(O, {"zasieg"}).num(28)) * DZ_CM)); // mały promień: mniej pikseli do policzenia
 	L->LightColor = Barwa(O["kolor"], FLinearColor(1.f, .72f, .42f)).ToFColor(true);
-	L->CastShadows = O["cien"].isNull() || O["cien"].truthy();
+	L->CastShadows = false; // rozdziela UstalCienie
 	L->RegisterComponent();
-	FSwiatlo S; S.L = L; S.Sila = Sila; S.Miga = static_cast<float>(O["miga"].num(0)); S.Faza = FMath::FRand() * 20.f; S.Ozdoba = DzS(O["ozdoba"].str()); Swiatla.Add(S);
+	FSwiatlo S; S.L = L; S.Sila = Sila; S.Miga = static_cast<float>(O["miga"].num(0)); S.Faza = FMath::FRand() * 20.f; S.Ozdoba = DzS(O["ozdoba"].str());
+	// Waga: ile światła daje na stole. Światło z „cien”: false nigdy nie rzuca cienia
+	const UDzGra* G = Gra(); const FVector DoStolu = (G ? G->PunktStolu() : FVector::ZeroVector) - Poz; const double D2 = FMath::Max(.01, DoStolu.SizeSquared() / 10000.0); // metry
+	double Kandele = Sila / (4 * UE_DOUBLE_PI);
+	if (bStozek)
+	{
+		const double Kat = FMath::DegreesToRadians(static_cast<double>(CastChecked<USpotLightComponent>(L)->OuterConeAngle)); Kandele = Sila / (2 * UE_DOUBLE_PI * (1 - FMath::Cos(Kat)));
+		if (FVector::DotProduct(Q.GetForwardVector(), DoStolu.GetSafeNormal()) < FMath::Cos(Kat)) Kandele = 0; // świeci gdzie indziej
+	}
+	S.Waga = Kandele / D2; S.bCien = O["cien"].isNull() || O["cien"].truthy(); if (S.Ozdoba.IsEmpty()) Natezenie += S.Waga; Swiatla.Add(S);
+}
+
+// Jedno blade światło bez połysku i bez cienia, żeby tam, gdzie lampa nie sięga, nie było smoły
+void ADzLombard::DodajWypelnienie()
+{
+	const UDzGra* G = Gra(); UPointLightComponent* L = NewObject<UPointLightComponent>(this);
+	L->SetMobility(EComponentMobility::Movable); L->SetupAttachment(RootComponent); L->SetRelativeLocation((G ? G->PunktStolu() : FVector::ZeroVector) + FVector(0, 120, 110));
+	const float Sila = static_cast<float>(FMath::Max(40.0, Natezenie * .04 * 4 * UE_DOUBLE_PI * 2.6)); // na stole ok. 4% głównego światła
+	L->IntensityUnits = ELightUnits::Lumens; L->Intensity = Sila; L->LightColor = FColor(150, 170, 205); L->AttenuationRadius = 700.f; L->SpecularScale = 0.f; L->SourceRadius = 30.f; L->CastShadows = false;
+	L->RegisterComponent(); FSwiatlo S; S.L = L; S.Sila = Sila; S.bWypelnia = true; Swiatla.Add(S);
+}
+
+// Niska: cień tylko od lampy na stole. Średnia: lampa i dwa światła. Wysoka: wszystkie, które mogą go rzucać
+void ADzLombard::UstalCienie()
+{
+	const UDzGra* G = Gra(); const int32 Q = G ? G->Jakosc() : 0; if (Q == CienieDla) return; CienieDla = Q;
+	TArray<int32> Kolejnosc; for (int32 I = 0; I < Swiatla.Num(); ++I) if (Swiatla[I].bCien && !Swiatla[I].bWypelnia) Kolejnosc.Add(I);
+	Kolejnosc.Sort([this](int32 A, int32 B) { return Swiatla[A].Waga > Swiatla[B].Waga; });
+	const int32 Ile = Q == 0 ? 1 : Q == 1 ? 3 : Kolejnosc.Num();
+	for (int32 I = 0; I < Kolejnosc.Num(); ++I) if (ULocalLightComponent* L = Swiatla[Kolejnosc[I]].L.Get()) L->SetCastShadows(I < Ile);
+}
+
+// Ręczna ekspozycja z natężenia na stole: przedmiot o średniej jasności ma wyjść średnio jasny, jakiekolwiek są lampy
+void ADzLombard::UstalEkspozycje()
+{
+	UDzGra* G = Gra(); if (!G) return; const dz::Json& Reczna = G->Swiat["ekspozycja"];
+	const double Luminancja = FMath::Max(.05, Natezenie * .3 / UE_DOUBLE_PI);
+	G->Ekspozycja = Reczna.isNumber() ? Reczna.num() : FMath::Clamp(FMath::Log2(.24 / Luminancja), -12.0, 4.0);
+	G->ZastosujUstawienia();
 }
 
 // Bez danych o światłach też ma być coś widać: ciepła lampa nad stołem i niebieska poświata od okna
@@ -135,7 +177,7 @@ void ADzLombard::DomyslneSwiatla()
 	Lampa({S.x - 3, S.y + 6, S.z + 2}, "#ffc27a", 900); Lampa({S.x + 12, S.y + 8, S.z - 14}, "#5a86ff", 500);
 }
 
-// Deszcz: trzy warstwy cienkich smug. Każda powtarza się w pionie, więc wystarczy przesuwać całą warstwę i zawijać ją co wysokość
+// Deszcz: dwie warstwy cienkich smug. Każda powtarza się w pionie, więc wystarczy przesuwać całą warstwę i zawijać ją co wysokość
 void ADzLombard::DodajDeszcz(const dz::Json& O)
 {
 	if (!Kostka) return;
@@ -143,7 +185,7 @@ void ADzLombard::DodajDeszcz(const dz::Json& O)
 	UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materialy/MI_deszcz.MI_deszcz"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	if (!M) M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materialy/M_Szklo.M_Szklo"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	FRandomStream Los(1947);
-	for (int32 W = 0; W < 3; ++W)
+	for (int32 W = 0; W < WARSTWY; ++W)
 	{
 		UInstancedStaticMeshComponent* K = NewObject<UInstancedStaticMeshComponent>(this);
 		K->SetStaticMesh(Kostka); if (M) K->SetMaterial(0, M);
@@ -172,6 +214,9 @@ bool ADzLombard::Kupiona(const FString& Id) const
 
 void ADzLombard::OdswiezStan()
 {
+	int32 Ile = 0; for (const FOzdoba& O : Ozdoby) if (Kupiona(O.Id)) ++Ile;
+	if (Ile != IleOzdob) { if (IleOzdob >= 0) Zdjecia.Add(Czas + .5); IleOzdob = Ile; } // nowa ozdoba ma być w odbiciach
+	UstalCienie();
 	for (const FOzdoba& O : Ozdoby) if (UStaticMeshComponent* K = O.K.Get()) K->SetVisibility(Kupiona(O.Id));
 	for (const FSwiatlo& S : Swiatla) if (ULocalLightComponent* L = S.L.Get()) if (!S.Ozdoba.IsEmpty()) L->SetVisibility(Kupiona(S.Ozdoba));
 	OdswiezPolki();
@@ -198,6 +243,9 @@ void ADzLombard::OdswiezPolki()
 		// Duże rzeczy zmniejszamy do miejsca na półce i stawiamy spodem na desce
 		const double Miesci = M["promien"].num(1.6) * DZ_CM, Sk = FMath::Min(1.0, Miesci / FMath::Max(1.0, static_cast<double>(A->PromienCm())));
 		A->SetActorScale3D(FVector(Sk)); A->SetActorEnableCollision(false);
+		// Na półce wystarczy grubszy poziom szczegółów i brak cienia
+		TArray<UStaticMeshComponent*> Czesci; A->GetComponents(Czesci);
+		for (UStaticMeshComponent* K : Czesci) { K->SetForcedLodModel(2); K->SetCastShadow(false); }
 		const FBox B = A->GetComponentsBoundingBox(true); if (B.IsValid) A->AddActorWorldOffset(FVector(0, 0, Poz.Z - B.Min.Z));
 		NaPolkach[I] = A;
 	}
@@ -206,6 +254,7 @@ void ADzLombard::OdswiezPolki()
 void ADzLombard::Tick(float Dt)
 {
 	Super::Tick(Dt); Czas += Dt;
+	for (int32 I = Zdjecia.Num() - 1; I >= 0; --I) if (Czas >= Zdjecia[I]) { Zdjecia.RemoveAt(I); if (Niebo) Niebo->RecaptureSky(); }
 	for (int32 I = 0; I < Deszcz.Num(); ++I) if (IsValid(Deszcz[I]))
 		Deszcz[I]->SetRelativeLocation(BazaDeszczu[I] - FVector(0, 0, FMath::Fmod(Czas * PredkoscDeszczu[I].Z, WysokosciDeszczu[I])));
 	// Neony i stare żarówki: rzadkie, krótkie przygasanie

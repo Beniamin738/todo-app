@@ -37,16 +37,20 @@ def normalna(h, sila):
     n = np.stack([-dx, dy, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); return n * .5 + .5  # OpenGL: zieleń = +v w górę
 
 
-def zapisz(nazwa, bc=None, h=None, sila=1, ro=None, met=None, ao=None, kw=4):
-    os.makedirs(TEX, exist_ok=True); o = lambda a: Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)); p = f'{TEX}/T_s_{nazwa}'
-    if bc is not None: o(np.round(np.clip(bc, 0, 1) * 85) / 85).save(p + '_BC.png', optimize=True)
-    if h is not None:
-        q = normalna(nd.gaussian_filter(h, .55, mode='wrap'), sila * 1.15)
-        if kw: q = np.round((q - .5) * 255 / kw) * kw / 255 + 128 / 255
-        o(q).save(p + '_N.png', optimize=True)
-    if ro is not None:  # ORM w połowie rozdzielczości
-        pol = lambda a: a if a is None else nd.zoom(a, .5, order=1, grid_mode=True, mode='grid-wrap'); ro, ao, met = pol(ro), pol(ao), pol(met); z = np.zeros_like(ro); o(np.round(np.stack([ao if ao is not None else z + 1, ro, met if met is not None else z], -1) * 63) / 63).save(p + '_ORM.png', optimize=True)
-    print(nazwa, *(f'{os.path.getsize(p + s) / 1e6:.1f}' for s in ('_BC.png', '_N.png', '_ORM.png') if os.path.exists(p + s)), 'MB', flush=True)
+def mniej(a, k):
+    """Uśrednia k x k pikseli"""
+    return a if a is None or k == 1 else a.reshape(a.shape[0] // k, k, a.shape[1] // k, k, *a.shape[2:]).mean((1, 3))
+
+
+MNIEJ = {'bruk': (2, 2), 'skora': (2, 2), 'blat': (1, 1), 'tynk': (1, 2), 'deski': (1, 2), 'drewno': (1, 2), 'druki': (1, 1), 'szyba': (1, 1)}  # dzielnik BC i N; reszta 512 px
+
+
+def zapisz(nazwa, bc=None, h=None, sila=1, ro=None, met=None, ao=None, kw=5):
+    os.makedirs(TEX, exist_ok=True); o = lambda a: Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)); p = f'{TEX}/T_s_{nazwa}'; kb, kn = MNIEJ.get(nazwa, (2, 2))
+    if bc is not None: o(np.round(np.clip(mniej(bc, kb), 0, 1) * 64) / 64).save(p + '_BC.png', optimize=True)
+    if h is not None: q = normalna(mniej(nd.gaussian_filter(h, .55 * kn, mode='wrap'), kn) / kn, sila * 1.25); o(np.round((q - .5) * 255 / kw) * kw / 255 + 128 / 255).save(p + '_N.png', optimize=True)
+    if ro is not None: z = np.zeros_like(ro); q = mniej(np.stack([ao if ao is not None else z + 1, ro, met if met is not None else z], -1), kb * 2 if kb * ro.shape[0] < 2048 and nazwa not in ('skora', 'bruk') else kb); o(np.round(q * 32) / 32).save(p + '_ORM.png', optimize=True)
+    print(nazwa, *(f'{os.path.getsize(p + s) / 1e6:.2f}' for s in ('_BC.png', '_N.png', '_ORM.png') if os.path.exists(p + s)), 'MB', flush=True)
 
 
 def rysy(n, ile, ziarno, dl=(20, 160), kat=None, gr=1):
@@ -73,15 +77,15 @@ def t_drewno():
 
 
 def t_blat():
-    """Blat warsztatowy: gruba sosna i lata pracy. 1 kafel = 200 cm w U, 100 cm w V, włókna wzdłuż U"""
-    n = (2048, 1024); s, p, w = drewno_h(n, 31, 19, .8); m = szum(n, 3, 35, 1.7); c = mix(kol('#93633a'), kol('#66401f'), g01(s * 1.2 - .6 + .3 * w, -1, 1)); c = mix(c, kol('#23130a'), p * .7); c *= (1 + .09 * m)[..., None]
+    """Blat warsztatowy: gruba sosna i lata pracy. 1 kafel = 100 cm w U, 50 cm w V, włókna wzdłuż U"""
+    n = (1024, 512); s, p, w = drewno_h(n, 31, 10, .8); m = szum(n, 3, 35, 1.7); c = mix(kol('#93633a'), kol('#66401f'), g01(s * 1.2 - .6 + .3 * w, -1, 1)); c = mix(c, kol('#23130a'), p * .7); c *= (1 + .09 * m)[..., None]
     br = krok(.3, 2.2, szum(n, 4, 36, 1.5)); c = mix(c, kol('#2b1a10'), br * .62); r = np.random.default_rng(8); im = Image.new('L', n); d = ImageDraw.Draw(im); im2 = Image.new('L', n); d2 = ImageDraw.Draw(im2); im3 = Image.new('L', n); d3 = ImageDraw.Draw(im3)
-    for _ in range(16):  # ślady szklanek
-        x, y, R = r.integers(60, 1980), r.integers(60, 960), r.integers(34, 48); a = r.integers(0, 360); d.arc((x - R, y - R, x + R, y + R), int(a), int(a + r.integers(150, 350)), fill=int(r.integers(90, 200)), width=int(r.integers(2, 6)))
-    for _ in range(26):  # przypalenia lutownicą i plamy oleju
-        x, y, R = r.integers(30, 2010), r.integers(30, 990), r.integers(3, 9); d2.ellipse((x - R, y - R * .7, x + R * r.uniform(1, 4), y + R * .7), fill=255)
-    for _ in range(30): x, y, R = r.integers(100, 1940), r.integers(100, 920), r.integers(10, 60); d3.ellipse((x - R, y - R * .8, x + R, y + R * .8), fill=int(r.integers(60, 220)))
-    k = nd.gaussian_filter(np.asarray(im) / 255, 1.3); b = nd.gaussian_filter(np.asarray(im2) / 255, 2.2); o = nd.gaussian_filter(np.asarray(im3) / 255, 7) * g01(szum(n, 20, 3), -2, 1.2); q = rysy(n, 900, 37, (10, 170)); q2 = rysy(n, 130, 38, (30, 330), (0, 1), 2)
+    for _ in range(3):  # ślady szklanek
+        x, y, R = r.integers(60, 960), r.integers(60, 450), r.integers(34, 48); a = r.integers(0, 360); d.arc((x - R, y - R, x + R, y + R), int(a), int(a + r.integers(150, 350)), fill=int(r.integers(90, 200)), width=int(r.integers(2, 6)))
+    for _ in range(7):  # przypalenia lutownicą i plamy oleju
+        x, y, R = r.integers(30, 990), r.integers(30, 480), r.integers(3, 9); d2.ellipse((x - R, y - R * .7, x + R * r.uniform(1, 4), y + R * .7), fill=255)
+    for _ in range(9): x, y, R = r.integers(70, 950), r.integers(70, 440), r.integers(10, 60); d3.ellipse((x - R, y - R * .8, x + R, y + R * .8), fill=int(r.integers(60, 220)))
+    k = nd.gaussian_filter(np.asarray(im) / 255, 1.3); b = nd.gaussian_filter(np.asarray(im2) / 255, 2.2); o = nd.gaussian_filter(np.asarray(im3) / 255, 7) * g01(szum(n, 20, 3), -2, 1.2); q = rysy(n, 240, 37, (10, 170)); q2 = rysy(n, 32, 38, (30, 330), (0, 1), 2)
     c = mix(c, kol('#24140b'), k * .7); c = mix(c, kol('#0b0705'), b * .92); c = mix(c, kol('#1c110a'), o * .7); c = mix(c, kol('#b88d5e'), q * .3); c = mix(c, kol('#1d120b'), q2 * .55)
     ro = np.clip(.52 + .1 * p + .05 * w - .2 * o - .1 * br + .15 * q, .2, 1); zapisz('blat', c, -p * 1.5 - q * 1.1 - q2 * 2 - b * 1.5 + w * .25 + s * .5, 1.2, ro, ao=1 - .3 * p - .3 * b)
 
@@ -153,7 +157,7 @@ def t_szyba():
 
 def t_skora():
     """Skórzana mata na stół: jedna sztuka 104 x 64 cm, UV 0..1 (nie kafel)"""
-    n = (2048, 1260); d1, d2, i = komorki(n, 26000, 141); zi = krok(0, 4.2, d2 - d1); m = szum(n, 3, 142, 1.6); g = szum(n, 160, 143, .8); d = szum(n, 14, 144, 1.4); y, x = np.mgrid[0:n[1], 0:n[0]]; kr = np.minimum(np.minimum(x, n[0] - x), np.minimum(y, n[1] - y)) / 100.; sr = np.exp(-(((x - n[0] * .5) / (n[0] * .26)) ** 2 + ((y - n[1] * .55) / (n[1] * .3)) ** 2))
+    n = (2048, 1264); d1, d2, i = komorki(n, 26000, 141); zi = krok(0, 4.2, d2 - d1); m = szum(n, 3, 142, 1.6); g = szum(n, 160, 143, .8); d = szum(n, 14, 144, 1.4); y, x = np.mgrid[0:n[1], 0:n[0]]; kr = np.minimum(np.minimum(x, n[0] - x), np.minimum(y, n[1] - y)) / 100.; sr = np.exp(-(((x - n[0] * .5) / (n[0] * .26)) ** 2 + ((y - n[1] * .55) / (n[1] * .3)) ** 2))
     q = rysy(n, 420, 145, (12, 200)); q2 = rysy(n, 26, 146, (80, 420), None, 3); c = mix(kol('#5b3220'), kol('#3a1d12'), g01(m + .35 * d - sr * 1.2)); c = mix(c, kol('#7a4a30'), sr * .35 * g01(d)); r = np.random.default_rng(9); im = Image.new('L', n); dr = ImageDraw.Draw(im)
     for _ in range(12): X, Y, R = r.integers(0, n[0]), r.integers(0, n[1]), r.integers(14, 70); dr.ellipse((X - R, Y - R * .8, X + R, Y + R * .8), fill=int(r.integers(60, 200)))
     X, Y, R = 1640, 330, 78; dr.arc((X - R, Y - R, X + R, Y + R), 20, 320, fill=170, width=7); pl = nd.gaussian_filter(np.asarray(im) / 255, 5) * g01(szum(n, 24, 5), -2.4, 1)

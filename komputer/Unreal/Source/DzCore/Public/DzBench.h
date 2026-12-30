@@ -115,6 +115,6 @@ public:
 	struct Station { std::string kind; double a = 0, b = 0, c = 0, lo = 0, hi = 1, progress = 0; std::string hint; double p1 = 0, p2 = 0, rot = 0, flip = 0, lift = 0; std::string part; }; const Station* station() const; void stationInput(const std::string& what, double v);
 	void pack();                                               // zapisuje postęp do inst["prog"]
 private:
-	struct Impl; std::unique_ptr<Impl> d;
+	struct Impl; std::unique_ptr<Impl> im;
 };
 } // namespace dz

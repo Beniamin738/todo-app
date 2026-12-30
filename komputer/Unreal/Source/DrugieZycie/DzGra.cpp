@@ -2,12 +2,20 @@
 #include "DzGracz.h"
 #include "DzPrzedmiot.h"
 #include "Components/AudioComponent.h"
+#include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "GameFramework/GameUserSettings.h"
+#include "HAL/IConsoleManager.h"
+#include "HAL/PlatformMisc.h"
 #include "HAL/FileManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/DateTime.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "RHI.h"
+#if __has_include("RHIGlobals.h")
+#include "RHIGlobals.h"
+#endif
 #include "Sound/SoundWave.h"
 
 DEFINE_LOG_CATEGORY(LogDz);
@@ -27,9 +35,10 @@ namespace
 	// Dźwięki, które trwają tak długo, jak długo narzędzie pracuje
 	bool CzyPetlaNarzedzia(const FString& N)
 	{
-		static const TSet<FString> P = { TEXT("wash"), TEXT("rust"), TEXT("strip"), TEXT("spray"), TEXT("air"), TEXT("lut"), TEXT("paint"), TEXT("polish"), TEXT("screw"), TEXT("power") };
+		static const TSet<FString> P = { TEXT("wash"), TEXT("rust"), TEXT("strip"), TEXT("spray"), TEXT("air"), TEXT("lut"), TEXT("paint"), TEXT("polish"), TEXT("screw"), TEXT("power"), TEXT("hum") };
 		return P.Contains(N);
 	}
+	int32 SkalaDla(int32 Jakosc) { return Jakosc == 0 ? 67 : Jakosc == 1 ? 80 : 100; }
 	constexpr double AUTOZAPIS = 60, PO_ZMIANIE = 1.0, NIEOBECNY_MS = 20 * 60 * 1000;
 }
 
@@ -151,8 +160,69 @@ double UDzGra::Glowna() const { return Suwak("sound", 1) > 0 ? Suwak("glosnosc",
 
 void UDzGra::ZastosujUstawienia()
 {
-	if (ADzGracz* G = Gracz.Get()) if (ADzOko* O = G->Oko()) O->Jakosc(Suwak("fx", 1) > 0);
+	DobierzJakosc(); UstawObraz();
+	if (ADzGracz* G = Gracz.Get()) if (ADzOko* O = G->Oko()) O->Jakosc(Jakosc(), Suwak("fx", 1) > 0, Ekspozycja + Jasnosc());
 	bZmiana = true;
+}
+
+/* ---------- obraz ---------- */
+double UDzGra::Liczba(const char* Klucz, double Brak) const { return Gra ? Gra->S["set"][Klucz].num(Brak) : Brak; }
+int32 UDzGra::Jakosc() const { return FMath::Clamp(static_cast<int32>(Liczba("jakosc", 0)), 0, 2); }
+int32 UDzGra::SkalaObrazu() const { return FMath::Clamp(static_cast<int32>(Liczba("skala", 67)), 50, 100); }
+int32 UDzGra::LimitKlatek() const { return FMath::Clamp(static_cast<int32>(Liczba("klatki", 30)), 0, 240); }
+double UDzGra::Jasnosc() const { return FMath::Clamp(Liczba("jasnosc", 0), -1.0, 1.0); }
+
+// Laptop z dwiema kartami: o tym, na której gra działa, mówi RHI, a nie karta podłączona do ekranu
+FString UDzGra::KartaGraficzna() const { const FString K = GRHIAdapterName; return K.IsEmpty() ? FPlatformMisc::GetPrimaryGPUBrand() : K; }
+
+// Pierwsze uruchomienie i każda zmiana karty. Tylko karta na pewno osobna dostaje więcej niż Niską.
+// Samą kartę wybiera silnik: przy dwóch pomija zintegrowaną, a plik gry prosi sterownik o szybszą
+void UDzGra::DobierzJakosc()
+{
+	if (!Gra) return; const FString K = KartaGraficzna(); dz::Json& S = Ustawienia();
+	if (S.has("jakosc") && S["karta"].str() == DzS(K)) return;
+	const bool bNvidia = K.Contains(TEXT("NVIDIA")) || K.Contains(TEXT("GeForce"));
+	const bool bAmd = K.Contains(TEXT(" RX ")) && !K.Contains(TEXT("Vega")); // „RX Vega 10 Graphics” to układ w procesorze
+	const bool bIntel = K.Contains(TEXT("Arc")) && (K.Contains(TEXT(" A5")) || K.Contains(TEXT(" A7")) || K.Contains(TEXT(" B5")));
+	int32 Q = bNvidia || bAmd || bIntel ? 1 : 0;
+	if (K.Contains(TEXT("RTX")) || (bAmd && (K.Contains(TEXT("RX 6")) || K.Contains(TEXT("RX 7")) || K.Contains(TEXT("RX 9"))))) Q = 2;
+	UE_LOG(LogDz, Log, TEXT("Karta graficzna: %s, jakość %d"), *K, Q);
+	S.set("karta", dz::Json(DzS(K))); S.set("jakosc", dz::Json(Q)); S.set("skala", dz::Json(SkalaDla(Q))); S.set("klatki", dz::Json(Q == 0 ? 30 : 60));
+	DoZapisu = PO_ZMIANIE;
+}
+
+void UDzGra::UstawJakosc(int32 Nowa)
+{
+	if (!Gra) return; const int32 Q = FMath::Clamp(Nowa, 0, 2); dz::Json& S = Ustawienia();
+	S.set("jakosc", dz::Json(Q)); S.set("skala", dz::Json(SkalaDla(Q))); DoZapisu = PO_ZMIANIE; ZastosujUstawienia();
+}
+void UDzGra::UstawSkaleObrazu(int32 Procent) { if (!Gra) return; Ustawienia().set("skala", dz::Json(FMath::Clamp(Procent, 50, 100))); DoZapisu = PO_ZMIANIE; ZastosujUstawienia(); }
+void UDzGra::UstawLimitKlatek(int32 NaSekunde) { if (!Gra) return; Ustawienia().set("klatki", dz::Json(FMath::Clamp(NaSekunde, 0, 240))); DoZapisu = PO_ZMIANIE; ZastosujUstawienia(); }
+
+bool UDzGra::PelnyEkran() const { const UGameUserSettings* U = GEngine ? GEngine->GetGameUserSettings() : nullptr; return U && U->GetFullscreenMode() != EWindowMode::Windowed; }
+void UDzGra::UstawPelnyEkran(bool bPelny)
+{
+	UGameUserSettings* U = GEngine ? GEngine->GetGameUserSettings() : nullptr; if (!U || GIsEditor) return;
+	const FIntPoint Pulpit = U->GetDesktopResolution();
+	U->SetFullscreenMode(bPelny ? EWindowMode::WindowedFullscreen : EWindowMode::Windowed);
+	U->SetScreenResolution(bPelny ? Pulpit : FIntPoint(Pulpit.X * 3 / 4, Pulpit.Y * 3 / 4));
+	U->ApplyResolutionSettings(false); U->SaveSettings(); bZmiana = true;
+}
+
+// Tylko przy zmianie: stosowanie ustawień silnika przycina na chwilę obraz
+void UDzGra::UstawObraz()
+{
+	const int32 Q = Jakosc(), Sk = SkalaObrazu(), Kl = LimitKlatek();
+	if (Q == ObrazJakosc && Sk == ObrazSkala && Kl == ObrazKlatki) return;
+	UGameUserSettings* U = GEngine ? GEngine->GetGameUserSettings() : nullptr; if (!U || GIsEditor) return; // w edytorze rządzą ustawienia edytora
+	ObrazJakosc = Q; ObrazSkala = Sk; ObrazKlatki = Kl;
+	const int32 Tanie = Q == 0 ? 0 : Q + 1; // to, co na zintegrowanej karcie wyłączamy całkiem
+	U->SetGlobalIlluminationQuality(Tanie); U->SetReflectionQuality(Tanie); U->SetVisualEffectQuality(Tanie); U->SetFoliageQuality(Tanie);
+	U->SetShadowQuality(Q + 1); U->SetPostProcessingQuality(Q + 1); U->SetAntiAliasingQuality(Q + 1); U->SetTextureQuality(Q + 1); U->SetViewDistanceQuality(Q + 1); U->SetShadingQuality(Q + 1);
+	U->SetResolutionScaleValueEx(static_cast<float>(Sk)); U->SetFrameRateLimit(static_cast<float>(Kl)); // 0: bez limitu
+	U->ApplyNonResolutionSettings(); U->SaveSettings();
+	// TSR tylko w najwyższej jakości, poza tym TAA; oba podnoszą rozdzielczość
+	if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("r.AntiAliasingMethod"))) V->Set(Q == 2 ? 4 : 2, ECVF_SetByCode);
 }
 
 /* ---------- miejsca ---------- */
@@ -223,6 +293,7 @@ void UDzGra::UtworzStol()
 		UstawInfo(DzS(P->name) + TEXT("\n") + DzS(P->does) + TEXT("\n") + (Usterka.empty() ? FString(TEXT("Na oko w porz\u0105dku")) : FString(TEXT("Usterka: ")) + DzS(dz::faultText(Dane, Usterka, P->kind))));
 	};
 	E.found = [this](const std::string&) { UstawInfo(TEXT("Pod farb\u0105 jest rdza.")); };
+	E.wrong = [this] { ZlyRuch = FPlatformTime::Seconds(); };
 	E.clue = [this](int N)
 	{
 		const std::vector<std::string> M = Gra ? Gra->marksOf(Robocza) : std::vector<std::string>();
@@ -283,10 +354,11 @@ void UDzGra::SkonczPrace()
 void UDzGra::UstawWykonczenie(const FString& Jak)
 {
 	if (!Gra || !Stol || bWStole || bSkonczone) return;
-	if (IsValid(Przedmiot)) Przedmiot->Podlacz(nullptr, nullptr);
-	Stol.Reset(); Gra->setFinish(Robocza, DzS(Jak)); Robocza.set("prog", dz::Json());
-	if (const dz::ItemDef* D = DefNaStole()) if (IsValid(Przedmiot)) Przedmiot->Zbuduj(*D, Robocza, true);
-	UtworzStol(); if (ADzGracz* G = Gracz.Get()) G->PoczatekPracy();
+	const dz::ItemDef* D = DefNaStole(); if (!D) return;
+	Gra->setFinish(Robocza, DzS(Jak));
+	bWStole = true; Stol->restage(); bWStole = false;
+	if (IsValid(Przedmiot)) { Przedmiot->Zbuduj(*D, Robocza, true); Przedmiot->Podlacz(Stol.Get(), Powierzchnie.Find(DzS(D->id))); }
+	if (ADzGracz* G = Gracz.Get()) G->PoczatekPracy();
 	Zapisz(); bZmiana = true;
 }
 
@@ -398,7 +470,7 @@ void UDzGra::Dzwiek(const FString& Nazwa, float Glosnosc, float Wysokosc)
 	FString N = Nazwa;
 	if (*Ile > 1)
 	{
-		static const TSet<FString> PoKolei = { TEXT("part"), TEXT("star"), TEXT("hammer_ok") };
+		static const TSet<FString> PoKolei = { TEXT("star"), TEXT("hammer_ok") };
 		int32& K = KtoryWariant.FindOrAdd(Nazwa); K = PoKolei.Contains(Nazwa) ? K % *Ile + 1 : 1 + (K + FMath::RandRange(0, *Ile - 2)) % *Ile; // losowo, ale nigdy dwa razy to samo
 		N = FString::Printf(TEXT("%s_%d"), *Nazwa, K);
 	}
@@ -411,17 +483,23 @@ void UDzGra::Petla(const FString& Nazwa, float Glosnosc) { CelPetli.Add(Nazwa, F
 void UDzGra::DzwiekStolu(const std::string& Nazwa, double V)
 {
 	const FString N = DzS(Nazwa);
-	if (CzyPetlaNarzedzia(N)) { PetleNarzedzi.Add(N); CelPetli.Add(N, static_cast<float>(FMath::Clamp(V, 0.0, 1.0))); return; }
+	if (CzyPetlaNarzedzia(N)) { const FString P = N == TEXT("hum") ? FString(TEXT("bath")) : N; PetleNarzedzi.Add(P); CelPetli.Add(P, static_cast<float>(FMath::Clamp(V, 0.0, 1.0))); return; }
 	// Nazwy z rdzenia, które w nagraniach nazywają się inaczej
-	if (N == TEXT("bell")) { Dzwiek(TEXT("tuned"), .8f, V > 0 ? static_cast<float>(V / 880.0) : 1.f); return; } // v: częstotliwość
-	if (N == TEXT("tick") && V > 0) { Dzwiek(TEXT("ratchet"), .8f, static_cast<float>(.85 + .4 * FMath::Clamp(V, 0.0, 1.0))); return; } // bez v to tykanie gotowego zegarka
-	if (N == TEXT("fail")) { Dzwiek(TEXT("say")); return; }
-	if (N == TEXT("stage")) KtoryWariant.Remove(TEXT("part")); // nowy etap zaczyna skalę od dołu
-	Dzwiek(N);
+	if (N == TEXT("bell")) Dzwiek(TEXT("tuned"), .8f, V > 0 ? static_cast<float>(V / 880.0) : 1.f); // v: częstotliwość
+	else if (N == TEXT("trial")) Dzwiek(TEXT("tuned"), .6f, static_cast<float>(.5 * FMath::Pow(2.0, V / 9.0)));
+	else if (N == TEXT("tick")) Dzwiek(TEXT("ratchet"), .8f, static_cast<float>(.85 + .4 * FMath::Clamp(V, 0.0, 1.0)));
+	else if (N == TEXT("part")) { const FString K = FString::Printf(TEXT("part_%d"), 1 + FMath::Abs(static_cast<int32>(V)) % 8); Dzwiek(DajDzwiek(K) ? K : N); } // kolejne części dzwonią coraz wyżej
+	else if (N == TEXT("file")) Dzwiek(TEXT("key_file"), 1.f, static_cast<float>(.95 + .2 * V));
+	else if (N == TEXT("fail")) Dzwiek(TEXT("say"));
+	else if (N == TEXT("splash")) Dzwiek(TEXT("oil_drop"), 1.f, .6f);
+	else if (N == TEXT("leak")) { SyczyDo = FPlatformTime::Seconds() + .35; PetleNarzedzi.Add(N); CelPetli.Add(N, .7f); } // rdzeń ponawia, póki syczy
+	else if (N == TEXT("run")) { if (const dz::ItemDef* D = DefNaStole()) Dzwiek(DzS(D->sound)); }
+	else Dzwiek(N);
 }
 
 void UDzGra::TaktDzwieku()
 {
+	if (SyczyDo > 0 && FPlatformTime::Seconds() > SyczyDo) { SyczyDo = 0; CelPetli.Add(TEXT("leak"), 0.f); }
 	const bool bStol = Teraz == EDzMiejsce::Stol;
 	CelPetli.Add(TEXT("deszcz"), static_cast<float>(Suwak("deszcz", .7) * (bStol ? .35 : Teraz == EDzMiejsce::Targ ? 1.0 : .7)));
 	CelPetli.Add(TEXT("ulica"), static_cast<float>(Suwak("deszcz", .7) * (Teraz == EDzMiejsce::Targ ? 1.0 : bStol ? .15 : .4)));

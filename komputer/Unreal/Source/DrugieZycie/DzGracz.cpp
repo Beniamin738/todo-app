@@ -36,27 +36,27 @@ ADzOko::ADzOko()
 	bUseControllerRotationPitch = bUseControllerRotationYaw = bUseControllerRotationRoll = false;
 	Kamera = CreateDefaultSubobject<UCameraComponent>(TEXT("Kamera")); RootComponent = Kamera;
 	Kamera->bUsePawnControlRotation = false; Kamera->bConstrainAspectRatio = false;
-	Jakosc(true);
+	Jakosc(0, true, -5);
 }
 
-void ADzOko::Jakosc(bool bPelnaNowa)
+void ADzOko::Jakosc(int32 Poziom, bool bEfekty, double Ekspozycja)
 {
-	bPelna = bPelnaNowa; if (!Kamera) return; FPostProcessSettings& P = Kamera->PostProcessSettings; Kamera->PostProcessBlendWeight = 1.f;
-	// Ekspozycja sama się dostraja w wąskim zakresie, więc noc zostaje nocą, a stół nie ginie w ciemności
-	P.bOverride_AutoExposureMethod = true; P.AutoExposureMethod = AEM_Histogram;
-	P.bOverride_AutoExposureMinBrightness = true; P.AutoExposureMinBrightness = -1.f;
-	P.bOverride_AutoExposureMaxBrightness = true; P.AutoExposureMaxBrightness = 5.f;
-	P.bOverride_AutoExposureBias = true; P.AutoExposureBias = -.35f;
-	P.bOverride_AutoExposureSpeedUp = true; P.AutoExposureSpeedUp = 2.5f;
-	P.bOverride_AutoExposureSpeedDown = true; P.AutoExposureSpeedDown = 1.5f;
+	if (!Kamera) return; FPostProcessSettings& P = Kamera->PostProcessSettings; Kamera->PostProcessBlendWeight = 1.f; bGlebia = Poziom > 0 && bEfekty;
+	// Ekspozycja ręczna: noc zostaje nocą, a silnik nie liczy histogramu
+	P.bOverride_AutoExposureMethod = true; P.AutoExposureMethod = AEM_Manual;
+	P.bOverride_AutoExposureApplyPhysicalCameraExposure = true; P.AutoExposureApplyPhysicalCameraExposure = false;
+	P.bOverride_AutoExposureBias = true; P.AutoExposureBias = static_cast<float>(Ekspozycja);
 	P.bOverride_VignetteIntensity = true; P.VignetteIntensity = .5f;
-	P.bOverride_BloomIntensity = true; P.BloomIntensity = .5f;
+	P.bOverride_BloomIntensity = true; P.BloomIntensity = Poziom > 0 ? .5f : .35f;
 	P.bOverride_MotionBlurAmount = true; P.MotionBlurAmount = 0.f;
-	P.bOverride_FilmGrainIntensity = true; P.FilmGrainIntensity = bPelna ? .16f : 0.f;
-	P.bOverride_SceneFringeIntensity = true; P.SceneFringeIntensity = bPelna ? .15f : 0.f;
-	P.bOverride_DepthOfFieldFstop = true; P.DepthOfFieldFstop = 4.f;
+	P.bOverride_LensFlareIntensity = true; P.LensFlareIntensity = 0.f;
+	P.bOverride_FilmGrainIntensity = true; P.FilmGrainIntensity = bEfekty ? (Poziom > 0 ? .16f : .1f) : 0.f;
+	P.bOverride_SceneFringeIntensity = true; P.SceneFringeIntensity = Poziom > 1 && bEfekty ? .15f : 0.f;
+	P.bOverride_ScreenSpaceReflectionIntensity = true; P.ScreenSpaceReflectionIntensity = Poziom > 0 ? 70.f : 0.f;
+	P.bOverride_AmbientOcclusionIntensity = true; P.AmbientOcclusionIntensity = Poziom > 0 ? .7f : .5f;
+	P.bOverride_DepthOfFieldFstop = true; P.DepthOfFieldFstop = 8.f;
 	P.bOverride_DepthOfFieldSensorWidth = true; P.DepthOfFieldSensorWidth = 24.576f;
-	P.bOverride_DepthOfFieldFocalDistance = true; P.DepthOfFieldFocalDistance = bPelna ? static_cast<float>(Ostrosc) : 0.f; // 0 wyłącza głębię
+	P.bOverride_DepthOfFieldFocalDistance = true; P.DepthOfFieldFocalDistance = bGlebia ? static_cast<float>(Ostrosc) : 0.f; // 0 wyłącza głębię
 }
 
 double ADzOko::Pochylenie() const { return Pochyl; }
@@ -98,13 +98,9 @@ void ADzOko::Kadruj(float Dt, const UDzGra& Gra)
 	if (IsValid(Gra.Przedmiot)) PromienRzeczy = FMath::Max(2.0, static_cast<double>(Gra.Przedmiot->PromienCm()));
 	if (D && Gra.Stol && !Gra.bSkonczone && Gra.Stol->stage() == "repair" && IsValid(Gra.Przedmiot))
 	{
-		for (const dz::Task& Z : Gra.Stol->tasks())
-		{
-			FVector P; float R = 0;
-			if (!Z.main || !Gra.Przedmiot->SrodekCzesci(DzS(Z.id), P, R)) continue;
-			Na = P; Fz = FMath::Clamp(.46 * PromienRzeczy / FMath::Max(.3, static_cast<double>(R)), 1.1, 2.8); break;
-		}
-		if (Fz <= 1 && D->mechO) { Na = Gra.ZPrzedmiotu(*D->mechO); Fz = FMath::Clamp(.94 * PromienRzeczy / FMath::Max(.5, D->mechR * DZ_CM), 1.0, 2.2); }
+		const std::string Id = Gra.Stol->focus(); FVector P; float R = 0;
+		if (!Id.empty() && Gra.Przedmiot->SrodekCzesci(DzS(Id), P, R)) { Na = Gra.ZPrzedmiotu(Gra.Stol->focusPoint(Id)); Fz = FMath::Clamp(.46 * PromienRzeczy / FMath::Max(.3, static_cast<double>(R)), 1.1, 2.8); }
+		else if (D->mechO) { Na = Gra.ZPrzedmiotu(*D->mechO); Fz = FMath::Clamp(.94 * PromienRzeczy / FMath::Max(.5, D->mechR * DZ_CM), 1.0, 2.2); }
 	}
 	const double K = Zblizaj(Dt, 6);
 	Zoom += (Fz * Uz - Zoom) * K; Srodek += (Na - Srodek) * K; Pan += (CelPan - Pan) * Zblizaj(Dt, 14);
@@ -132,8 +128,9 @@ void ADzOko::Takt(float Dt, const UDzGra& Gra)
 	SetActorLocationAndRotation(Biezace.Poz + Ruch, Biezace.Obrot);
 	Kamera->SetFieldOfView(static_cast<float>(Biezace.Fov));
 	Ostrosc = Biezace.Ostrosc;
-	Kamera->PostProcessSettings.DepthOfFieldFocalDistance = bPelna ? static_cast<float>(FMath::Max(5.0, Ostrosc)) : 0.f;
-	Kamera->PostProcessSettings.DepthOfFieldFstop = Cel == EDzMiejsce::Stol ? static_cast<float>(8 * FMath::Max(1.0, Zoom)) : 4.f; // przy zbliżeniu cały mechanizm ma być czytelny
+	// Głębia ostrości tylko przy stole; przy zbliżeniu cały mechanizm ma pozostać czytelny
+	Kamera->PostProcessSettings.DepthOfFieldFocalDistance = bGlebia && Cel == EDzMiejsce::Stol ? static_cast<float>(FMath::Max(5.0, Ostrosc)) : 0.f;
+	Kamera->PostProcessSettings.DepthOfFieldFstop = static_cast<float>(8 * FMath::Max(1.0, Zoom));
 }
 
 /* ---------- gracz: początek i koniec ---------- */
@@ -222,30 +219,24 @@ bool ADzGracz::Pod(const FVector2D& P, FHitResult& H, FString& Id) const
 	return false;
 }
 
-// Mocowania są małe, więc wystarczy trafić w pobliże. Zadania po drugiej stronie rzeczy się nie liczą
-FString ADzGracz::NajblizszeZadanie(const FVector2D& P, bool bMocowania, double Zasieg) const
+// Rdzeń sam łapie drobne mocowania obok kursora. Zwraca zadanie tylko wtedy, gdy pracuje się nad nim, trzymając przycisk
+std::string ADzGracz::CoRobic(const FVector2D& P, bool bTylkoMocowania) const
 {
-	const UDzGra* G = Gra(); const ADzOko* O = Oko(); FString Wynik; if (!G || !G->Stol || !O || !IsValid(G->Przedmiot)) return Wynik;
-	double Najlepsze = Zasieg * Skala(G->RozmiarOkna()); const FVector Poczatek = G->ZPrzedmiotu(dz::Vec3());
-	for (const dz::Task& Z : G->Stol->tasks())
-	{
-		const bool bMoc = Z.kind == "fix" || Z.kind == "unfix"; if (bMocowania != bMoc || (!bMoc && Z.kind != "pull")) continue;
-		FVector S; float R = 0; FVector2D E; const FString Id = DzS(Z.id); if (!G->Przedmiot->SrodekCzesci(Id, S, R) || !G->NaEkran(S, E)) continue;
-		if (dz::length(Z.dir) > .01 && FVector::DotProduct(G->ZPrzedmiotu(Z.dir) - Poczatek, O->Kamera->GetForwardVector()) > -.5) continue; // 10 cm = długość 1
-		const double D = FVector2D::Distance(E, P); if (D < Najlepsze) { Najlepsze = D; Wynik = Id; }
-	}
-	return Wynik;
+	const UDzGra* G = Gra(); if (!G || !G->Stol) return {};
+	FHitResult H; FString Id; Pod(P, H, Id); const std::string Z = G->Stol->target(dz::Vec2{P.X, P.Y}, DzS(Id));
+	for (const dz::Task& T : G->Stol->tasks()) if (T.id == Z && (T.kind == "fix" || T.kind == "unfix" || (T.kind == "pull" && !bTylkoMocowania))) return Z;
+	return {};
 }
 
 /* ---------- mysz ---------- */
 void ADzGracz::LewyDol()
 {
 	UDzGra* G = Gra(); if (!PrzyStole() || G->bSkonczone) return;
-	const FVector2D P = Mysz(); Ostatnia = Start = P; Droga = Wysilek = 0; Cel.Empty(); Ped = FVector2D::ZeroVector;
+	const FVector2D P = Mysz(); Ostatnia = Start = P; Droga = Wysilek = 0; bGotoweMocowanie = false; Cel.Empty(); Ped = FVector2D::ZeroVector;
 	if (!G->Niesione.IsEmpty()) { Upusc(); return; }
 	dz::Bench& S = *G->Stol;
 	if (S.station()) { Ruch = ERuch::Stanowisko; S.stationInput("press", 1); return; }
-	if (S.panel()) return; // układanka na panelu interfejsu
+	if (S.busy() || S.panel()) return; // przejście między etapami albo układanka na panelu interfejsu
 	if (dz::Gesture* Ge = S.gesture()) { Ruch = ERuch::Gest; Ge->down(dz::Vec2{P.X, P.Y}); return; }
 
 	FHitResult H; FString Id; const bool bJest = Pod(P, H, Id);
@@ -255,10 +246,9 @@ void ADzGracz::LewyDol()
 	}
 	else
 	{
-		FString Z = NajblizszeZadanie(P, true, 46);
-		if (Z.IsEmpty() && bJest) for (const dz::Task& T : S.tasks()) if (T.kind == "pull" && DzS(T.id) == Id) Z = Id;
-		if (Z.IsEmpty()) Z = NajblizszeZadanie(P, false, 56);
-		if (!Z.IsEmpty()) { Ruch = ERuch::Pracuje; Cel = Z; S.clickPart(DzS(Z)); return; }
+		const std::string Z = CoRobic(P, false);
+		if (!Z.empty()) { Ruch = ERuch::Pracuje; Cel = DzS(Z); S.clickPart(Z); return; }
+		Id = DzS(S.target(dz::Vec2{P.X, P.Y}, DzS(Id)));
 	}
 	Ruch = ERuch::Klik; Cel = Id; // kliknięcie liczy się przy puszczeniu, bo przeciągnięcie po pustym obraca rzecz
 }
@@ -312,17 +302,8 @@ void ADzGracz::Maluj(const FVector2D& Od, const FVector2D& Do, float Dt)
 void ADzGracz::Upusc()
 {
 	UDzGra* G = Gra(); if (!G || !G->Stol) return; const FString Klucz = G->Niesione; G->Niesione.Empty(); G->Odswiez();
-	if (Klucz.IsEmpty()) return; const FVector2D P = Mysz(); const double S = Skala(G->RozmiarOkna());
-	std::string Id; for (const dz::TrayItem& T : G->Stol->tray()) if (T.key == DzS(Klucz)) Id = T.id;
-	// Szukamy miejsca, które czeka na część, w pobliżu kursora; zła część w dobrym miejscu to też próba
-	std::string Na; double Najlepsze = 110 * S;
-	for (const dz::Task& Z : G->Stol->tasks())
-	{
-		if (Z.kind != "put" && Z.kind != "lay") continue; FVector W; float R = 0; FVector2D E;
-		if (!G->Przedmiot->SrodekCzesci(DzS(Z.id), W, R) || !G->NaEkran(W, E)) continue;
-		const double D = FVector2D::Distance(E, P) - (Z.id == Id ? 25 * S : 0); if (D < Najlepsze) { Najlepsze = D; Na = Z.id; }
-	}
-	if (!Na.empty()) G->Stol->dropTray(DzS(Klucz), Na);
+	if (Klucz.IsEmpty()) return; const FVector2D P = Mysz();
+	G->Stol->dropTrayAt(DzS(Klucz), dz::Vec2{P.X, P.Y});
 }
 
 /* ---------- klawisze ---------- */
@@ -389,10 +370,11 @@ void ADzGracz::TaktStolu(float Dt)
 		case ERuch::Pracuje:
 			// Samo trzymanie wystarcza, a kręcenie myszą przyspiesza
 			Wysilek += (FMath::Clamp(Bieg / 900, 0.0, 1.0) - Wysilek) * Zblizaj(Dt, 10);
-			if (B.workOn(DzS(Cel), Dt, Wysilek))
+			if (!bGotoweMocowanie && B.workOn(DzS(Cel), Dt, .65 + .35 * Wysilek)) bGotoweMocowanie = true;
+			if (bGotoweMocowanie)
 			{
-				const FString Nastepne = NajblizszeZadanie(P, true, 46); // kursor już stoi na kolejnej śrubie
-				if (!Nastepne.IsEmpty() && Nastepne != Cel) { Cel = Nastepne; B.clickPart(DzS(Cel)); } else Ruch = ERuch::Nic;
+				const std::string Nastepne = CoRobic(P, true); // z wciśniętym przyciskiem można przejechać na kolejną śrubę
+				if (!Nastepne.empty() && DzS(Nastepne) != Cel) { Cel = DzS(Nastepne); bGotoweMocowanie = false; }
 			}
 			break;
 		default: break;
@@ -416,6 +398,7 @@ void ADzGracz::TaktStolu(float Dt)
 		CelObrotu = FVector2D(Obrot.X + FMath::UnwindRadians(V.x - Obrot.X), V.y);
 	}
 	Obrot += (CelObrotu - Obrot) * Zblizaj(Dt, bKreci ? 24 : 8); G->UstawObrotStolu(Obrot);
+	G->Stol->setView(dz::Vec2{Obrot.X, Obrot.Y});
 }
 
 void ADzGracz::TaktNarzedzia(float Dt)
@@ -448,6 +431,9 @@ void ADzGracz::TaktNarzedzia(float Dt)
 			for (const dz::Task& Z : G->Stol->tasks()) if (DzS(Z.id) == Cel && dz::length(Z.dir) > .01) NormalnaNarzedzia = (G->ZPrzedmiotu(Z.dir) - G->ZPrzedmiotu(dz::Vec3())).GetSafeNormal();
 		}
 	}
+	// Złe narzędzie: krótkie, gasnące drgnięcie w dłoni
+	const double Zly = FPlatformTime::Seconds() - G->ZlyRuch;
+	if (bTrafia && Zly < .3) PunktNarzedzia += (NormalnaNarzedzia * .8 + FVector(FMath::Sin(Zly * 70) * .35, 0, 0)) * (1 - Zly / .3);
 	if (bTrafia) Narzedzie->Prowadz(PunktNarzedzia, NormalnaNarzedzia, Ruch == ERuch::Maluje || Ruch == ERuch::Pracuje || Ruch == ERuch::Gest, Dt);
 }
 

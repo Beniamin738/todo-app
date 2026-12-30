@@ -39,7 +39,7 @@ public:
 	void NowaGra();
 	void Dzwiek(const FString& Nazwa, float Glosnosc = 1.f, float Wysokosc = 1.f);
 	void Petla(const FString& Nazwa, float Glosnosc); // 0 wycisza
-	dz::Json& Ustawienia();                           // S.set; na komputerze także: glosnosc, muzyka, deszcz (0..1), fx (bool: głębia, ziarno), sound (bool)
+	dz::Json& Ustawienia();                           // S.set; na komputerze także: glosnosc, muzyka, deszcz (0..1), fx (bool: ziarno, głębia), sound (bool)
 	FString Info;                                     // ostatni komunikat (lupa, znalezisko); wiersze rozdziela \n: nazwa, opis, stan
 	double InfoCzas = 0;                              // FPlatformTime::Seconds() chwili ustawienia Info
 
@@ -59,7 +59,20 @@ public:
 	void UpuscZTacki();                               // puszczenie po przeciągnięciu: wkłada w to, co jest pod kursorem, albo oddaje na tackę
 	void UstawInfo(const FString& Tekst);
 	void Odswiez() { bZmiana = true; }                // poproś o rozgłoszenie Zmiana w tej klatce
-	void ZastosujUstawienia();                        // po zmianie Ustawienia(): głośności i obraz
+	void ZastosujUstawienia();                        // po bezpośredniej zmianie Ustawienia(): głośności i obraz
+	double ZlyRuch = 0;                               // FPlatformTime::Seconds() ostatniej próby złym narzędziem
+
+	// ---- obraz; każde Ustaw… od razu działa i zapisuje się w Ustawienia() ----
+	int32 Jakosc() const;                             // 0 Niska, 1 Średnia, 2 Wysoka („jakosc”)
+	void UstawJakosc(int32 Nowa);                     // ustawia też skalę obrazu właściwą dla jakości
+	int32 SkalaObrazu() const;                        // 50..100 procent rozdzielczości okna („skala”)
+	void UstawSkaleObrazu(int32 Procent);
+	int32 LimitKlatek() const;                        // 30, 60 albo 0: bez limitu („klatki”)
+	void UstawLimitKlatek(int32 NaSekunde);
+	bool PelnyEkran() const; void UstawPelnyEkran(bool bPelny);
+	double Jasnosc() const;                           // -1..1 działki przysłony („jasnosc”); po zmianie ZastosujUstawienia()
+	FString KartaGraficzna() const;                   // karta, na której gra naprawdę działa
+	double Ekspozycja = -5;                           // liczy ADzLombard z natężenia światła na stole
 
 	dz::Json Swiat;                                   // Dane/swiat.json
 	FVector PunktStolu() const;                       // środek przedmiotu na stole, świat
@@ -75,6 +88,7 @@ public:
 private:
 	bool WczytajDane(); void WczytajStan(); void UtworzStol(); void ZwolnijStol(); void OddajKopie(bool bSpakuj);
 	void TaktStolu(float Dt); void TaktKlientow(float Dt); void TaktDzwieku(); void Ukoncz(); void PetlaTeraz(const FString& Nazwa, float Glosnosc);
+	void DobierzJakosc(); void UstawObraz(); double Liczba(const char* Klucz, double Brak) const;
 	void DzwiekStolu(const std::string& Nazwa, double V); USoundBase* DajDzwiek(const FString& Nazwa);
 	double Suwak(const char* Klucz, double Brak) const; double Glowna() const;
 	FString Plik() const; FString PlikKopii() const;
@@ -87,6 +101,6 @@ private:
 	EDzMiejsce Teraz = EDzMiejsce::Menu;
 	int32 StolUid = -1; dz::Json Robocza;             // Bench trzyma do niej referencję: nie podmieniaj, póki Stol żyje
 	FVector2D ObrotKamery = FVector2D::ZeroVector, RozmiarStolu = FVector2D::ZeroVector;
-	double ZmianaOkna = 0, OdKopii = 0, DoZapisu = -1, OdZapisu = 0, DoKlienta = 5; int64 OstatniaChwila = 0;
+	int32 ObrazJakosc = -1, ObrazSkala = -1, ObrazKlatki = -1; double SyczyDo = 0, ZmianaOkna = 0, OdKopii = 0, DoZapisu = -1, OdZapisu = 0, DoKlienta = 5; int64 OstatniaChwila = 0;
 	bool bZmiana = false, bKoniecPracy = false, bUkonczono = false, bWStole = false, bStolZmieniony = false;
 };

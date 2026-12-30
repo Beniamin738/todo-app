@@ -22,7 +22,7 @@ Na końcu skopiuj folder z gotową grą na laptop i kliknij w nim ZROB_SKROT.bat
 plik = os.path.join(wy, 'DrugieZycie-na-pendrive.zip'); ile = 0
 with zipfile.ZipFile(plik + '.nowy', 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
     z.writestr('DrugieZycie/ZACZNIJ_TUTAJ.txt', ('\ufeff' + TEKST.replace('\n', '\r\n')).encode('utf-8'))
-    for kat in ('komputer', 'js', 'art'):
+    for kat in ('komputer', 'js', 'art', 'fonts'):
         for d, pod, pliki in os.walk(os.path.join(R, kat)):
             pod[:] = sorted(p for p in pod if p not in POMIN)
             for f in sorted(pliki):

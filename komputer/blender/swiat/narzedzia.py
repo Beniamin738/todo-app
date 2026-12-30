@@ -16,14 +16,15 @@ def spis():
 
 
 if __name__ == '__main__':
-    a = argparse.ArgumentParser(); a.add_argument('co', nargs='*', default=['']); a.add_argument('--podglad'); a.add_argument('--rozmiar', type=int, default=420); a.add_argument('--probki', type=int, default=24); a.add_argument('--kat'); a.add_argument('--zbliz', type=float); a.add_argument('--cel'); a.add_argument('--przyrostek', default=''); a.add_argument('--lista', action='store_true'); a = a.parse_args(); L = spis()
+    a = argparse.ArgumentParser(); a.add_argument('co', nargs='*', default=['']); a.add_argument('--podglad'); a.add_argument('--rozmiar', type=int, default=420); a.add_argument('--probki', type=int, default=24); a.add_argument('--kat'); a.add_argument('--zbliz', type=float); a.add_argument('--cel'); a.add_argument('--przyrostek', default=''); a.add_argument('--lista', action='store_true'); a.add_argument('--rozbior', action='store_true', help='najcięższe bryły'); a = a.parse_args(); L = spis()
     if a.lista: print('\n'.join(L)); sys.exit()
     for n, (f, u) in L.items():
         if not any(n == c.rstrip('$') if c.endswith('$') else n.startswith(c) for c in a.co): continue
         t = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True)
-        try: ob, tri, b = W.zapisz('SM_' + n, f())
+        try: mo = f(); ob, tri, b = W.zapisz('SM_' + n, mo)
         except Exception: print('BŁĄD', n); traceback.print_exc(); continue
         d = [round(q * 100, 1) for q in ob.dimensions]; print(f'{n}: {tri} trójkątów, {b / 1e6:.2f} MB, {d[0]}x{d[1]}x{d[2]} cm, {",".join(m.name for m in ob.data.materials)}, {time.time() - t:.0f} s', flush=True)
+        if a.rozbior: print('   ', '; '.join(f'{k} {sum(len(q) - 2 for q in g.f)}' for k, g in sorted(mo.b, key=lambda q: -sum(len(w) - 2 for w in q[1].f))[:9]), flush=True)
         if a.podglad:
             u = dict(u); 
             if a.kat: u['kat'] = tuple(map(float, a.kat.split(',')))

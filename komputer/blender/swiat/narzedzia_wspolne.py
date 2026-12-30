@@ -8,7 +8,7 @@ TU = os.path.dirname(os.path.abspath(__file__)); BL = os.path.dirname(TU); K = o
 import bryly as B
 from bryly import PI2, lathe, cyl, ring, box, tor, tube, rod, extr, sph, coil, krzywa, przeciagnij, kolo, dome, plane, polacz, napraw, fazuj
 from przedmiot import wazone
-CEL = K + '/Unreal/Import/Swiat'; SK = .1
+CEL = K + '/Unreal/Import/Swiat'; SK = .1; B.JAKOSC = .74  # narzędzie do 15 tys. trójkątów, ozdoba do 40 tys.
 T = lambda x=0, y=0, z=0: Matrix.Translation((x, y, z))
 R = lambda os, st: Matrix.Rotation(math.radians(st), 4, os.upper())
 Sk = lambda x, y=None, z=None: Matrix.Diagonal((x, x if y is None else y, x if z is None else z, 1))
@@ -155,7 +155,7 @@ def otarte(g, mat, metal, r=.012, ile_=.35, kat=30, krok=.05, sk=6, z=0.0):
     q = bmesh.ops.bevel(bm, geom=os_(), offset=r, segments=2, profile=.5, affect='EDGES', clamp_overlap=True); bm.normal_update(); fz = set(q['faces']); fl = [f in fz for f in bm.faces]; o = B._z_bmesh(bm); o = S(o.v, o.f, None, 35); c = srodki(o); k = B.szum(c, sk, z) * .65 + B.szum(c, sk * 3.7, z + 5) * .35; pr = np.quantile(k, 1 - ile_) if ile_ else 9; o.mf = [metal if a and b > pr else mat for a, b in zip(fl, k)]; return o
 
 
-def radelko(r, h, n=36, gl=.014):
+def radelko(r, h, n=36, gl=.014, dna=True):
     """Radełkowanie krzyżowe wokół osi y, środek w zerze"""
     dh = PI2 * r / n * .8; rz = max(1, int(round(h / dh))) * 2; N = 2 * n; v, f = [], []
     for j in range(rz + 1):
@@ -164,13 +164,14 @@ def radelko(r, h, n=36, gl=.014):
     for j in range(rz):
         for i in range(N):
             a, b, c, d = ix(i, j), ix(i + 1, j), ix(i + 1, j + 1), ix(i, j + 1); f += [(a, b, d), (b, c, d)] if (i + j) % 2 else [(a, b, c), (a, c, d)]
-    f += [tuple(ix(i, 0) for i in reversed(range(N))), tuple(ix(i, rz) for i in range(N))]; return S(v, f, None, 12)
+    if dna: f += [tuple(ix(i, 0) for i in reversed(range(N))), tuple(ix(i, rz) for i in range(N))]
+    return S(v, f, None, 12)
 
 
 def rowkowany(prof, n=6, gl=.02, seg=72, szer=.5, od=0, do=9):
     """Toczony uchwyt z podłużnymi rowkami: prof [(r, y)]; rowki tylko między od i do"""
-    P = [np.array(q, float) for q in B._zaokraglij_profil(prof, .02)]; v, f, idx = [], [], []; Q = [P[0]]
-    for a, b in zip(P, P[1:]): k = max(1, int(np.hypot(*(b - a)) / .06)); Q += [a + (b - a) * i / k for i in range(1, k + 1)]
+    seg = int(round(max(n * 5, seg * .7) / n)) * n; P = [np.array(q, float) for q in B._zaokraglij_profil(prof, .02)]; v, f, idx = [], [], []; Q = [P[0]]
+    for a, b in zip(P, P[1:]): k = max(1, int(np.hypot(*(b - a)) / .11)); Q += [a + (b - a) * i / k for i in range(1, k + 1)]
     for r, y in Q:
         if r < 1e-3: idx.append([len(v)] * seg); v.append((0, y, 0)); continue
         idx.append([len(v) + j for j in range(seg)]); w = min(1, max(0, (y - od) / .08)) * min(1, max(0, (do - y) / .08)); w = w * w * (3 - 2 * w)
@@ -196,7 +197,7 @@ def lina(P, przekroje, up=(0, 0, 1), kat=50):
 
 def napis(t, wys=.1, gr=.006, font=None, szer=None):
     """Tekst jako bryła w płaszczyźnie xy, wyśrodkowany, przód na +z"""
-    c = bpy.data.curves.new('t', 'FONT'); c.body = t; c.size = wys * 1.42; c.extrude = gr / 2; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.resolution_u = 2; c.space_character = 1.06
+    c = bpy.data.curves.new('t', 'FONT'); c.body = t; c.size = wys * 1.42; c.extrude = gr / 2; c.align_x = 'CENTER'; c.align_y = 'CENTER'; c.resolution_u = 2 if wys > .055 else 1; c.space_character = 1.06
     if font: c.font = bpy.data.fonts.load(font, check_existing=True)
     o = bpy.data.objects.new('t', c); me = o.to_mesh(); s = S([v.co[:] for v in me.vertices], [p.vertices[:] for p in me.polygons], None, 20); o.to_mesh_clear(); bpy.data.objects.remove(o); bpy.data.curves.remove(c); s.v[:, 2] += gr / 2
     if szer: s.v[:, 0] *= szer / np.ptp(s.v[:, 0])
@@ -207,7 +208,7 @@ def sruba(r=.05, typ='krzyz', mat='steel', h=None):
     """Łeb śruby nad płaszczyzną y=0, oś +y. typ: krzyz, plaska, imbus, szesc"""
     h = h or r * .6; m = Model()
     if typ == 'szesc': return m.d(mat, fazuj(cyl(r * 1.1, h, None, 6), r * .1, 2), T(0, h / 2, 0)).d(mat, lathe([[0, 0], [r * .8, 0], [r * .72, h * .06], [0, h * .06]]), T(0, h, 0))
-    n = 28; k = [(r * math.cos(i / n * PI2), r * math.sin(i / n * PI2)) for i in range(n)]; a, b = r * .13, r * .62
+    n = 18; k = [(r * math.cos(i / n * PI2), r * math.sin(i / n * PI2)) for i in range(n)]; a, b = r * .13, r * .62
     if typ == 'krzyz': H = [(a, a), (a, b), (-a, b), (-a, a), (-b, a), (-b, -a), (-a, -a), (-a, -b), (a, -b), (a, -a), (b, -a), (b, a)]
     elif typ == 'imbus': H = [(r * .48 * math.cos(i / 6 * PI2), r * .48 * math.sin(i / 6 * PI2)) for i in range(6)]
     else: H = [(r * .9, a), (-r * .9, a), (-r * .9, -a), (r * .9, -a)]
@@ -217,7 +218,7 @@ def sruba(r=.05, typ='krzyz', mat='steel', h=None):
 def spaw(P, r=.03, krok=.6, z=1):
     """Lico spoiny: zachodzące na siebie łuski"""
     L = krzywa(P, krok=r * krok); D = np.gradient(L, axis=0); g = []
-    for i, (p, t) in enumerate(zip(L, D)): k = 1 + .12 * math.sin(i * 2.3 + z); s = lathe([[0, -.35], [.7, -.25], [1, 0], [.7, .25], [0, .35]], 10); g.append(s.skaluj(r * k).m(wzdluz(p, p + t)))
+    for i, (p, t) in enumerate(zip(L, D)): k = 1 + .12 * math.sin(i * 2.3 + z); s = lathe([[0, -.35], [.8, -.2], [1, .1], [0, .35]], 7); g.append(s.skaluj(r * k).m(wzdluz(p, p + t)))
     return polacz(g)
 
 
@@ -294,14 +295,14 @@ def zapisz(nazwa, model):
     bpy.ops.export_scene.gltf(filepath=p, export_format='GLB', use_selection=True, export_yup=True, export_apply=False, export_materials='EXPORT', export_image_format='NONE', export_animations=False, export_tangents=False); me.calc_loop_triangles(); return ob, len(me.loop_triangles), os.path.getsize(p)
 
 
-def zdjecie(ob, plik, kat=(-.5, .45), rozmiar=420, probki=24, zblizenie=1.0, cel=None, podloga=True, tlo=.35, sila=1.0):
+def zdjecie(ob, plik, kat=(-.5, .45), rozmiar=420, probki=24, zblizenie=1.0, cel=None, podloga=True, tlo=.3, sila=1.0):
     """Render jednego obiektu na ciemnym blacie; kat: (obrót, pochylenie) kamery w radianach"""
     s = bpy.context.scene; s.render.engine = 'CYCLES'; c_ = s.cycles; c_.samples = probki; c_.use_denoising = True; c_.device = 'CPU'; c_.max_bounces = 6; c_.sample_clamp_indirect = 4; s.render.threads_mode = 'FIXED'; s.render.threads = 2; s.render.resolution_x = s.render.resolution_y = rozmiar; s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'
     for o in [o for o in bpy.data.objects if o.name.startswith('_')]: bpy.data.objects.remove(o)
     for o in s.collection.objects: o.hide_render = o is not ob
     if not s.world or not s.world.name.startswith('_w'): w = s.world = bpy.data.worlds.new('_w'); w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.32, .36, .45, 1)
     s.world.node_tree.nodes['Background'].inputs[1].default_value = tlo
-    v = np.zeros(len(ob.data.vertices) * 3); ob.data.vertices.foreach_get('co', v); v = v.reshape(-1, 3); lo, hi = v.min(0), v.max(0); c = Vector((cel[0] * SK, -cel[2] * SK, cel[1] * SK)) if cel else Vector((lo + hi) / 2); r = float(np.linalg.norm(hi - lo)) / 2; y, x = kat; Q = Matrix.Rotation(y, 4, 'Z') @ Matrix.Rotation(math.pi / 2 - x, 4, 'X'); cam = bpy.data.objects.new('_k', bpy.data.cameras.new('k')); cam.data.lens = 75 * zblizenie; cam.data.clip_start = .001; cam.matrix_world = Matrix.Translation(c) @ Q @ Matrix.Translation((0, 0, 4.6 * r)); s.collection.objects.link(cam); s.camera = cam
+    v = np.zeros(len(ob.data.vertices) * 3); ob.data.vertices.foreach_get('co', v); v = v.reshape(-1, 3); lo, hi = v.min(0), v.max(0); c = Vector((cel[0] * SK, -cel[2] * SK, cel[1] * SK)) if cel else Vector((lo + hi) / 2); r = float(np.linalg.norm(hi - lo)) / 2; y, x = kat; Q = Matrix.Rotation(y, 4, 'Z') @ Matrix.Rotation(math.pi / 2 - x, 4, 'X'); cam = bpy.data.objects.new('_k', bpy.data.cameras.new('k')); cam.data.lens = 75 * zblizenie; cam.data.clip_start = .001; cam.matrix_world = Matrix.Translation(c) @ Q @ Matrix.Translation((0, 0, 4.0 * r)); s.collection.objects.link(cam); s.camera = cam
     for i, (p, w, k, z) in enumerate((((-1.7, 1.8, 1.0), 1.0, (1, .86, .68), 1.6), ((2.2, .7, .6), .5, (.6, .76, 1), 1.4), ((.3, 1.3, -2.0), .8, (1, .93, .85), 2.2))):
         l = bpy.data.lights.new('_l', 'AREA'); l.energy = 230 * w * r * r * sila; l.size = r * z; l.color = k; o = bpy.data.objects.new(f'_l{i}', l); q = c + (Q.to_3x3() @ Vector(p)) * r * 1.7; q[2] = max(q[2], lo[2] + r * .8); o.location = q; o.rotation_euler = (c - q).to_track_quat('-Z', 'Y').to_euler(); s.collection.objects.link(o)
     if podloga:
@@ -344,3 +345,16 @@ def nakladka(P, f, wyp=.012, k=.02):
 
 
 def luk(c, r, a0, a1, n=12): return [(c[0] + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), c[1] + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+
+
+def przewod(P, r=.03, krok=.07, n=9):
+    """Kabel: rzadsza siatka niż tube, z zaślepionymi końcami"""
+    g = przeciagnij(krzywa(P, krok=krok), kolo(r, n)); return S(g.v, g.f, None, 60)
+
+
+def gwint(r0, r1, p, dl):
+    """Gwint z pierścieni wzdłuż y, środek w zerze"""
+    n = int(dl / p); return lathe([[0, -dl / 2], *[q for i in range(n) for q in ([r0, (i + .1) * p - dl / 2], [r1, (i + .5) * p - dl / 2])], [r0, dl / 2], [0, dl / 2]], None, 0)
+
+
+def kulka(a, b=None, c=None, n=2): return S(*_ico(n), None, 180).skaluj(a, a if b is None else b, a if c is None else c)

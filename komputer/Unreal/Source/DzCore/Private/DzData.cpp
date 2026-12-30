@@ -41,7 +41,7 @@ PieceDef readPiece(const Json& c) {
 }
 
 // Zwraca opis pierwszej niezgodności albo pusty tekst
-std::string verify(const ItemDef& d) {
+std::string mistake(const ItemDef& d) {
 	if (d.id.empty() || d.name.empty() || d.cat.empty() || !(d.value > 0)) return "brak nazwy, działu albo wartości";
 	if (d.parts.empty() || d.pieces.empty()) return "brak części albo kawałków";
 	if (d.byId.size() != d.parts.size()) return "powtórzone id części";
@@ -78,7 +78,7 @@ bool readItem(const std::string& text, ItemDef& d, std::string& err) {
 	for (const Json& u : r["usterki"].items()) d.pool.push_back({u["id"].str(), u["must"].str(), texts(u["kinds"])});
 	for (const Json::Member& m : r["przykrywa"].members()) d.cover[m.first] = texts(m.second);
 	d.order = texts(r["kolejnosc"]);
-	const std::string bad = verify(d); if (!bad.empty()) { err = (d.id.empty() ? std::string("przepis bez id") : d.id) + ": " + bad; return false; }
+	const std::string bad = mistake(d); if (!bad.empty()) { err = (d.id.empty() ? std::string("przepis bez id") : d.id) + ": " + bad; return false; }
 	return true;
 }
 } // namespace

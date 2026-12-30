@@ -2,9 +2,54 @@
   Skrót „Drugie Życie” na pulpicie bieżącego użytkownika. Bez praw administratora.
     skrot.ps1 -Cel "...\DrugieZycie.exe" [-Ikona "...\DrugieZycie.ico"]
     skrot.ps1 -Usun
+    skrot.ps1 -Gracz          wołane przez ZROB_SKROT.bat z folderu gry, który ktoś przeniósł na swój komputer
 #>
-param([string]$Cel = '', [string]$Ikona = '', [switch]$Usun)
+param([string]$Cel = '', [string]$Ikona = '', [switch]$Usun, [switch]$Gracz)
 $ErrorActionPreference = 'Stop'
+
+if ($Gracz) {
+    try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
+    $gra = [IO.Path]::GetFullPath([IO.Path]::Combine($PSScriptRoot, '..'))
+    $exe = [IO.Path]::Combine($gra, 'DrugieZycie.exe')
+    Write-Host ''
+    if (-not (Test-Path -LiteralPath $exe) -or -not (Test-Path -LiteralPath ([IO.Path]::Combine($gra, 'DrugieZycie')))) {
+        Write-Host 'Obok nie ma całej gry. Skopiuj cały folder „Drugie Życie”, nie pojedyncze pliki, i wypakuj go, jeśli jest w archiwum zip.' -ForegroundColor Red
+        exit 2
+    }
+    $kod = 0
+    try { $s = & $PSCommandPath -Cel $exe -Ikona ([IO.Path]::Combine($gra, 'DrugieZycie.ico')); Write-Host "Skrót jest na pulpicie: $s" -ForegroundColor Green }
+    catch { $kod = 1; Write-Host "Skrót się nie utworzył: $($_.Exception.Message)" -ForegroundColor Red; Write-Host "Grę uruchomisz też stąd: $exe" }
+    # biblioteki Visual C++, bez których Windows nie uruchomi żadnej gry z Unreala
+    $sys = [Environment]::GetFolderPath('System'); $brak = @('vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll' | Where-Object { -not (Test-Path -LiteralPath ([IO.Path]::Combine($sys, $_))) })
+    if ($brak.Count) {
+        Write-Host ''
+        Write-Host 'Na tym komputerze brakuje bibliotek Visual C++, bez nich gra nie ruszy.' -ForegroundColor Yellow
+        $red = [IO.Path]::Combine($gra, 'Engine', 'Extras'); $inst = @()
+        if (Test-Path -LiteralPath $red) { $inst = @(Get-ChildItem -LiteralPath $red -Recurse -Filter '*.exe' | Sort-Object { $_.Name -notlike '*Prereq*' }) }
+        if ($inst.Count) { Write-Host 'Kliknij dwa razy ten plik i zgódź się na instalację:'; Write-Host "  $($inst[0].FullName)" }
+        else { Write-Host 'Pobierz je od Microsoftu i zainstaluj: https://aka.ms/vs/17/release/vc_redist.x64.exe' }
+        Write-Host 'Windows zapyta o zgodę administratora, to normalne przy tych bibliotekach.'
+    }
+    # Laptop z dwiema kartami: Windows potrafi wybrać słabszą. Zapis tylko po „T”, tylko dla plików tej gry
+    Write-Host ''
+    Write-Host 'Komputer ma dwie karty graficzne? Windows może zawsze uruchamiać tę grę na mocniejszej.'
+    Write-Host 'To jedno ustawienie Twojego konta, tylko dla tej gry. Cofniesz je: Ustawienia, System, Ekran, Grafika.'
+    $pytaj = $true; try { $pytaj = -not [Console]::IsInputRedirected } catch { }
+    if ($pytaj -and (Read-Host 'Ustawić „wysoką wydajność”? T albo N, sam Enter to N') -match '^\s*[tTyY]') {
+        try {
+            $klucz = 'HKEY_CURRENT_USER\Software\Microsoft\DirectX\UserGpuPreferences'
+            foreach ($p in $exe, [IO.Path]::Combine($gra, 'DrugieZycie', 'Binaries', 'Win64', 'DrugieZycie-Win64-Shipping.exe')) {
+                if (-not (Test-Path -LiteralPath $p)) { continue }
+                $inne = ([string][Microsoft.Win32.Registry]::GetValue($klucz, $p, '')) -replace 'GpuPreference=\d+;?', ''
+                [Microsoft.Win32.Registry]::SetValue($klucz, $p, ($inne + 'GpuPreference=2;'))
+            }
+            Write-Host 'Ustawione.' -ForegroundColor Green
+        } catch { Write-Host "Nie udało się: $($_.Exception.Message) Zrób to ręcznie, opis jest w CZYTAJ.txt." -ForegroundColor Yellow }
+    } else { Write-Host 'Bez zmian.' }
+    Write-Host ''
+    Write-Host 'Nie przenoś teraz folderu gry. Jeśli musisz, uruchom potem ZROB_SKROT.bat jeszcze raz.'
+    exit $kod
+}
 
 # GetFolderPath zna przeniesiony pulpit, także ten w OneDrive
 $pulpit = [Environment]::GetFolderPath('Desktop')

@@ -45,7 +45,7 @@ def pasek(P, w, th=.02):
 
 def perf(fn, nu, nv, dz=.3, zam=True):
     """Blacha z prawdziwymi otworami. fn(u, v, w): u, v w 0..1 po blasze, w 0..1 w głąb"""
-    k = 16; sq = []
+    k = 12; sq = []
     for i in range(k): t = i / k * PI2 + math.pi / 4; c, s = math.cos(t), math.sin(t); m = max(abs(c), abs(s)); sq.append((.5 + c / m / 2, .5 + s / m / 2, .5 + c * dz, .5 + s * dz))
     v, f = [], []
     for i in range(nu):
@@ -61,9 +61,32 @@ def drut(pts, r, zam=False, krok=.05, n=8):
     return B.przeciagnij(B.krzywa(pts, zam, krok), B.kolo(r, n), zam)
 
 
+def lzejsze(P):
+    """Koła z tą samą geometrią zazębienia, ale z połową punktów na boku zęba; taśmy sprężyn z rzadszym podziałem"""
+    org = B.zarys
+
+    def zarys(t, m, esc=0, fine=1):
+        p, ri, rp = org(t, m, esc, fine)
+        if esc: return p, ri, rp
+        n = t * fine; L = len(p) // n; h = L // 2; k = sorted({0, 1, (h + 1) // 2, h - 1}); k += [L - 1 - i for i in reversed(k)]
+        return [p[i * L + j] for i in range(n) for j in k], ri, rp
+
+    def spirala(R0, R1, r, turns):
+        N = int(turns * 40); th = min(r * .45, (R1 - R0) / turns * .2); h = r * 1.5; b = th * .5; q = [(-th, -h), (-th, h - b), (0, h), (th, h - b), (th, -h)]; v = []
+        for i in range(N + 1): a = i / N * turns * PI2; r_ = R0 + (R1 - R0) * i / N; v += [((r_ + x) * math.cos(a), y, (r_ + x) * math.sin(a)) for x, y in q]
+        return B.Siatka(v, [(i * 5 + j, i * 5 + (j + 1) % 5, i * 5 + 5 + (j + 1) % 5, i * 5 + 5 + j) for i in range(N) for j in range(5)] + [(4, 3, 2, 1, 0), tuple(range(N * 5, N * 5 + 5))])
+    B.zarys = zarys
+    try:
+        for c in P.c.values():
+            for k, q in zip(c.b, c.d.get('bryly', [])):
+                if q['f'] in ('cog', 'bevelCog'): k[1] = B.z_przepisu(q['f'], q['a']).m(np.array(q['m']).reshape(4, 4).T)
+                elif q['f'] == 'spiral': k[1] = spirala(*q['a'][:4]).m(np.array(q['m']).reshape(4, 4).T)
+    finally: B.zarys = org
+
+
 def szesc(r, h):
     """Nakrętka sześciokątna wzdłuż y ze ściętymi narożami"""
-    P = [[r * .5, -h / 2], [r * .84, -h / 2], [r, -h / 2 + r * .1], [r, h / 2 - r * .1], [r * .84, h / 2], [r * .5, h / 2]]; n = 72
+    P = [[r * .5, -h / 2], [r * .84, -h / 2], [r, -h / 2 + r * .1], [r, h / 2 - r * .1], [r * .84, h / 2], [r * .5, h / 2]]; n = 36
     return falisty(P, n, lambda a, r_, y: (np.minimum(r_, r * .866 / np.cos((a + math.pi / 6) % (math.pi / 3) - math.pi / 6)) - r_) if r_ > r * .8 else 0 * a)
 
 
@@ -71,9 +94,9 @@ def popraw(P):
     # --- zbiornik: blacha tłoczona, zawinięta stopa, dwa żebra, gładkie ramię
     c = P['zbiornik']; c.b = []
     prof = [[0, -1.93], [1.06, -1.93], [1.09, -1.95], [1.15, -1.95], [1.185, -1.93], [1.2, -1.895], [1.19, -1.86], [1.165, -1.84]] + gl([[1.15, -1.83], [1.07, -1.765], [1.045, -1.72], [1.055, -1.67], [1.09, -1.625]], .045) + [[1.095, -1.6], [1.12, -1.585], [1.12, -1.555], [1.1, -1.54]] + gl([[1.105, -1.5], [1.112, -1.4], [1.108, -1.3], [1.095, -1.2], [1.06, -1.12], [1.0, -1.06], [.965, -1.035]], .06) + [[.955, -1.02], [.955, -.965], [.945, -.95], [.915, -.945], [.89, -.95], [.88, -.965], [.88, -1.1], [0, -1.1]]
-    c.dodaj('paint', B.lathe(prof, 96, .006))
+    c.dodaj('paint', B.lathe(prof, 80, .005))
     for y, r, w in ((-1.72, 1.052, .05), (-1.35, 1.112, .036)):  # opaski: płaskie taśmy z zagiętym brzegiem i zapinką
-        c.dodaj('brass', B.lathe([[r - .01, y - w], [r + .014, y - w], [r + .024, y - w * .6], [r + .017, y - w * .35], [r + .017, y + w * .35], [r + .024, y + w * .6], [r + .014, y + w], [r - .01, y + w]], 80, .003))
+        c.dodaj('brass', B.lathe([[r - .01, y - w], [r + .014, y - w], [r + .024, y - w * .6], [r + .017, y - w * .35], [r + .017, y + w * .35], [r + .024, y + w * .6], [r + .014, y + w], [r - .01, y + w]], 72, .002))
         for s in (-1, 1): c.dodaj('brass', B.dome(.018, .012), na((s * .07, y, -math.sqrt((r + .017) ** 2 - .07 ** 2) + .002), (s * .07, 0, -1)))
         c.dodaj('brass', B.box(.22, w * 1.5, .012, .004), T((0, y, -r - .02)))
     c.dodaj('paint', pasek([[1.105, -1.5, 0], [1.117, -1.4, 0], [1.112, -1.3, 0], [1.1, -1.2, 0], [1.065, -1.12, 0], [1.0, -1.062, 0]], .1, .016), R(H, 4, 'Y'))  # zakładka szwu
@@ -89,8 +112,8 @@ def popraw(P):
     # --- pałąk: rurki powietrza, tuleje, druciana osłona klosza
     c = P['palak']; c.b = []
     for s in (-1, 1):
-        L = B.krzywa([[s * 1.03, -1.5, 0], [s * 1.2, -1.42, 0], [s * 1.37, -1.12, 0], [s * 1.4, -.4, 0], [s * 1.375, .35, 0], [s * 1.2, 1.02, 0], [s * .9, 1.35, 0], [s * .5, 1.42, 0]], krok=.075)
-        c.dodaj('steel', B.przeciagnij(L, B.kolo(.062, 16)))
+        L = B.krzywa([[s * 1.03, -1.5, 0], [s * 1.2, -1.42, 0], [s * 1.37, -1.12, 0], [s * 1.4, -.4, 0], [s * 1.375, .35, 0], [s * 1.2, 1.02, 0], [s * .9, 1.35, 0], [s * .5, 1.42, 0]], krok=.1)
+        c.dodaj('steel', B.przeciagnij(L, B.kolo(.062, 14)))
         d = (L[1] - L[0]) / np.linalg.norm(L[1] - L[0]); c.dodaj('steel', B.lathe([[.06, -.03], [.125, -.03], [.125, -.012], [.09, 0], [.078, .06], [.084, .07], [.084, .085], [.06, .09]]), na(L[1] - d * .02, d))
         d = (L[-2] - L[-1]) / np.linalg.norm(L[-2] - L[-1]); c.dodaj('steel', B.lathe([[.06, -.05], [.085, -.03], [.085, .03], [.078, .05], [.078, .1], [.06, .11]]), na(L[-1] + d * .09, d))
         for i in (.16, .84): j = int(len(L) * i); d = L[j + 1] - L[j]; c.dodaj('steel', B.lathe([[.06, -.03], [.071, -.02], [.071, .02], [.06, .03]]), na(L[j], d / np.linalg.norm(d)))
@@ -104,27 +127,27 @@ def popraw(P):
     for a in range(4): a = a * H + math.pi / 4; c.dodaj('steel', drut([[.83 * math.cos(a), -.32, .83 * math.sin(a)], [.835 * math.cos(a), .05, .835 * math.sin(a)], [.755 * math.cos(a), .44, .755 * math.sin(a)]], .014))
     # --- uchwyt: drut z oczkami na nitach, toczona drewniana rączka
     c = P['raczka']; c.b = []
-    c.dodaj('steel', B.przeciagnij(B.krzywa([[-.53, .07, 0], [-.6, .3, 0], [-.55, .6, 0], [-.36, .82, 0], [-.2, .87, 0], [0, .885, 0], [.2, .87, 0], [.36, .82, 0], [.55, .6, 0], [.6, .3, 0], [.53, .07, 0]]), B.kolo(.034, 16)))
+    c.dodaj('steel', B.przeciagnij(B.krzywa([[-.53, .07, 0], [-.6, .3, 0], [-.55, .6, 0], [-.36, .82, 0], [-.2, .87, 0], [0, .885, 0], [.2, .87, 0], [.36, .82, 0], [.55, .6, 0], [.6, .3, 0], [.53, .07, 0]], krok=.08), B.kolo(.034, 12)))
     for s in (-1, 1):
         c.dodaj('steel', B.lathe([[.036, -.026], [.078, -.026], [.084, -.016], [.084, .016], [.078, .026], [.036, .026], [.036, -.026]]).obroc('z', H).przesun(s * .53, 0, 0))
         c.dodaj('brass', B.lathe([[0, -.09], [.036, -.09], [.036, .034], [.066, .034], [.062, .052], [.04, .066], [0, .07]]).obroc('z', -s * H).przesun(s * .53, 0, 0))
         c.dodaj('brass', B.lathe([[.034, -.02], [.062, -.02], [.066, 0], [.062, .02], [.034, .02]]), na((s * .285, .848, 0), (1, -s * .3, 0)))
-    w = lambda t: .055 + .036 * math.sin(math.pi * min(1, max(0, .12 + t * .76))) - (.009 if abs(abs(t - .5) - .36) < .018 else 0)
-    c.dodaj('wood', B.przeciagnij(B.krzywa([[-.27, .853, 0], [0, .885, 0], [.27, .853, 0]], krok=.0075), B.kolo(1, 32), skala=w))
+    w = lambda t: .055 + .036 * math.sin(math.pi * min(1, max(0, .12 + t * .76))) - (.009 if abs(abs(t - .5) - .36) < .025 else 0)
+    c.dodaj('wood', B.przeciagnij(B.krzywa([[-.27, .853, 0], [0, .885, 0], [.27, .853, 0]], krok=.012), B.kolo(1, 20), skala=w))
     # --- daszek: tłoczony kołnierz, wieniec z otworami, kopułka
     c = P['daszek']; c.b = []; t = .02
     ze = [[.42, .012], [.42, 0], [.6, 0], [.622, .008], [.628, .024], [.618, .038], [.6, .046], [.56, .098], [.5, .172], [.462, .215], [.44, .228], [.33, .242]]
     we = [[.33, .222], [.43, .208], [.448, .198], [.486, .155], [.544, .083], [.585, .03], [.575, .018], [.42, .012]]
     c.dodaj('brass', B.lathe(ze + we + [ze[0]], 80, .006))
-    fn = lambda u, v, w: ((.325 - w * t) * math.cos(-u * PI2), .235 + v * .16, (.325 - w * t) * math.sin(-u * PI2))
-    c.dodaj('brass', perf(fn, 18, 2, .31))
+    fn = lambda u, v, w: ((.325 - w * t) * math.cos(-u * PI2), .24 + v * .15, (.325 - w * t) * math.sin(-u * PI2))
+    c.dodaj('brass', perf(fn, 18, 1, .3))
     for y in (.238, .392): c.dodaj('brass', B.tor(.325, .014).obroc('x', H).przesun(0, y, 0))
     c.dodaj('brass', B.lathe([[0, .37], [.3, .37], [.345, .378], [.36, .39], [.358, .402], [.34, .408]] + gl([[.3, .418], [.2, .452], [.1, .474], [.055, .479]]) + [[.05, .485], [.05, .492], [.03, .499], [0, .5]], 64, .005))
     c.dodaj('black', B.cyl(.29, .01).przesun(0, .24, 0))
     # --- klosz: dmuchane szkło o stałej grubości, zgrubiałe brzegi
     c = P['klosz']; c.b = []
-    o = B.krzywa([[.447, -.735, 0], [.462, -.68, 0], [.53, -.55, 0], [.635, -.33, 0], [.695, -.08, 0], [.685, .14, 0], [.6, .4, 0], [.47, .62, 0], [.385, .8, 0], [.355, 1.0, 0], [.345, 1.28, 0]], krok=.055)[:, :2]; tt = np.gradient(o, axis=0); tt /= np.linalg.norm(tt, axis=1)[:, None]; nn = np.stack([-tt[:, 1], tt[:, 0]], 1); g = np.full(len(o), .024); g[0] = g[-1] = .03; i = o + nn * g[:, None]
-    c.dodaj('glass', B.lathe([[.43, -.75], [.44, -.748]] + o.tolist() + [[.343, 1.295], [.33, 1.3], [.318, 1.295]] + i[::-1].tolist() + [[.42, -.745], [.43, -.75]], 80, .004))
+    o = B.krzywa([[.447, -.735, 0], [.462, -.68, 0], [.53, -.55, 0], [.635, -.33, 0], [.695, -.08, 0], [.685, .14, 0], [.6, .4, 0], [.47, .62, 0], [.385, .8, 0], [.355, 1.0, 0], [.345, 1.28, 0]], krok=.075)[:, :2]; tt = np.gradient(o, axis=0); tt /= np.linalg.norm(tt, axis=1)[:, None]; nn = np.stack([-tt[:, 1], tt[:, 0]], 1); g = np.full(len(o), .024); g[0] = g[-1] = .03; i = o + nn * g[:, None]
+    c.dodaj('glass', B.lathe([[.43, -.75], [.44, -.748]] + o.tolist() + [[.343, 1.295], [.33, 1.3], [.318, 1.295]] + i[::-1].tolist() + [[.42, -.745], [.43, -.75]], 64, .004))
     c.dodaj('brass', B.lathe([[.425, -.785], [.47, -.785], [.478, -.775], [.478, -.735], [.472, -.735], [.468, -.765], [.425, -.765], [.425, -.785]], 96, .004))
     # --- kołnierz: płyta z zawiniętym rantem, talerzyk pod klosz, sprężynujące łapki
     c = P['kolnierz']; c.b = []
@@ -166,7 +189,7 @@ def popraw(P):
     # --- knot: tkana taśma, zwęglony brzeg
     c = P['knot']; c.b = []
     def tkanina(z0, z1, nz, w=.205, od=0):
-        nx = 48; v, f = [], []
+        nx = 32; v, f = [], []
         for s in (1, -1):
             for j in range(nz + 1):
                 for i in range(nx + 1):
@@ -178,8 +201,8 @@ def popraw(P):
         for j in (0, nz):
             for i in range(nx): f.append((q(0, j, i), q(0, j, i + 1), q(1, j, i + 1), q(1, j, i)))
         return B.napraw(B._z_bmesh(_scal(B.Siatka(v, f))))
-    g = tkanina(-.32, .31, 44); c.dodaj('cloth', g)
-    g = tkanina(.3, .36, 6, .2, -.001); m = g.v[:, 2] > .355; g.v[m, 2] += (B.szum(g.v[m] * 30) - .6) * .03; c.dodaj('czern', g)
+    g = tkanina(-.32, .31, 30); c.dodaj('cloth', g)
+    g = tkanina(.3, .36, 3, .2, -.001); m = g.v[:, 2] > .355; g.v[m, 2] += (B.szum(g.v[m] * 30) - .6) * .03; c.dodaj('czern', g)
     for x in (-.185, .185): c.dodaj('rope', B.box(.009, .05, .6, .003).przesun(x, 0, -.01))
     # --- pochewka: jedna spłaszczona rurka z kołnierzykiem i nóżkami
     c = P['pochewka']; c.b = []
@@ -190,14 +213,14 @@ def popraw(P):
         c.dodaj('brass', B.box(.012, .05, .33, .003).przesun(s * .262, .015, -.28)); c.dodaj('brass', B.box(.07, .05, .012, .003).przesun(s * .29, .015, -.448)); c.dodaj('steel', B.dome(.014, .01).obroc('x', H).przesun(s * .3, .015, -.442))
         c.dodaj('brass', B.box(.34, .006, .014, .003).przesun(0, s * .0605, 0))
     # --- kołpak: kopułka przechodząca w szczelinę, rant z otworami, nóżki
-    c = P['palnik']; c.b = []; N = 96; K = 14; v, f = [], []
+    c = P['palnik']; c.b = []; N = 64; K = 9; v, f = [], []
     def ksz(t, d):  # t 0 brzeg, 1 szczelina
         a = np.arange(N) / N * PI2; r = .3 - d; k1 = np.stack([r * np.cos(a), r * np.sin(a)], 1); L, w = .15, .034 + d * .3
         e = np.stack([np.sign(np.cos(a)) * L * np.abs(np.cos(a)) ** .7 + w * np.cos(a), w * np.sin(a)], 1); k = t ** 1.15; q = k1 * (1 - k) + e * k; z = .085 * math.sin(t * H) ** .9 + (.012 * max(0, t - .85) / .15) - d
         return np.concatenate([q, np.full((N, 1), z)], 1)
     war = [ksz(i / K, 0) for i in range(K + 1)] + [ksz(i / K, .014) for i in range(K, -1, -1)]; v = np.concatenate(war); M = len(war); f = [(i * N + j, i * N + (j + 1) % N, ((i + 1) % M) * N + (j + 1) % N, ((i + 1) % M) * N + j) for i in range(M) for j in range(N)]
     c.dodaj('brass', B.napraw(B.Siatka(v, f)))
-    c.dodaj('brass', perf(lambda u, v, w: ((.302 - w * .012) * math.cos(u * PI2), (.302 - w * .012) * math.sin(u * PI2), -.1 + v * .1), 30, 1, .27))
+    c.dodaj('brass', perf(lambda u, v, w: ((.302 - w * .012) * math.cos(u * PI2), (.302 - w * .012) * math.sin(u * PI2), -.1 + v * .1), 24, 1, .27))
     c.dodaj('brass', B.tor(.304, .013).przesun(0, 0, -.1)); c.dodaj('brass', B.tor(.303, .009).przesun(0, 0, 0))
     for a in (.78, 2.36, 3.92, 5.5):
         g = B.napraw(B.przeciagnij(B.krzywa([[.312, -.06, 0], [.314, -.3, 0], [.314, -.6, 0], [.33, -.628, 0], [.355, -.632, 0]]), [(-.006, -.02), (.006, -.02), (.006, .02), (-.006, .02)])).obroc('x', H); c.dodaj('brass', g.obroc('z', a)); c.dodaj('steel', B.dome(.012, .009).obroc('z', -H).przesun(.32, 0, -.075).obroc('z', a))

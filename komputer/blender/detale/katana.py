@@ -10,7 +10,7 @@ OY = lambda x: .64 - .05 * (x + 1.75)  # oś rękojeści
 def klinga(P):
     p = P['klinga']; O = [b for b in p.d['bryly'] if b['f'] == 'extr'][0]['a'][0]; k = max(range(len(O)), key=lambda i: O[i][0]); g = np.array(O[:k + 1]); d = np.array(O[k:-1][::-1]); xt = O[k][0]; xy = xt - .46
     Sg = lambda x: float(np.interp(x, g[:, 0], g[:, 1])); q = d[d[:, 0] < xy]; cf = np.polyfit(q[:, 0], q[:, 1], 3); De = lambda x: float(np.polyval(cf, x)); gf = np.polyfit(g[g[:, 0] < 2.6][:, 0], g[g[:, 0] < 2.6][:, 1], 3); Sg = lambda x: float(np.polyval(gf, x)); r = random.Random(5); fz = [r.uniform(.8, 1.25) for _ in range(40)]
-    xs = np.r_[np.linspace(-.62, xy, 270), xy + (xt - xy) * (1 - (1 - np.linspace(0, 1, 34)[1:]) ** 1.5)]; sek = []
+    xs = np.r_[np.linspace(-.62, xy, 190), xy + (xt - xy) * (1 - (1 - np.linspace(0, 1, 34)[1:]) ** 1.5)]; sek = []
     for x in xs:
         s = Sg(x); q = max(0, (x - xy) / (xt - xy)); w = (Sg(min(x, xy)) - De(min(x, xy))) * (1 - q ** 1.75) ** .74 if q < 1 else .0; w0 = Sg(-.4) - De(-.4); t = .040 * (1 - .22 * (x + .62) / 3.6) * (min(1, w / w0 * 1.08) ** .55); t = max(t, .0006); w = max(w, .001)
         mu = min(.02, w * .1); sh = w * (.36 - .06 * q); z = lambda y: t * (.80 + .2 * (y - mu) / max(1e-6, sh - mu))  # shinogi-ji lekko rozszerza się w dół
@@ -42,7 +42,7 @@ def skorupa(x0, x1, a, b, ai, bi, zn, nx=2):
     z = pol(a, b); w = pol(ai, bi)[::-1]; prz = z + w; return loft([[(x, y, zn * q) for y, q in prz] for x in np.linspace(x0, x1, nx)])
 
 
-def oplot(x0, x1, a, b, zn, n=10):
+def oplot(x0, x1, a, b, zn, n=10, kr=27):
     """Skrzyżowana taśma na połowie owalu. Zwraca siatkę; środki okien między skrzyżowaniami"""
     p = (x1 - x0) / n; o = []; H = pol(a, b, n=40); H = np.array(H); d = np.r_[0, np.cumsum(np.hypot(*np.diff(H, axis=0).T))]; L = d[-1]; T_ = np.gradient(H, axis=0); T_ /= np.linalg.norm(T_, axis=1)[:, None]; N = np.stack([-T_[:, 1], T_[:, 0]], 1); N *= np.where(np.sum(N * H, 1) < 0, -1, 1)[:, None]
     at = lambda s: (np.array([np.interp(s, d, H[:, 0]), np.interp(s, d, H[:, 1])]), np.array([np.interp(s, d, N[:, 0]), np.interp(s, d, N[:, 1])]))
@@ -50,8 +50,8 @@ def oplot(x0, x1, a, b, zn, n=10):
     for k in range(n + 1):
         for kier in (1, -1):
             xc = x0 + k * p; sek = []; gora = (k + (kier > 0)) % 2
-            for i in range(33):
-                u = i / 32 * 2 - 1; s = (u + 1) / 2 * L; x = xc + kier * u * p / 2; q, nn = at(s); sciek = math.exp(-(u / .20) ** 2); szer = sz * (1 - .34 * sciek); gg = gr * (1 + .75 * sciek); h = .002 + (.019 * sciek + .013 * abs(u) ** 6 if gora else 0) + .002 * sciek
+            for i in range(kr):
+                u = i / (kr - 1) * 2 - 1; s = (u + 1) / 2 * L; x = xc + kier * u * p / 2; q, nn = at(s); sciek = math.exp(-(u / .20) ** 2); szer = sz * (1 - .34 * sciek); gg = gr * (1 + .75 * sciek); h = .002 + (.019 * sciek + .013 * abs(u) ** 6 if gora else 0) + .002 * sciek
                 dx = np.array([kier * p / 2, L / 2]); dx /= np.hypot(*dx); w = np.array([dx[1], -dx[0]])  # w poprzek taśmy: (x, s)
                 M = 9; g1 = [((j / (M - 1) * 2 - 1), gg * (1 + .10 * (1 if j % 2 else -1)) * (1 - .35 * abs(j / (M - 1) * 2 - 1) ** 4)) for j in range(M)]; prz = [(c, e) for c, e in g1] + [(1, 0), (-1, 0)]; r = []
                 for c, e in prz:
@@ -97,7 +97,7 @@ def rekojesc(P):
         o = []; H = np.array(pol(A, bb, n=60)); pr = (.855 - X0 - .02) / 10
         for k in range(10):
             xc = X0 + .02 + (k + .5) * pr
-            for _ in range(150):
+            for _ in range(130 if zn > 0 else 75):
                 u, s = r.uniform(-1, 1), r.uniform(-1, 1)
                 if abs(u) + abs(s) > .86: continue
                 i = 30 + int(s * 26); y, z = H[i]; t = H[min(60, i + 1)] - H[i - 1]; o.append(((xc + u * .055, y, zn * z), (0, -t[1], zn * t[0]) if (-t[1] * y + t[0] * z) > 0 else (0, t[1], -zn * t[0])))
@@ -111,7 +111,7 @@ def rekojesc(P):
     drewno = loft([[(x, y, -q) for y, q in pol(A - .011, BB - .011)] for x in (X0 + .002, .868)]).przesun(0, 0, Z)
     kan = B.extr(prost(1.80, .442, .05), .06, {'bevel': .004}).przesun(-.03, 0, Z); trz = B.extr(prost(1.56, .235, .09), .10, {'bevel': .004}).przesun(-.06, 0, Z)
     p.dodaj('walnut', wytnij(wytnij(drewno, kan), trz, faza=.004, seg=1), po, *M)
-    p.dodaj('cream', skorupa(X0, .87, A, BB, A - .012, BB - .012, -1).przesun(0, 0, Z), po, *M); p.dodaj('w_niebieski', oplot(X0 + .02, .855, A, BB, -1).przesun(0, 0, Z), po, *M); p.dodaj('white', skora(-1, BB, 10).przesun(0, 0, Z), po, *M)
+    p.dodaj('cream', skorupa(X0, .87, A, BB, A - .012, BB - .012, -1).przesun(0, 0, Z), po, *M); p.dodaj('w_niebieski', oplot(X0 + .02, .855, A, BB, -1, kr=21).przesun(0, 0, Z), po, *M); p.dodaj('white', skora(-1, BB, 10).przesun(0, 0, Z), po, *M)
     p.dodaj('iron', skorupa(.868, X1, A + .024, BB + .024, A - .03, BB - .03, -1).przesun(0, 0, Z), po, *M)
     for x in (.872, X1 - .006): p.dodaj('gold', B.przeciagnij([(x, y, -z) for y, z in pol(A + .024, BB + .024)], B.kolo(.007, 8)).przesun(0, 0, Z), po, *M)
     # kashira: kuty kapturek z oczkami i węzłem taśmy
@@ -160,7 +160,7 @@ def stojak(P):
 def pochwa(P):
     p = P['saya']; p.b = []; cy = lambda x: -.5985 + .0 if False else float(np.interp(x, *np.array([[-2.4, -.4472], [-1.72, -.531248], [-1.04, -.587552], [-.36, -.616112], [.32, -.616928], [1, -.59], [1.68, -.535328], [2.36, -.452912]]).T)); xs = np.linspace(-2.36, 2.36, 60); cf = np.polyfit([-2.4, -1.72, -1.04, -.36, .32, 1, 1.68, 2.36], [-.4472, -.531248, -.587552, -.616112, -.616928, -.59, -.535328, -.452912], 4); cy = lambda x: float(np.polyval(cf, x)); prz = lambda x, k=1.0, a=.178, b=.128: [(x, cy(x) + y * k, .12 + z * k) for y, z in elipsa(a, b, 2.2, 44)]
     kon = [(2.36, 1), (2.42, 1), (2.47, .985), (2.505, .93), (2.525, .82), (2.533, .6), (2.536, .3), (2.537, .02)]
-    zw = lambda x: 1 - .05 * (x + 2.4) / 4.8; p.dodaj('black', loft([prz(x, zw(x)) for x in np.r_[np.linspace(-2.33, 2.36, 56)]], (0, 0))); p.dodaj('black', loft([prz(x, zw(x) * k) for x, k in kon], (0, 1)))
+    zw = lambda x: 1 - .05 * (x + 2.4) / 4.8; p.dodaj('black', loft([prz(x, zw(x)) for x in np.r_[np.linspace(-2.33, 2.36, 36)]], (0, 0))); p.dodaj('black', loft([prz(x, zw(x) * k) for x, k in kon], (0, 1)))
     kol = lambda x0, x1, k: loft([prz(x0, k * .97), prz(x0 + .004, k), prz(x1 - .004, k), prz(x1, k * .97)])
     p.dodaj('gold', kol(-2.345, -2.30, 1.055)); p.dodaj('gold', kol(2.27, 2.30, .985)); p.dodaj('gold', kol(-.99, -.965, 1.035)); p.dodaj('gold', kol(-1.56, -1.535, 1.045))
     # gardziel z rogu, z otworem na klingę
@@ -178,7 +178,7 @@ def pochwa(P):
     for k, (dx, kon2) in enumerate(((-.03, -1.10), (.05, -1.03))):
         pt = [(-1.10, yk - .02, .295), (-1.10 + dx * .7, yk - .10, .315), (-1.10 + dx * 1.5, yk - .25, .30), (-1.10 + dx * 1.3, kon2 + .06, .295), (-1.10 + dx * 1.5, kon2, .295)]; L = B.krzywa(pt, False, .012); w = B.przeciagnij(L, elipsa(.024, .009, 2.6, 12), skala=lambda t: 1 + .07 * math.sin(t * 150)); p.dodaj('w_czerwony', w); x, y, z = pt[-1]; p.dodaj('gold', B.lathe([[.012, -.022], [.026, -.02], [.027, .02], [.014, .022]]), T(x, y - .005, z))
         rr = random.Random(k)
-        for i in range(16): a = i / 16 * 2 * PI; q = .013 * (1 if i % 2 else .55); p.dodaj('w_czerwony', rur([(x + q * math.cos(a), y - .015, z + q * math.sin(a)), (x + 1.4 * q * math.cos(a), y - .07, z + 1.4 * q * math.sin(a)), (x + 1.7 * q * math.cos(a) + rr.uniform(-.006, .006), y - .125 - rr.uniform(0, .012), z + 1.7 * q * math.sin(a))], .0042, .03))
+        for i in range(11): a = i / 11 * 2 * PI; q = .013 * (1 if i % 2 else .55); p.dodaj('w_czerwony', rur([(x + q * math.cos(a), y - .015, z + q * math.sin(a)), (x + 1.4 * q * math.cos(a), y - .07, z + 1.4 * q * math.sin(a)), (x + 1.7 * q * math.cos(a) + rr.uniform(-.006, .006), y - .125 - rr.uniform(0, .012), z + 1.7 * q * math.sin(a))], .0042, .03))
 
 
 def wnetrze(P):
@@ -225,7 +225,7 @@ def wnetrze(P):
     for s in (1, -1): p.dodaj('gold', lisc(.08, .012, .010), R('z', s * .5 + PI / 2), T(0, s * .10, .0925 if True else 0), )
     # rząd bambusowych szpilek na dnie
     p = P['gniazdo']; n = [q[1].v.mean(0) for q in p.b]; p.b = []
-    for q in n: p.dodaj('rope', B.dome(.016, .010).m(NAZ), T(q[0], q[1] * 1.02, -.026))
+    for q in n: p.dodaj('rope', polkula(.016, .010), T(q[0], q[1] * 1.02, -.026))
 
 
 def popraw(P): klinga(P); rekojesc(P); tsuba(P); stojak(P); pochwa(P); wnetrze(P)

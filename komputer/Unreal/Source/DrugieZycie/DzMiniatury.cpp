@@ -9,14 +9,16 @@
 #include "Engine/Texture2D.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
+#include "Scalability.h"
 #include "Stats/Stats.h"
 #include "TextureResource.h"
 
 namespace
 {
-	constexpr int32 BOK = 256, KLISZA = BOK * 2;                 // zdjęcie dwa razy większe: zmniejszenie wygładza krawędzie
-	constexpr int32 LIMIT = 140;                                 // 140 * 256 KB = 35 MB
+	constexpr int32 BOK = 192, KLISZA = BOK * 2;                 // zdjęcie dwa razy większe: zmniejszenie wygładza krawędzie
+	constexpr int32 LIMIT = 140;                                 // 140 * 144 KB = 20 MB
 	constexpr int32 KLATKI = 4;                                  // czas na wczytanie tekstur i materiałów
+	constexpr int32 PRZERWA = 6;                                 // klatki oddechu po zdjęciu, dla słabej karty
 	constexpr double SWIEZA = 90.;                               // tyle sekund od ostatniego pytania obraz jest bezpieczny
 	const FVector MIEJSCE(0., 0., -60000.);                      // pod lombardem
 	constexpr double POLKAT = 13.;                               // połowa kąta widzenia, jak w wersji na telefon
@@ -39,7 +41,7 @@ ADzStudio::ADzStudio()
 	for (int32 I = 0; I < 4; ++I)
 	{
 		URectLightComponent* L = CreateDefaultSubobject<URectLightComponent>(Nazwy[I]); L->SetupAttachment(K);
-		L->SetMobility(EComponentMobility::Movable); L->SetLightColor(FLinearColor(Barwy[I])); L->SetCastShadows(I == 0);
+		L->SetMobility(EComponentMobility::Movable); L->SetLightColor(FLinearColor(Barwy[I])); L->SetCastShadows(false); L->SetVisibility(false);
 		Lampy.Add(L);
 	}
 }
@@ -50,6 +52,12 @@ void ADzStudio::BeginPlay()
 	// Bez mgły i poświaty ze sceny, ze stałą ekspozycją
 	Aparat->ShowFlags.SetFog(false); Aparat->ShowFlags.SetAtmosphere(false); Aparat->ShowFlags.SetMotionBlur(false);
 	Aparat->PostProcessSettings.bOverride_AutoExposureMethod = true; Aparat->PostProcessSettings.AutoExposureMethod = EAutoExposureMethod::AEM_Manual;
+}
+
+void ADzStudio::Zapal(bool bSwieci)
+{
+	const bool bCien = Scalability::GetQualityLevels().ShadowQuality > 0;
+	for (int32 I = 0; I < Lampy.Num(); ++I) if (IsValid(Lampy[I])) { Lampy[I]->SetCastShadows(bCien && I == 0); Lampy[I]->SetVisibility(bSwieci); }
 }
 
 void ADzStudio::Ustaw(const FVector& Srodek, float PromienCm)
@@ -143,7 +151,7 @@ bool UDzMiniatury::Rozstaw(const dz::Json& Inst)
 	Model->SetActorHiddenInGame(false);
 	TInlineComponentArray<UStaticMeshComponent*> Siatki(Model);
 	for (UStaticMeshComponent* K : Siatki) { K->SetCollisionEnabled(ECollisionEnabled::NoCollision); K->PrestreamTextures(5.f, true); }
-	Studio->Ustaw(MIEJSCE, Model->PromienCm());
+	Studio->Ustaw(MIEJSCE, Model->PromienCm()); Studio->Zapal(true);
 	Studio->Aparat->TextureTarget = Klisza; Studio->Aparat->ShowOnlyActors.Reset(); Studio->Aparat->ShowOnlyActors.Add(Model);
 	return true;
 }
@@ -197,10 +205,12 @@ void UDzMiniatury::Tick(float Dt)
 	{
 		if (--Czekaj > 0) return;
 		if (FDzMiniatura* M = Pamiec.Find(Teraz); M && M->Obraz && IsValid(Studio) && IsValid(Model) && Klisza) { Zdjecie(M->Obraz); M->bGotowa = true; M->Inst.Reset(); }
-		Teraz.Reset();
-		if (Kolejka.Num() == 0 && IsValid(Model)) Model->SetActorHiddenInGame(true);
+		Teraz.Reset(); Czekaj = PRZERWA;
+		if (IsValid(Model)) Model->SetActorHiddenInGame(true);
+		if (IsValid(Studio)) Studio->Zapal(false);
 		return;
 	}
+	if (Czekaj > 0) { --Czekaj; return; }
 	while (Kolejka.Num() > 0)
 	{
 		const FString K = Kolejka[0]; Kolejka.RemoveAt(0);

@@ -34,7 +34,7 @@ Quat quatBetween(Vec3 a, Vec3 b) {
 }
 
 /* ---------- budowa ---------- */
-Bench::Impl::Impl(const GameData& D, const ItemDef& d, const SurfaceData& sf, Json& in, BenchLevels l, uint64_t seed, BenchEvents e, Projector p) : data(D), def(d), surf(sf), inst(in), lv(l), rng(seed), pj(std::move(p)) {
+Bench::Impl::Impl(const GameData& D, const ItemDef& d, const SurfaceData& sf, Json& js, BenchLevels l, uint64_t seed, BenchEvents e, Projector p) : data(D), def(d), surf(sf), inst(js), lv(l), rng(seed), pj(std::move(p)) {
 	const auto pieceIx = [&](const std::string& id) { for (size_t i = 0; i < def.pieces.size(); ++i) if (hasText(def.pieces[i].ids, id)) return static_cast<int>(i); return -1; }; int baseIx = 0; for (size_t i = 0; i < def.pieces.size(); ++i) if (def.pieces[i].base) baseIx = static_cast<int>(i);
 	pcs.resize(def.pieces.size()); for (size_t i = 0; i < pcs.size(); ++i) pcs[i].d = &def.pieces[i];
 	parts.resize(def.parts.size());
@@ -44,7 +44,7 @@ Bench::Impl::Impl(const GameData& D, const ItemDef& d, const SurfaceData& sf, Js
 		q.focus = q.home + rotate(q.q, o); if (!q.fix && !q.inner && k >= 0 && x.kind.empty()) q.focus = pcs[static_cast<size_t>(k)].d->ids.size() == 1 ? pcs[static_cast<size_t>(k)].d->center : q.home;
 		if (q.inner || q.fix || x.ghost || k < 0) continue;
 		const auto sp = surf.parts.find(x.id); if (sp == surf.parts.end() || sp->second.empty()) continue;
-		Skin sk; sk.part = x.id; sk.pts = &sp->second; Vec3 a{1e9, 1e9, 1e9}, b{-1e9, -1e9, -1e9}, c; for (const SurfPoint& t : *sk.pts) { a = {std::min(a.x, double(t.x)), std::min(a.y, double(t.y)), std::min(a.z, double(t.z))}; b = {std::max(b.x, double(t.x)), std::max(b.y, double(t.y)), std::max(b.z, double(t.z))}; }
+		Skin sk; sk.part = x.id; sk.pts = &sp->second; Vec3 a{1e9, 1e9, 1e9}, b{-1e9, -1e9, -1e9}; for (const SurfPoint& t : *sk.pts) { a = {std::min(a.x, double(t.x)), std::min(a.y, double(t.y)), std::min(a.z, double(t.z))}; b = {std::max(b.x, double(t.x)), std::max(b.y, double(t.y)), std::max(b.z, double(t.z))}; }
 		sk.m.init(a, b); classify(sk.m, *sk.pts, surf.mats, sk.cls); for (const SurfPoint& t : *sk.pts) if (t.mat < surf.mats.size() && surf.mats[t.mat] == "paint") { sk.paint = true; break; }
 		if (pcs[static_cast<size_t>(k)].d->ids.size() == 1) q.focus = q.home + rotate(q.q, (a + b) * .5);
 		q.mask = static_cast<int>(skins.size()); pcs[static_cast<size_t>(k)].skins.push_back(q.mask); skins.push_back(std::move(sk));
@@ -110,10 +110,13 @@ void Bench::Impl::flash(const std::string& id, int kind, double t) { if (Prt* p 
 void Bench::Impl::masks() {
 	const Json& st0 = inst["stages"]; int ip = 1; for (size_t i = 0; i < st0.size(); ++i) if (st0[i].str() == "parts") ip = static_cast<int>(i);
 	const bool raw = at <= ip, pat = inst["finish"].str() == "patyna", strip = inst["strip"].truthy(), rust = inst["rust"].truthy(); const Json& pre = inst["pre"]; const double sd = std::fmod(inst["seed"].num(), 97), thr = pat ? .57 : rust ? inst["rust"].str() == "bath" ? .22 : .34 : 0;
+	const std::string key = std::to_string(raw) + (pat ? "p" : "") + (strip ? "s" : "") + (inst["chip"].truthy() ? "c" : "") + inst["rust"].str() + pre.dump(); if (key == maskKey) return; // te same powierzchnie co w poprzednim etapie
+	maskKey = key; const bool same = pat && patina, spots = !same && (pat || (raw && rust)); patina = pat; // patyny nikt nie ściera, więc wzór zostaje
 	for (Skin& k : skins) {
 		const PartDef& d = *def.part(k.part); k.m.fill(0, raw && !pre["wash"].truthy() ? 255 : 0); fillClass(k.m, k.cls, 2, VOX_PAINT, (raw && strip && !pre["strip"].truthy()) || (pat && inst["chip"].truthy()) ? 255 : 0); fillClass(k.m, k.cls, 3, VOX_PAINT, strip && (!raw || pre["paint"].truthy()) ? 255 : 0);
-		rustPattern(k.m, k.cls, d.at, sd, thr); k.rusty.assign(k.pts->size(), 0); double a = 0, b = 0;
-		if (rust && !pat) for (size_t i = 0; i < k.pts->size(); ++i) { const SurfPoint& p = (*k.pts)[i]; if (p.mat >= surf.mats.size() || !rusts(surf.mats[p.mat])) { if (p.exposed) b += double(p.area); continue; } if (p.exposed) b += double(p.area); if (k.m.sample(1, {p.x, p.y, p.z}) > .5) { k.rusty[i] = 1; if (p.exposed) a += double(p.area); } }
+		if (spots) rustPattern(k.m, k.cls, d.at, sd, thr); else if (!same) k.m.fill(1, 0);
+		k.rusty.assign(k.pts->size(), 0); double a = 0, b = 0;
+		if (spots && !pat) for (size_t i = 0; i < k.pts->size(); ++i) { const SurfPoint& p = (*k.pts)[i]; if (p.mat >= surf.mats.size() || !rusts(surf.mats[p.mat])) { if (p.exposed) b += double(p.area); continue; } if (p.exposed) b += double(p.area); if (k.m.sample(1, {p.x, p.y, p.z}) > .5) { k.rusty[i] = 1; if (p.exposed) a += double(p.area); } }
 		k.rustShare = b > 0 ? a / b : 0; if (!pat && (!raw || pre["rust"].truthy())) k.m.fill(1, 0);
 	}
 }
@@ -153,8 +156,8 @@ void Bench::Impl::finish() { stationEnd(); s.clear(); turnTo(def.view); masks();
 double Bench::Impl::speed() const { static const double V[4] = {1, .72, .48, .28}; return V[std::max(0, std::min(3, lv.repair))] * (lv.vise ? .8 : 1); }
 
 /* ---------- co można teraz zrobić ---------- */
-Task Bench::Impl::fixTask(const std::string& id, bool in) const {
-	const PartDef& d = *def.part(id); Task t; t.id = id; t.kind = in ? "fix" : "unfix"; t.dir = d.dir; t.tool = d.fix == "screw" ? "screw" : d.fix == "nut" ? "wrench" : in ? "hammer" : "pliers"; return t;
+Task Bench::Impl::fixTask(const std::string& id, bool back) const {
+	const PartDef& d = *def.part(id); Task t; t.id = id; t.kind = back ? "fix" : "unfix"; t.dir = d.dir; t.tool = d.fix == "screw" ? "screw" : d.fix == "nut" ? "wrench" : back ? "hammer" : "pliers"; return t;
 }
 std::vector<Task> Bench::Impl::outTasks() {
 	std::vector<Task> o; const auto on = [&](const std::string& id) { const Pc* p = pc(id); return p && p->st == PieceState::On; }; const auto piece = [](const Pc& p, const char* k) { Task t; t.id = p.d->id; t.kind = k; t.dir = p.d->dir; return t; };
@@ -184,7 +187,7 @@ void Bench::Impl::refresh(int how) {
 		if (!list.empty()) focusId = list[0].main ? pr.job : list.size() == 1 ? list[0].id : list[0].kind == "put" ? pr.job : "";
 		makeTray(); arm(); changed(); return;
 	}
-	double all = 0, done = 0; for (const Pc& p : pcs) if (!p.d->base) { const bool in = s == "close"; all += 1 + static_cast<double>(p.d->fixes.size()); done += (p.st == PieceState::On) == in; for (const std::string& i : p.d->fixes) done += prt(i)->out != in; }
+	double all = 0, done = 0; for (const Pc& p : pcs) if (!p.d->base) { const bool up = s == "close"; all += 1 + static_cast<double>(p.d->fixes.size()); done += (p.st == PieceState::On) == up; for (const std::string& i : p.d->fixes) done += prt(i)->out != up; }
 	tasksDone = all > 0 ? done / all : 1;
 	if (list.empty()) { tasksDone = 1; changed(); if (how) after(.3, [this] { next(0, false); }); else next(0, false); return; }
 	// Obrót sam z siebie tylko wtedy, gdy z tej strony nie ma już nic do zrobienia. „Pokaż” obraca kolejno do każdego miejsca.
@@ -304,7 +307,7 @@ const char* Bench::Impl::can(const Pc& p, const std::string& t) const {
 }
 void Bench::Impl::wipe(const Pc& p, const std::string& op) { for (const int i : p.skins) { Skin& k = skins[static_cast<size_t>(i)]; if (op == "paint") fillClass(k.m, k.cls, 3, VOX_PAINT, 255); else k.m.fill(channel(op), 0); } }
 void Bench::Impl::enterParts() {
-	const bool strip = inst["strip"].truthy(); std::string first;
+	const bool strip = inst["strip"].truthy(); std::string first; maskKey.clear(); // odtąd maski zmienia gracz
 	for (Pc& p : pcs) {
 		double sh = 0; for (const int i : p.skins) sh = std::max(sh, skins[static_cast<size_t>(i)].rustShare);
 		p.rust = sh > .004; if (!p.rust) for (const int i : p.skins) if (inst["rust"].truthy()) skins[static_cast<size_t>(i)].m.fill(1, 0);
@@ -463,60 +466,60 @@ void Bench::Impl::after_(double dt) { // opóźnione zdarzenia; mogą dokładać
 }
 
 /* ---------- to, co widać z zewnątrz ---------- */
-Bench::Bench(const GameData& D, const ItemDef& d, const SurfaceData& sf, Json& inst, BenchLevels l, uint64_t seed, BenchEvents e, Projector p) : d(std::make_unique<Impl>(D, d, sf, inst, l, seed, std::move(e), std::move(p))) {}
+Bench::Bench(const GameData& D, const ItemDef& d, const SurfaceData& sf, Json& inst, BenchLevels l, uint64_t seed, BenchEvents e, Projector p) : im(std::make_unique<Impl>(D, d, sf, inst, l, seed, std::move(e), std::move(p))) {}
 Bench::~Bench() = default;
 void Bench::tick(double dt) {
-	dt = clamp(dt, 0, .1); d->now += dt; d->dying.reset(); if (d->help > 0 && (d->help -= dt) <= 0) d->changed();
-	d->after_(dt); if (d->shine >= 0) d->shine += dt;
-	for (Impl::Prt& p : d->parts) {
+	dt = clamp(dt, 0, .1); im->now += dt; im->dying.reset(); if (im->help > 0 && (im->help -= dt) <= 0) im->changed();
+	im->after_(dt); if (im->shine >= 0) im->shine += dt;
+	for (Impl::Prt& p : im->parts) {
 		if (p.fly >= 0 && (p.fly += dt / .5) >= 1) p.fly = -1;
-		if (p.land >= 0 && (p.land += dt / .2) >= 1) { p.land = -1; d->sound("snap"); }
+		if (p.land >= 0 && (p.land += dt / .2) >= 1) { p.land = -1; im->sound("snap"); }
 		if (p.wob > 0) p.wob = std::max(0., p.wob - dt);
 		if (p.flash > 0 && (p.flash -= dt) <= 0) p.flashKind = 0;
 		if (p.heal >= 0) { p.heal += dt; for (double* v : {&p.dust, &p.rust, &p.dull, &p.bend, &p.turn}) *v = decay(*v, 8, dt); if (p.heal > .5) { p.dust = p.rust = p.dull = p.broken = p.bend = p.turn = 0; p.heal = -1; } }
 	}
-	d->workTick(dt); if (d->busy) return;
-	if (d->s == "parts") d->surfTick(dt);
-	if (d->stOn) { if (d->s == "sharp") d->sharpTick(dt); else d->bathTick(dt); }
-	if (d->tr.run) d->trialTick(dt);
-	d->gestTick(dt);
+	im->workTick(dt); if (im->busy) return;
+	if (im->s == "parts") im->surfTick(dt);
+	if (im->stOn) { if (im->s == "sharp") im->sharpTick(dt); else im->bathTick(dt); }
+	if (im->tr.run) im->trialTick(dt);
+	im->gestTick(dt);
 }
-std::string Bench::stage() const { return d->s; }
-int Bench::stageIndex() const { return d->at; }
-int Bench::stageCount() const { return static_cast<int>(d->inst["stages"].size()); }
-double Bench::progress() const { return d->over || d->busy ? 1 : d->s == "sharp" ? d->st.progress : d->s == "parts" ? std::min(1., d->tasksDone + (d->job.op.empty() ? 0 : d->part01() / std::max(1., [&] { double n = 0; for (const Impl::Pc& p : d->pcs) n += static_cast<double>(p.ops.size()); return n; }()))) : d->tasksDone; }
-double Bench::opProgress() const { return d->s == "parts" ? std::min(1., d->part01() / .9) : d->gest ? d->gest->progress() : progress(); }
-const std::vector<Task>& Bench::tasks() const { return d->list; }
+std::string Bench::stage() const { return im->s; }
+int Bench::stageIndex() const { return im->at; }
+int Bench::stageCount() const { return static_cast<int>(im->inst["stages"].size()); }
+double Bench::progress() const { return im->over || im->busy ? 1 : im->s == "sharp" ? im->st.progress : im->s == "parts" ? std::min(1., im->tasksDone + (im->job.op.empty() ? 0 : im->part01() / std::max(1., [&] { double n = 0; for (const Impl::Pc& p : im->pcs) n += static_cast<double>(p.ops.size()); return n; }()))) : im->tasksDone; }
+double Bench::opProgress() const { return im->s == "parts" ? std::min(1., im->part01() / .9) : im->gest ? im->gest->progress() : progress(); }
+const std::vector<Task>& Bench::tasks() const { return im->list; }
 std::vector<std::string> Bench::tools() const {
-	std::vector<std::string> o; if (d->s == "open" || d->s == "close") o.assign(std::begin(HANDS), std::end(HANDS));
-	else if (d->s == "parts") { for (const char* t : OUTSIDE) if (d->offers(t)) o.push_back(t); }
-	else if (d->s == "repair") { bool key = false; for (const Json& f : d->inst["faults"].items()) key = key || f["k"].str() == "key"; const std::string skip = key ? "link" : "file"; for (const char* t : INSIDE) if (skip != t) o.push_back(t); }
+	std::vector<std::string> o; if (im->s == "open" || im->s == "close") o.assign(std::begin(HANDS), std::end(HANDS));
+	else if (im->s == "parts") { for (const char* t : OUTSIDE) if (im->offers(t)) o.push_back(t); }
+	else if (im->s == "repair") { bool key = false; for (const Json& f : im->inst["faults"].items()) key = key || f["k"].str() == "key"; const std::string skip = key ? "link" : "file"; for (const char* t : INSIDE) if (skip != t) o.push_back(t); }
 	return o;
 }
 std::vector<std::string> Bench::needed() const {
-	std::vector<std::string> o; if (d->busy || d->tr.run || d->s.empty() || d->s == "sharp") return o;
-	if (d->s == "parts") { const Impl::Pc* p = d->pc(d->held); if (p) { const std::vector<std::string> t = d->todo(*p); if (!t.empty()) o.push_back(t[0] == "rust" && d->held == d->deep ? "bath" : t[0]); } return o; }
-	if (d->s == "repair" && d->pr.job.empty()) return {"lens"};
-	for (const Task& t : d->list) if (!t.tool.empty() && !hasText(o, t.tool)) o.push_back(t.tool);
+	std::vector<std::string> o; if (im->busy || im->tr.run || im->s.empty() || im->s == "sharp") return o;
+	if (im->s == "parts") { const Impl::Pc* p = im->pc(im->held); if (p) { const std::vector<std::string> t = im->todo(*p); if (!t.empty()) o.push_back(t[0] == "rust" && im->held == im->deep ? "bath" : t[0]); } return o; }
+	if (im->s == "repair" && im->pr.job.empty()) return {"lens"};
+	for (const Task& t : im->list) if (!t.tool.empty() && !hasText(o, t.tool)) o.push_back(t.tool);
 	return o;
 }
-const std::string& Bench::tool() const { return d->tool; }
-void Bench::setTool(const std::string& id) { if (d->tool == id) return; d->tool = id; d->workEnd(); d->autoId.clear(); if (d->busy) return; if (d->s == "parts") d->arm2(); else d->arm(); d->changed(); }
-PieceState Bench::piece(const std::string& id) const { const Impl::Pc* p = d->pc(id); return p ? p->st : PieceState::On; }
-Xform Bench::tableSpot(const std::string& id) const { const Impl::Pc* p = d->pc(id); return p ? p->spot : Xform{}; }
-const std::string& Bench::held() const { return d->held; }
-const Mask* Bench::mask(const std::string& id) const { const Impl::Prt* p = d->prt(id); return p && p->mask >= 0 ? &d->skins[static_cast<size_t>(p->mask)].m : nullptr; }
-void Bench::maskSent(const std::string& id) { const Impl::Prt* p = d->prt(id); if (p && p->mask >= 0) d->skins[static_cast<size_t>(p->mask)].m.dirty = false; }
-std::string Bench::pieceOf(const std::string& id) const { const Impl::Prt* p = d->prt(id); return p && !d->pcs.empty() ? d->pcs[static_cast<size_t>(p->piece)].d->id : ""; }
+const std::string& Bench::tool() const { return im->tool; }
+void Bench::setTool(const std::string& id) { if (im->tool == id) return; im->tool = id; im->workEnd(); im->autoId.clear(); if (im->busy) return; if (im->s == "parts") im->arm2(); else im->arm(); im->changed(); }
+PieceState Bench::piece(const std::string& id) const { const Impl::Pc* p = im->pc(id); return p ? p->st : PieceState::On; }
+Xform Bench::tableSpot(const std::string& id) const { const Impl::Pc* p = im->pc(id); return p ? p->spot : Xform{}; }
+const std::string& Bench::held() const { return im->held; }
+const Mask* Bench::mask(const std::string& id) const { const Impl::Prt* p = im->prt(id); return p && p->mask >= 0 ? &im->skins[static_cast<size_t>(p->mask)].m : nullptr; }
+void Bench::maskSent(const std::string& id) { const Impl::Prt* p = im->prt(id); if (p && p->mask >= 0) im->skins[static_cast<size_t>(p->mask)].m.dirty = false; }
+std::string Bench::pieceOf(const std::string& id) const { const Impl::Prt* p = im->prt(id); return p && !im->pcs.empty() ? im->pcs[static_cast<size_t>(p->piece)].d->id : ""; }
 PartView Bench::part(const std::string& id) const {
-	PartView v; const Impl::Prt* p = d->prt(id); if (!p) { v.visible = false; return v; }
-	const PartDef& x = *p->d; const std::string& s = d->s; const bool open = s == "open" || s == "parts" || s == "repair" || s == "close"; const Impl::Pc& c = d->pcs[static_cast<size_t>(p->piece)]; Vec3 pos = p->home; Quat q = p->q;
+	PartView v; const Impl::Prt* p = im->prt(id); if (!p) { v.visible = false; return v; }
+	const PartDef& x = *p->d; const std::string& s = im->s; const bool open = s == "open" || s == "parts" || s == "repair" || s == "close"; const Impl::Pc& c = im->pcs[static_cast<size_t>(p->piece)]; Vec3 pos = p->home; Quat q = p->q;
 	if (x.ghost) v.visible = s.empty(); else if (p->inner) v.visible = open || x.peek || (s.empty() && x.peek);
 	if (p->hidden) v.visible = false;
 	const Vec3 dir = normalize(p->fix ? x.dir : x.nrm); if (p->out) v.visible = v.visible && (p->fly >= 0 || (p->fix && p->work > 0));
 	if (p->turn != 0) q = q * Quat::axisAngle({0, 0, 1}, p->turn);
 	if (p->bend > 0) q = q * Quat::axisAngle({1, 0, 0}, p->bend * .24) * Quat::axisAngle({0, 1, 0}, p->bend * .16);
-	if (d->tr.run) d->drive(*p, pos, q, v.x.scale);
+	if (im->tr.run) im->drive(*p, pos, q, v.x.scale);
 	if (p->work > 0) {
 		if (p->fix) { const bool peg = x.fix == "peg"; const double e = p->out ? 1 - p->work : p->work; pos = pos + dir * ((peg ? .24 : .3) * e * x.s); if (!peg) q = q * Quat::axisAngle({0, 1, 0}, (p->out ? -1 : 1) * p->work * 14); } else pos = pos + dir * (.35 * p->work);
 	}
@@ -526,66 +529,70 @@ PartView Bench::part(const std::string& id) const {
 	if (p->fix) v.x.scale = {x.s, x.s, x.s};
 	if (c.st != PieceState::On) { pos = pos - c.d->center; if (!p->inner && !p->fix) { const auto o = c.d->offset.find(id); if (o != c.d->offset.end()) pos = pos + o->second; } }
 	v.x.pos = pos; v.x.rot = q; v.dust = p->dust; v.rust = p->rust; v.dull = p->dull; v.broken = p->broken;
-	if (!p->inner && !p->fix && !x.ghost) { const bool pat = d->inst["finish"].str() == "patyna"; v.dull = pat ? .62 : s.empty() ? 0 : 1; if (!pat && d->shine >= 0) v.dull = clamp((d->def.center.y + d->def.radius * (1 - 2 * d->shine / 1.1) - p->focus.y) / (d->def.radius * .3) + .5, 0, 1); }
-	v.flash = p->flash > 0 ? p->flashKind : 0; if (!v.flash && d->help > 0 && !d->busy && !d->tr.run) { for (const Task& t : d->list) if (t.id == id || ((t.kind == "take" || t.kind == "lay") && c.d->id == t.id && !p->inner && !p->fix)) v.flash = 3; if (s == "parts" && d->held.empty() && !p->inner && !p->fix && !d->todo(c).empty()) v.flash = 3; if (s == "repair" && d->pr.job.empty() && d->pr.sus == id) v.flash = 3; }
+	if (!p->inner && !p->fix && !x.ghost) { const bool pat = im->inst["finish"].str() == "patyna"; v.dull = pat ? .62 : s.empty() ? 0 : 1; if (!pat && im->shine >= 0) v.dull = clamp((im->def.center.y + im->def.radius * (1 - 2 * im->shine / 1.1) - p->focus.y) / (im->def.radius * .3) + .5, 0, 1); }
+	v.flash = p->flash > 0 ? p->flashKind : 0; if (!v.flash && im->help > 0 && !im->busy && !im->tr.run) { for (const Task& t : im->list) if (t.id == id || ((t.kind == "take" || t.kind == "lay") && c.d->id == t.id && !p->inner && !p->fix)) v.flash = 3; if (s == "parts" && im->held.empty() && !p->inner && !p->fix && !im->todo(c).empty()) v.flash = 3; if (s == "repair" && im->pr.job.empty() && im->pr.sus == id) v.flash = 3; }
 	return v;
 }
-std::vector<TrayItem> Bench::tray() const { return d->trayL; }
-Gesture* Bench::gesture() const { return d->gestDone >= 0 || d->busy ? nullptr : d->gest.get(); }
-const Panel* Bench::panel() const { return d->panel.get(); }
-void Bench::panelInput(const Json& j) { d->panelIn(j); }
-Vec2 Bench::wantedView() const { return d->want; }
-bool Bench::viewRequested() { const bool r = d->asked; d->asked = false; return r; }
-void Bench::setView(Vec2 v) { d->view = v; d->viewKnown = true; }
-bool Bench::busy() const { return d->busy; }
-std::string Bench::focus() const { return d->s == "repair" && !d->tr.run ? d->focusId : ""; }
-Vec3 Bench::focusPoint(const std::string& id) const { const Impl::Prt* p = d->prt(id); return p ? p->focus : d->def.mechO ? *d->def.mechO : d->def.center; }
-std::string Bench::job() const { return d->pr.job; }
-std::string Bench::suspect() const { return d->pr.sus; }
-int Bench::fixedCount() const { return static_cast<int>(d->pr.fixed.size()); }
-bool Bench::canStartTrial() const { return d->s == "repair" && d->pr.job.empty() && !d->tr.run && !d->busy; }
-bool Bench::canFinish() const { return d->s == "parts" && !d->busy && !d->stOn && d->job.on && d->part01() >= .6; }
-bool Bench::allPartsDone() const { return !d->busy && d->allDone(); }
-double Bench::brushRadius() const { const std::string& op = opOf(d->tool); const Lvl L = level(op == "wash" ? d->lv.wash : op == "strip" ? d->lv.strip : op == "rust" ? d->lv.rust : d->lv.paint); return op.empty() ? 0 : (op == "paint" ? .74 : op == "rust" ? .95 : .62) * L.size * d->workScale(); }
-bool Bench::helping() const { return d->help > 0; }
-void Bench::showHelp() { d->showHelp(); }
-std::string Bench::target(Vec2 c, const std::string& hit) const { return d->target(c, hit); }
-bool Bench::clickPart(const std::string& id) { return d->click(id); }
-bool Bench::workOn(const std::string& id, double dt, double effort) { return d->work(id, dt, effort); }
-bool Bench::brush(const std::string& part, Vec3 p, Vec3 n, double dt, double pressure) { return d->brush(part, p, n, dt, pressure); }
-bool Bench::dropTray(const std::string& key, const std::string& tg) { return !tg.empty() && d->dropTray(key); }
-bool Bench::dropTrayAt(const std::string& key, Vec2 c) { for (const TrayItem& t : d->trayL) if (t.key == key) { const Vec2 p = d->scr(t.id); return length(p - c) < std::max(80 * d->scale(), d->radius(t.id)) && d->dropTray(key); } return false; }
-void Bench::putDown() { if (!d->busy) d->lower(); }
-void Bench::chooseColor(int c) { if (!d->busy && d->s == "parts") d->color(c); }
-void Bench::finishParts() { if (canFinish()) d->opDone(std::min(.94, d->part01()), true); else if (allPartsDone()) d->partsNext(); }
-void Bench::restage() { if (d->busy || d->s.empty()) return; d->inst.set("prog", Json()); d->enter(); d->save(); }
-void Bench::startTrial() { if (!canStartTrial()) return; d->pr.sus.clear(); d->trial(); }
-bool Bench::trialRunning() const { return d->tr.run; }
+std::vector<TrayItem> Bench::tray() const { return im->trayL; }
+Gesture* Bench::gesture() const { return im->gestDone >= 0 || im->busy ? nullptr : im->gest.get(); }
+const Panel* Bench::panel() const { return im->panel.get(); }
+void Bench::panelInput(const Json& j) { im->panelIn(j); }
+Vec2 Bench::wantedView() const { return im->want; }
+bool Bench::viewRequested() { const bool r = im->asked; im->asked = false; return r; }
+void Bench::setView(Vec2 v) { im->view = v; im->viewKnown = true; }
+bool Bench::busy() const { return im->busy; }
+std::string Bench::focus() const { return im->s == "repair" && !im->tr.run ? im->focusId : ""; }
+Vec3 Bench::focusPoint(const std::string& id) const { const Impl::Prt* p = im->prt(id); return p ? p->focus : im->def.mechO ? *im->def.mechO : im->def.center; }
+std::string Bench::job() const { return im->pr.job; }
+std::string Bench::suspect() const { return im->pr.sus; }
+int Bench::fixedCount() const { return static_cast<int>(im->pr.fixed.size()); }
+bool Bench::canStartTrial() const { return im->s == "repair" && im->pr.job.empty() && !im->tr.run && !im->busy; }
+bool Bench::canFinish() const { return im->s == "parts" && !im->busy && !im->stOn && im->job.on && im->part01() >= .6; }
+bool Bench::allPartsDone() const { return !im->busy && im->allDone(); }
+double Bench::brushRadius() const { const std::string& op = opOf(im->tool); const Lvl L = level(op == "wash" ? im->lv.wash : op == "strip" ? im->lv.strip : op == "rust" ? im->lv.rust : im->lv.paint); return op.empty() ? 0 : (op == "paint" ? .74 : op == "rust" ? .95 : .62) * L.size * im->workScale(); }
+bool Bench::helping() const { return im->help > 0; }
+void Bench::showHelp() { im->showHelp(); }
+std::string Bench::target(Vec2 c, const std::string& hit) const { return im->target(c, hit); }
+bool Bench::clickPart(const std::string& id) { return im->click(id); }
+bool Bench::workOn(const std::string& id, double dt, double effort) { return im->work(id, dt, effort); }
+bool Bench::brush(const std::string& part, Vec3 p, Vec3 n, double dt, double pressure) { return im->brush(part, p, n, dt, pressure); }
+bool Bench::dropTray(const std::string& key, const std::string& tg) { return !tg.empty() && im->dropTray(key); }
+bool Bench::dropTrayAt(const std::string& key, Vec2 c) { for (const TrayItem& t : im->trayL) if (t.key == key) { const Vec2 p = im->scr(t.id); return length(p - c) < std::max(80 * im->scale(), im->radius(t.id)) && im->dropTray(key); } return false; }
+void Bench::putDown() { if (!im->busy) im->lower(); }
+void Bench::chooseColor(int c) { if (!im->busy && im->s == "parts") im->color(c); }
+void Bench::finishParts() { if (canFinish()) im->opDone(std::min(.94, im->part01()), true); else if (allPartsDone()) im->partsNext(); }
+void Bench::restage() { if (im->busy || im->s.empty()) return; im->inst.set("prog", Json()); im->enter(); im->save(); }
+void Bench::startTrial() { if (!canStartTrial()) return; im->pr.sus.clear(); im->trial(); }
+bool Bench::trialRunning() const { return im->tr.run; }
 bool Bench::schematicKnown(const std::string& id) const { return !schematicState(id).empty(); }
-std::vector<std::string> Bench::schematicOrder() const { return d->def.order; }
-std::string Bench::schematicState(const std::string& id) const { if (hasText(d->pr.fixed, id)) return "fix"; if (hasText(d->pr.known, id) && d->fault(id)) return "bad"; if (d->pr.sus == id) return "sus"; return hasText(d->pr.ok, id) || d->at > 2 ? "ok" : ""; }
-const Bench::Station* Bench::station() const { return d->stOn && !d->busy ? &d->st : nullptr; }
-void Bench::stationInput(const std::string& w, double v) { if (d->stOn && !d->busy) d->station(w, v); }
-void Bench::pack() { if (d->busy || d->s.empty()) return; if (d->job.on) d->packOp(); else d->save(); }
+std::vector<std::string> Bench::schematicOrder() const { return im->def.order; }
+std::string Bench::schematicState(const std::string& id) const { if (hasText(im->pr.fixed, id)) return "fix"; if (hasText(im->pr.known, id) && im->fault(id)) return "bad"; if (im->pr.sus == id) return "sus"; return hasText(im->pr.ok, id) || im->at > 2 ? "ok" : ""; }
+const Bench::Station* Bench::station() const { return im->stOn && !im->busy ? &im->st : nullptr; }
+void Bench::stationInput(const std::string& w, double v) { if (im->stOn && !im->busy) im->station(w, v); }
+void Bench::pack() { if (im->busy || im->s.empty()) return; if (im->job.on) im->packOp(); else im->save(); }
 std::string Bench::tip() const {
-	const std::string& s = d->s; if (d->busy || s.empty() || d->tr.run) return "";
-	if (d->stOn) return d->help > 0 ? d->st.hint : "";
-	if (d->help <= 0) return "";
+	const std::string& s = im->s; if (im->busy || s.empty() || im->tr.run) return "";
+	if (im->stOn) return im->help > 0 ? im->st.hint : "";
+	if (im->help <= 0) return "";
 	const auto take = [](const std::string& t) { return "Weź do ręki: " + std::string(toolWord(t)); };
 	if (s == "parts") {
-		if (d->allDone()) return "Możesz jeszcze przemalować części albo iść dalej"; if (d->held.empty()) return "Weź część do ręki";
-		if (d->job.on) return d->job.op == "wash" ? "Pocieraj, aż zejdzie brud" : d->job.op == "strip" ? "Prowadź strumień piasku po starej farbie" : d->job.op == "rust" ? "Dotykaj plam rdzy. Każda kropla rozchodzi się sama" : "Przytrzymaj i prowadź pistolet równo po części";
+		if (im->allDone()) return "Możesz jeszcze przemalować części albo iść dalej";
+		if (im->held.empty()) return "Weź część do ręki";
+		if (im->job.on) return im->job.op == "wash" ? "Pocieraj, aż zejdzie brud" : im->job.op == "strip" ? "Prowadź strumień piasku po starej farbie" : im->job.op == "rust" ? "Dotykaj plam rdzy. Każda kropla rozchodzi się sama" : "Przytrzymaj i prowadź pistolet równo po części";
 		const std::vector<std::string> n = needed(); return n.empty() ? "Ta część jest gotowa. Odłóż ją" : take(n[0]);
 	}
-	const Impl::Prog& pr = d->pr; if (s == "repair" && pr.job.empty()) return !pr.sus.empty() ? d->tool == "lens" ? "Kliknij część ze znakiem zapytania" : take("lens") : pr.fixed.empty() ? "Uruchom próbę i zobacz, gdzie mechanizm staje" : "Uruchom próbę i zobacz, co dalej";
-	const Task* q = nullptr; for (const Task& t : d->list) if (!t.tool.empty() && t.tool == d->tool) { q = &t; break; }
-	if (!q) { if (d->list.empty()) return ""; q = &d->list[0]; }
-	if (q->kind == "take") return "Kliknij część, a zejdzie"; if (q->kind == "lay") return "Kliknij część na blacie, a wróci na miejsce";
-	if (q->kind == "put") return q->main ? "Która część pasuje? Przeciągnij ją na ślad" : "Załóż z powrotem: " + d->partName(q->id);
-	if (!q->tool.empty() && q->tool != d->tool) return take(q->tool);
-	if (q->kind == "gest") return d->panel ? d->panel->kind == "key" ? "Zajrzyj do zamka i opiłuj ząbki klucza" : "Obracaj kafelki, aż prąd przejdzie z lewej na prawą" : d->gest ? d->gest->tip() : "";
-	const std::string& f = d->prt(q->id)->d->fix; const bool out = q->kind == "unfix";
-	if (f == "screw") return out ? "Przytrzymaj wkrętak na śrubie" : "Przytrzymaj wkrętak w otworze"; if (f == "nut") return out ? "Przytrzymaj klucz, aż nakrętka puści" : "Przytrzymaj klucz, aż nakrętka siądzie"; if (f == "peg") return out ? "Złap kołek szczypcami i pociągnij" : "Wbij kołek młotkiem";
-	return (q->main ? "Zużyte. Złap i wyciągnij: " : "Złap i pociągnij: ") + d->partName(q->id);
+	const Impl::Prog& pr = im->pr; if (s == "repair" && pr.job.empty()) return !pr.sus.empty() ? im->tool == "lens" ? "Kliknij część ze znakiem zapytania" : take("lens") : pr.fixed.empty() ? "Uruchom próbę i zobacz, gdzie mechanizm staje" : "Uruchom próbę i zobacz, co dalej";
+	const Task* q = nullptr; for (const Task& t : im->list) if (!t.tool.empty() && t.tool == im->tool) { q = &t; break; }
+	if (!q) { if (im->list.empty()) return ""; q = &im->list[0]; }
+	if (q->kind == "take") return "Kliknij część, a zejdzie";
+	if (q->kind == "lay") return "Kliknij część na blacie, a wróci na miejsce";
+	if (q->kind == "put") return q->main ? "Która część pasuje? Przeciągnij ją na ślad" : "Załóż z powrotem: " + im->partName(q->id);
+	if (!q->tool.empty() && q->tool != im->tool) return take(q->tool);
+	if (q->kind == "gest") return im->panel ? im->panel->kind == "key" ? "Zajrzyj do zamka i opiłuj ząbki klucza" : "Obracaj kafelki, aż prąd przejdzie z lewej na prawą" : im->gest ? im->gest->tip() : "";
+	const std::string& f = im->prt(q->id)->d->fix; const bool out = q->kind == "unfix";
+	if (f == "screw") return out ? "Przytrzymaj wkrętak na śrubie" : "Przytrzymaj wkrętak w otworze";
+	if (f == "nut") return out ? "Przytrzymaj klucz, aż nakrętka puści" : "Przytrzymaj klucz, aż nakrętka siądzie";
+	if (f == "peg") return out ? "Złap kołek szczypcami i pociągnij" : "Wbij kołek młotkiem";
+	return (q->main ? "Zużyte. Złap i wyciągnij: " : "Złap i pociągnij: ") + im->partName(q->id);
 }
 } // namespace dz

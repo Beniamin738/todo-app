@@ -1,4 +1,4 @@
-// Rysowanie wprost w OnPaint: podpowiedzi i mierniki z rdzenia (dz::Mark, stanowiska), łamigłówka obwodu i zamek bez klucza.
+﻿// Rysowanie wprost w OnPaint: podpowiedzi i mierniki z rdzenia (dz::Mark, stanowiska), łamigłówka obwodu i zamek bez klucza.
 #pragma once
 #include "DzStyl.h"
 #include "Rendering/DrawElements.h"
@@ -58,14 +58,12 @@ public:
 	SLATE_END_ARGS()
 	void Construct(const FArguments& A);
 	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(BOK * 4. + BRZEG * 2., BOK * 4.); }
-	virtual bool SupportsKeyboardFocus() const override { return true; }
-	virtual const FSlateBrush* GetFocusBrush() const override { return Styl->Pusty(); }
 	virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& G, const FSlateRect& Obszar, FSlateWindowElementList& Lista, int32 Warstwa, const FWidgetStyle& W, bool bWlaczony) const override;
 	virtual FReply OnMouseButtonDown(const FGeometry& G, const FPointerEvent& Z) override;
 	virtual FReply OnMouseButtonDoubleClick(const FGeometry& G, const FPointerEvent& Z) override { return OnMouseButtonDown(G, Z); }
 	virtual FReply OnMouseMove(const FGeometry& G, const FPointerEvent& Z) override;
 	virtual void OnMouseLeave(const FPointerEvent& Z) override;
-	virtual FReply OnKeyDown(const FGeometry& G, const FKeyEvent& K) override;
+	bool Klawisz(const FKey& Kl);                                  // strzałki i Enter, woła SDzInterfejs
 	virtual void Tick(const FGeometry& G, const double Teraz, const float Dt) override;
 
 private:
@@ -86,14 +84,12 @@ public:
 	SLATE_END_ARGS()
 	void Construct(const FArguments& A);
 	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(300. * U, 236. * U); }
-	virtual bool SupportsKeyboardFocus() const override { return true; }
-	virtual const FSlateBrush* GetFocusBrush() const override { return Styl->Pusty(); }
 	virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& G, const FSlateRect& Obszar, FSlateWindowElementList& Lista, int32 Warstwa, const FWidgetStyle& W, bool bWlaczony) const override;
 	virtual FReply OnMouseButtonDown(const FGeometry& G, const FPointerEvent& Z) override;
 	virtual FReply OnMouseButtonDoubleClick(const FGeometry& G, const FPointerEvent& Z) override { return OnMouseButtonDown(G, Z); }
 	virtual FReply OnMouseMove(const FGeometry& G, const FPointerEvent& Z) override;
 	virtual void OnMouseLeave(const FPointerEvent& Z) override;
-	virtual FReply OnKeyDown(const FGeometry& G, const FKeyEvent& K) override;
+	bool Klawisz(const FKey& Kl);                                  // strzałki i Enter, woła SDzInterfejs
 	virtual void Tick(const FGeometry& G, const double Teraz, const float Dt) override;
 
 private:
@@ -101,4 +97,34 @@ private:
 	int32 Pod(const FGeometry& G, const FVector2D& Ekran) const;
 	FDzStyl* Styl = nullptr; TFunction<const dz::Json*()> Dane; TFunction<void(int32)> OnZab;
 	float Podglad = 0.f, Ciecie[5] = {}; dz::Json Zapadki; int32 Wybrany = -1; bool bKlawisze = false;
+};
+
+// Bursztynowa ramka wokół tego, co wybrano klawiaturą
+class SDzWskaznik : public SLeafWidget
+{
+public:
+	SLATE_BEGIN_ARGS(SDzWskaznik) {}
+		SLATE_ARGUMENT(TFunction<TSharedPtr<SWidget>()>, Cel)
+	SLATE_END_ARGS()
+	void Construct(const FArguments& A) { Cel = A._Cel; SetVisibility(EVisibility::HitTestInvisible); }
+	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(1., 1.); }
+	virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& G, const FSlateRect& Obszar, FSlateWindowElementList& Lista, int32 Warstwa, const FWidgetStyle& W, bool bWlaczony) const override;
+private:
+	TFunction<TSharedPtr<SWidget>()> Cel;
+};
+
+// Pasek postępu
+class SDzPasek : public SLeafWidget
+{
+public:
+	SLATE_BEGIN_ARGS(SDzPasek) : _Styl(nullptr), _Wys(6.f) {}
+		SLATE_ARGUMENT(FDzStyl*, Styl)
+		SLATE_ARGUMENT(float, Wys)
+		SLATE_ARGUMENT(TFunction<float()>, Ile)
+	SLATE_END_ARGS()
+	void Construct(const FArguments& A) { Styl = A._Styl; Wys = A._Wys; Ile = A._Ile; SetVisibility(EVisibility::HitTestInvisible); }
+	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(40., Wys); }
+	virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& G, const FSlateRect& Obszar, FSlateWindowElementList& Lista, int32 Warstwa, const FWidgetStyle& W, bool bWlaczony) const override;
+private:
+	FDzStyl* Styl = nullptr; float Wys = 6.f; TFunction<float()> Ile;
 };

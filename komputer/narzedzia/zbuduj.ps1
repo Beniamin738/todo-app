@@ -1,30 +1,33 @@
 ﻿<#
   Buduje „Drugie Życie” i robi skrót na pulpicie. Zwykle uruchamia to ZBUDUJ.bat.
     -Unreal "D:\Epic\UE_5.6"  użyj tej wersji silnika zamiast najnowszej
-    -TylkoSprawdz             sprawdź komputer i nic nie rób
+    -TylkoSprawdz             wypisz podzespoły, sprawdź programy i nic nie rób
     -Edytor                   przygotuj projekt i otwórz go w edytorze zamiast robić paczkę
     -OdNowa                   zapomnij, co było już zrobione
+    -Sprzatnij                po udanym budowaniu usuń pliki robocze bez pytania
 #>
-param([string]$Unreal = '', [switch]$TylkoSprawdz, [switch]$Edytor, [switch]$OdNowa)
+param([string]$Unreal = '', [switch]$TylkoSprawdz, [switch]$Edytor, [switch]$OdNowa, [switch]$Sprzatnij)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $Utf8 = New-Object System.Text.UTF8Encoding $false
 try { [Console]::OutputEncoding = $Utf8 } catch { }
 
-function Sciezka([string]$a, [string]$b) { return [IO.Path]::GetFullPath([IO.Path]::Combine($a, $b)) }
+. ([IO.Path]::Combine($PSScriptRoot, 'komputer.ps1'))      # Sciezka, Find-Silniki, Get-Podzespoly, Get-Ocena
 $Gra = Sciezka $PSScriptRoot '..'
 $Projekt = Sciezka $Gra 'Unreal'
 $Plik = Sciezka $Projekt 'DrugieZycie.uproject'
 $Dziennik = Sciezka $Projekt 'Saved/Budowanie'
 $PlikStanu = Sciezka $Dziennik 'stan.json'
 $Gotowe = Sciezka $Projekt 'Gotowe'
-$Paczka = Sciezka $Gotowe 'Windows'
-$Windows = $env:OS -eq 'Windows_NT'
+$Paczka = Sciezka $Gotowe 'Drugie Życie'      # ten folder można przenieść na inny komputer
 $Zmiana = [Environment]::NewLine
+$MiejsceRady = @('Najszybciej: Ustawienia Windows, System, Pamięć, Pliki tymczasowe. Opróżnij też Kosz i Pobrane.',
+    'W Epic Games Launcher: Library, strzałka przy wersji silnika, Options, odznacz to, czego gra nie potrzebuje (lista w CZYTAJ.md).')
 $Teraz = $null            # działający program podrzędny
 $script:Numer = 0
 $script:Ile = 5
+$script:Niepelny = $false   # krok przeszedł z brakami: idziemy dalej, ale go nie odhaczamy
 
 # ---------- pisanie na ekran i do dziennika ----------
 function Zapisz([string]$t) { if (Test-Path -LiteralPath $Dziennik) { [IO.File]::AppendAllText((Sciezka $Dziennik 'budowanie.log'), ('{0:yyyy-MM-dd HH:mm:ss}  {1}{2}' -f (Get-Date), $t, $Zmiana), $Utf8) } }
@@ -38,53 +41,18 @@ function Stop-Budowe([string]$co, [string[]]$rady = @(), [string]$log = '') {
     throw $w
 }
 
-# ---------- szukanie Unreala ----------
-function Get-Silnik([string]$folder) {
-    # Opis silnika z folderu albo $null, gdy to nie jest kompletny Unreal
-    if (-not $folder) { return $null }
-    try { $folder = [IO.Path]::GetFullPath($folder.Trim().Trim('"')).TrimEnd('\', '/') } catch { return $null }
-    if ((Split-Path $folder -Leaf) -eq 'Engine') { $folder = Split-Path $folder -Parent }
-    $w = Sciezka $folder 'Engine/Build/Build.version'
-    if (-not (Test-Path -LiteralPath $w)) { return $null }
-    if (-not (Test-Path -LiteralPath (Sciezka $folder 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'))) { return $null }
-    try { $v = [IO.File]::ReadAllText($w) | ConvertFrom-Json } catch { return $null }
-    return New-Object PSObject -Property @{
-        Folder = $folder; Wersja = New-Object Version ([int]$v.MajorVersion), ([int]$v.MinorVersion), ([int]$v.PatchVersion)
-        Krotko = ('{0}.{1}' -f $v.MajorVersion, $v.MinorVersion)
-        ZLaunchera = (Test-Path -LiteralPath (Sciezka $folder 'Engine/Build/InstalledBuild.txt'))
-    }
-}
-
-function Find-Silniki {
-    $f = New-Object System.Collections.ArrayList
-    foreach ($k in 'HKLM:\SOFTWARE\EpicGames\Unreal Engine', 'HKLM:\SOFTWARE\WOW6432Node\EpicGames\Unreal Engine') {
-        try { if (Test-Path $k) { foreach ($p in Get-ChildItem $k) { [void]$f.Add([string]$p.GetValue('InstalledDirectory')) } } } catch { }
-    }
-    try {
-        $k = 'HKCU:\SOFTWARE\Epic Games\Unreal Engine\Builds'
-        if (Test-Path $k) { $p = Get-Item $k; foreach ($n in $p.GetValueNames()) { [void]$f.Add([string]$p.GetValue($n)) } }
-    } catch { }
-    if ($env:ProgramData) {
-        $d = Sciezka $env:ProgramData 'Epic/UnrealEngineLauncher/LauncherInstalled.dat'
-        try { if (Test-Path -LiteralPath $d) { foreach ($p in ([IO.File]::ReadAllText($d) | ConvertFrom-Json).InstallationList) { if ($p.AppName -like 'UE_*') { [void]$f.Add([string]$p.InstallLocation) } } } } catch { }
-    }
-    if ($Windows) {
-        foreach ($d in [IO.DriveInfo]::GetDrives()) {
-            if ($d.DriveType -ne 'Fixed' -or -not $d.IsReady) { continue }
-            foreach ($g in 'Program Files\Epic Games', 'Epic Games', 'Epic', 'Games\Epic Games', 'Gry\Epic Games', 'Unreal', 'UnrealEngine', 'Program Files\Epic') {
-                $g = Sciezka $d.RootDirectory.FullName $g
-                if (Test-Path -LiteralPath $g) { foreach ($p in Get-ChildItem -LiteralPath $g -Directory -Filter 'UE_*' -ErrorAction SilentlyContinue) { [void]$f.Add($p.FullName) } }
-            }
-        }
-    }
-    $juz = @{}
-    foreach ($p in $f) { $s = Get-Silnik $p; if ($s -and -not $juz.ContainsKey($s.Folder.ToLowerInvariant())) { $juz[$s.Folder.ToLowerInvariant()] = 1; $s } }
-}
-
 # ---------- sprawdzenie komputera (niczego nie zapisuje) ----------
 function Test-Komputer {
     $braki = New-Object System.Collections.ArrayList
     $uwagi = New-Object System.Collections.ArrayList
+
+    # 0. podzespoły
+    foreach ($x in (Get-OpisKomputera $Komputer)) { Write-Host "  $x" }
+    $script:Ocena = Get-Ocena $Komputer
+    foreach ($x in $script:Ocena) {
+        if ($x[1] -like 'Dysk: *') { continue }      # miejsce liczy dokładniej punkt 1
+        if ($x[0] -eq 2) { [void]$braki.Add(@($x[1])) } elseif ($x[0] -eq 1) { [void]$uwagi.Add($x[1]) }
+    }
 
     # 1. miejsce i ścieżka
     if ($Projekt.StartsWith('\\')) { [void]$braki.Add(@('Gra leży na dysku sieciowym.', 'Przenieś cały folder na zwykły dysk, na przykład do C:\Gry\DrugieZycie.')) }
@@ -95,15 +63,14 @@ function Test-Komputer {
     foreach ($p in 'DrugieZycie.uproject', 'Source', 'Config', 'Import', 'Skrypty/przygotuj.py', 'Skrypty/materialy_ue.py', 'Skrypty/importuj.py', 'Skrypty/poziom.py') {
         if (-not (Test-Path -LiteralPath (Sciezka $Projekt $p))) { [void]$braki.Add(@("Brakuje pliku gry: Unreal\$p", 'Pobierz grę jeszcze raz i wypakuj całe archiwum, nie pojedyncze pliki.')) }
     }
-    try {
-        $wolne = [Math]::Round((New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($Projekt))).AvailableFreeSpace / 1GB)
-        if ($wolne -lt 20) { [void]$braki.Add(@("Na dysku z grą zostało $wolne GB, budowanie potrzebuje około 20 GB.", 'Zwolnij miejsce albo przenieś folder gry na inny dysk.')) }
-        elseif ($wolne -lt 40) { [void]$uwagi.Add("Na dysku z grą zostało $wolne GB. Powinno wystarczyć, ale bez zapasu.") }
-        if ($env:LOCALAPPDATA) {
-            $w2 = [Math]::Round((New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($env:LOCALAPPDATA))).AvailableFreeSpace / 1GB)
-            if ($w2 -lt 10) { [void]$uwagi.Add("Na dysku systemowym zostało $w2 GB, a Unreal trzyma tam pamięć podręczną. Lepiej mieć 10 GB.") }
-        }
-    } catch { [void]$uwagi.Add('Nie udało się sprawdzić wolnego miejsca. Potrzeba około 20 GB.') }
+    # Pierwsze budowanie potrzebuje najwięcej, następne korzystają z tego, co już leży na dysku
+    $wolne = Get-WolneGB $Projekt
+    $min = if (Test-Path -LiteralPath (Sciezka $Projekt 'Content/Mapy/Lombard.umap')) { 6 } else { 15 }
+    if ($wolne -lt 0) { [void]$uwagi.Add("Nie udało się sprawdzić wolnego miejsca. Potrzeba co najmniej $min GB.") }
+    elseif ($wolne -lt $min) { [void]$braki.Add(@("Na dysku z grą zostało $wolne GB, a budowanie potrzebuje co najmniej $min GB.") + $MiejsceRady) }
+    elseif ($wolne -lt $min + 8) { [void]$uwagi.Add("Na dysku z grą zostało $wolne GB. Powinno wystarczyć, ale na styk. W trakcie niczego nie pobieraj.") }
+    $w2 = if ($env:LOCALAPPDATA) { Get-WolneGB $env:LOCALAPPDATA } else { -1 }
+    if ($w2 -ge 0 -and $w2 -lt 4) { [void]$braki.Add(@("Na dysku systemowym zostało $w2 GB, a kompilator i Windows potrzebują tam co najmniej 4 GB.") + $MiejsceRady) }
 
     # 2. Unreal
     $silnik = $null
@@ -127,13 +94,11 @@ function Test-Komputer {
 
     # 3. Visual Studio
     $vs = ''; $narz = @()
-    $vw = if (${env:ProgramFiles(x86)}) { Sciezka ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe' } else { '' }
     $jak = @('Zainstaluj Visual Studio 2022 Community (visualstudio.microsoft.com, darmowe) albo otwórz Visual Studio Installer i kliknij Modyfikuj.',
         'Zaznacz dwa zestawy: programowanie aplikacji klasycznych w C++ (Desktop development with C++) i tworzenie gier w C++ (Game development with C++).')
-    if ($vw -and (Test-Path -LiteralPath $vw)) {
-        try { $vs = @(& $vw -products * -version '[17.0,)' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath -utf8 2>$null | Where-Object { $_ }) } catch { $vs = @() }
-        if (-not $vs.Count) { [void]$braki.Add(@('Visual Studio jest, ale bez kompilatora C++ (albo starsze niż 2022).') + $jak) }
-    } else { $vs = @(); [void]$braki.Add(@('Nie ma Visual Studio 2022 z C++. Unreal używa go do kompilacji gry.') + $jak) }
+    $jest = Get-VisualStudio
+    $vs = @($jest | Where-Object { $_ })
+    if (-not $vs.Count) { [void]$braki.Add(@($(if ($null -eq $jest) { 'Nie ma Visual Studio 2022 z C++. Unreal używa go do kompilacji gry.' } else { 'Visual Studio jest, ale bez kompilatora C++ (albo starsze niż 2022).' })) + $jak) }
     if ($vs.Count) {
         foreach ($p in $vs) { $m = Sciezka $p 'VC/Tools/MSVC'; if (Test-Path -LiteralPath $m) { $narz += @(Get-ChildItem -LiteralPath $m -Directory | ForEach-Object { $_.Name }) } }
         if ($silnik -and $narz.Count) {
@@ -166,8 +131,16 @@ function Test-Komputer {
         break
     }
 
-    if ($silnik) { Write-Host "  Unreal $($silnik.Wersja)   $($silnik.Folder)" }
-    if ($vs.Count) { Write-Host "  Visual Studio    $($vs[0])" }
+    if ($silnik) {
+        Write-Host "  Unreal       $($silnik.Wersja)   $($silnik.Folder)"
+        # obca zmienna w DefaultScalability.ini wywraca pakowanie dopiero na końcu, więc sprawdzamy od razu
+        try {
+            $baza = [IO.File]::ReadAllText((Sciezka $silnik.Folder 'Engine/Config/BaseScalability.ini'))
+            $obce = @([regex]::Matches([IO.File]::ReadAllText((Sciezka $Projekt 'Config/DefaultScalability.ini')), '(?m)^(r\.[\w.]+)=') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique | Where-Object { $baza -notmatch ('(?m)^\s*' + [regex]::Escape($_) + '\s*=') })
+            if ($obce.Count) { [void]$uwagi.Add("Ten Unreal może nie przyjąć ustawień jakości: $($obce -join ', '). Gdyby pakowanie zgłosiło błąd Scalability, usuń te wiersze z Unreal\Config\DefaultScalability.ini.") }
+        } catch { }
+    }
+    if ($vs.Count) { Write-Host "  Visual C++   $($vs[0])" }
     foreach ($u in $uwagi) { Write-Host "  Uwaga: $u" -ForegroundColor Yellow }
     if ($braki.Count) {
         Write-Host ''
@@ -201,9 +174,10 @@ function Invoke-Program([string]$program, [string]$argumenty, [string]$log, [str
     $p = Start-Process -FilePath $program -ArgumentList $argumenty -WorkingDirectory $folder -NoNewWindow -PassThru -RedirectStandardOutput $log -RedirectStandardError $e
     [void]$p.Handle       # bez tego PowerShell 5.1 gubi kod wyjścia
     $script:Teraz = $p
-    $dl = -1; $zmiana = Get-Date; $ogon = ''; $krok = 0
+    $malo = $false; $dl = -1; $zmiana = Get-Date; $ogon = ''; $krok = 0
     while (-not $p.WaitForExit(500)) {
         $krok++
+        if ($krok % 40 -eq 0) { $g = Get-WolneGB $Projekt; if ($g -ge 0 -and $g -lt 2 -and -not $malo) { $malo = $true; Write-Host ''; Pisz "     Uwaga: na dysku zostało $g GB. Zwolnij miejsce teraz, budowanie trwa dalej." 'Yellow' } }
         if ($krok % 4 -or -not $ekran) { continue }
         $n = 0; try { $n = (New-Object IO.FileInfo $log).Length } catch { }
         if ($n -ne $dl) {
@@ -226,9 +200,9 @@ function Invoke-Program([string]$program, [string]$argumenty, [string]$log, [str
 }
 
 # ---------- wyjaśnianie błędów ----------
+$BrakMiejsca = 'not enough space|No space left|disk full|LNK1180|LNK1140'
 $Podpowiedzi = @(
     @('fatal error LNK1104|LNK1104: cannot open|being used by another process|Unable to build while Live Coding', 'Plik jest zajęty: zamknij grę i edytor Unreala, wyłącz na chwilę skaner antywirusowy dla folderu gry.'),
-    @('There is not enough space|No space left|disk full|LNK1180|LNK1140', 'Skończyło się miejsce na dysku. Zwolnij około 20 GB.'),
     @('C1060|C1076|C3859|paging file is too small|out of memory|Ran out of memory|OutOfMemory', 'Zabrakło pamięci. Zamknij przeglądarkę i inne programy, zostaw w Windows automatyczny plik stronicowania.'),
     @('NetFxSDK|\.NET Framework SDK', 'Brakuje .NET Framework SDK: Visual Studio Installer, Modyfikuj, Poszczególne składniki, „.NET Framework 4.8 SDK”.'),
     @('No valid Visual C\+\+ toolchain|Visual Studio .* must be installed|Visual C\+\+ .* toolchain|Unable to find valid .* toolchain|Platform Win64 is not a valid platform|SDK is not installed', 'Unreal nie widzi kompilatora: Visual Studio Installer, Modyfikuj, zaznacz programowanie aplikacji klasycznych w C++ (Desktop development with C++) i tworzenie gier w C++ (Game development with C++).'),
@@ -246,7 +220,7 @@ function Show-Blad($wyjatek) {
     if ($log) {
         $wiersze = @()
         foreach ($l in $log, ([IO.Path]::ChangeExtension($log, '.err.log'))) { if (Test-Path -LiteralPath $l) { $wiersze += @((Get-Ogon $l 4000000) -split "`r?`n") } }
-        $wazne = @($wiersze | Where-Object { $_ -match '\berror\b|BŁĄD|BRAK |exception|traceback|fatal|\bERROR:|cannot open|not enough space|out of memory' -and $_ -notmatch '\b0 error|no error|errors?: 0|LogInit: Display: +-|error report|-[A-Za-z]*error' } | ForEach-Object { $_.Trim() } | Select-Object -Unique)
+        $wazne = @($wiersze | Where-Object { $_ -match '\berror\b|BŁĄD|BRAK |exception|traceback|fatal|\bERROR:|cannot open|not enough space|out of memory' -and $_ -notmatch 'NumUnusedShader|\b0 error|no error|errors?: 0|LogInit: Display: +-|error report|-[A-Za-z]*error' } | ForEach-Object { $_.Trim() } | Select-Object -Unique)
         if (-not $wazne.Count) { $wazne = @($wiersze | Where-Object { $_.Trim() }) }
         $wazne = @($wazne | Select-Object -Last 12)
         $tekst = $wazne -join "`n"
@@ -255,6 +229,8 @@ function Show-Blad($wyjatek) {
     }
     $rady = @($wyjatek.Data['rady'] | Where-Object { $_ })
     foreach ($h in $Podpowiedzi) { if ("$tekst`n$($wyjatek.Message)" -match $h[0]) { $rady += $h[1] } }
+    $g = Get-WolneGB $Projekt
+    if (($g -ge 0 -and $g -lt 1.5) -or $tekst -match $BrakMiejsca) { $rady = @("Skończyło się miejsce na dysku, zostało $g GB. Zwolnij kilkanaście.") + $MiejsceRady + $rady }
     if ($rady.Count) { Write-Host ''; Write-Host '  Co zrobić:' -ForegroundColor White; foreach ($r in @($rady | Select-Object -Unique -First 4)) { Pisz "    $r" 'White' } }
     if ($log) { Write-Host ''; Pisz "  Cały dziennik: $log" }
     if (Test-Path -LiteralPath $Dziennik) { Write-Host '  Uruchom ZBUDUJ.bat jeszcze raz, a zacznie od tego kroku.' }
@@ -288,7 +264,7 @@ function Invoke-Krok([string]$id, [string]$nazwa, [string[]]$wejscia, [scriptblo
     & $praca
     if (-not (& $wynik)) { Stop-Budowe "krok ""$nazwa"" skończył się, ale nie ma jego wyniku." @() $script:OstatniLog }
     $klucz = "$script:Lancuch|$(Get-Odcisk $wejscia)"
-    $script:Stan[$id] = $klucz; Save-Stan
+    if ($script:Niepelny) { $script:Niepelny = $false } else { $script:Stan[$id] = $klucz; Save-Stan }
     $script:Lancuch = Get-Lancuch $klucz
     Pisz "     gotowe, $(Czas ((Get-Date) - $od))" 'Green'
 }
@@ -310,32 +286,72 @@ function Get-Zasoby {
     return "$n plików, $([Math]::Round($r / 1MB, 1)) MB"
 }
 
-function Invoke-Skrypt([string]$nazwa) {
-    # Skrypt Pythona wewnątrz edytora. Import przerwany w połowie rusza od miejsca, w którym stanął.
-    $skrypt = Sciezka $Projekt "Skrypty/$nazwa.py"
+function Invoke-Import {
+    # importuj.py robi całość: tekstury, materiały, dźwięki, siatki i poziom. Pomija to, co już gotowe, a pierwszy wiersz
+    # Saved/DzImport/wynik.txt mówi, jak poszło: OK, DALEJ (mało pamięci, potrzebny świeży edytor), BRAKI albo PRZERWANE.
+    $skrypt = Sciezka $Projekt 'Skrypty/importuj.py'
+    $pw = Sciezka $Projekt 'Saved/DzImport/wynik.txt'; $ps = Sciezka $Projekt 'Saved/DzImport/stan.json'
     # Unreal źle rozbiera -script ze spacją, wtedy podajemy samą nazwę: znajdzie ją przez UE_PYTHONPATH
-    $jak = if ($skrypt.Contains(' ')) { "$nazwa.py" } else { $skrypt.Replace('\', '/') }
+    $jak = if ($skrypt.Contains(' ')) { 'importuj.py' } else { $skrypt.Replace('\', '/') }
     $zmieniono = $false; $bez = 0; $raz = 0
     while ($true) {
         $raz++
-        $log = Sciezka $Dziennik "import-$nazwa-$raz.log"; $script:OstatniLog = $log
-        $przed = Get-Zasoby
-        $kod = Invoke-Program (Sciezka $Silnik.Folder 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe') ('"{0}" -run=pythonscript -script="{1}" -unattended -nopause -nosplash -stdout -FullStdOutLogOutput -UTF8Output' -f $Plik, $jak) $log
-        $po = Get-Zasoby
-        $t = Get-Ogon $log 200000000
-        if ($t -match 'Could not load Python file' -and -not $zmieniono) {
+        $log = Sciezka $Dziennik "3-import-$raz.log"; $script:OstatniLog = $log
+        if (Test-Path -LiteralPath $pw) { Remove-Item -LiteralPath $pw -Force }
+        $przed = "$(Get-Zasoby) $(Get-Odcisk @($ps))"
+        $kod = Invoke-Program (Sciezka $Silnik.Folder 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe') ('"{0}" -run=pythonscript -script="{1}" -unattended -nopause -nosplash -stdout -FullStdOutLogOutput -UTF8Output {2}' -f $Plik, $jak, $script:Shadery) $log
+        $wynik = @(); if (Test-Path -LiteralPath $pw) { $wynik = @([IO.File]::ReadAllText($pw) -split "`r?`n" | Where-Object { $_.Trim() }) }
+        if (-not $wynik.Count -and -not $zmieniono) {
+            # skrypt nawet nie ruszył: druga forma ścieżki
             $zmieniono = $true
-            $jak = if ($jak.Contains('/')) { "$nazwa.py" } else { $skrypt.Replace('\', '/') }
+            $jak = if ($jak.Contains('/')) { 'importuj.py' } else { $skrypt.Replace('\', '/') }
             continue
         }
-        $zle = $t -match 'LogPython: Error|Traceback \(most recent call last\)|Could not load Python file|appError called|Unhandled Exception|=== Critical error|Fatal error[:!]'
-        $byl = $t -match 'LogPython'      # skrypt w ogóle ruszył
-        # Unreal zwraca kod 1 także po zwykłych ostrzeżeniach innych modułów, dlatego liczy się dziennik
-        if (-not $zle -and ($kod -eq 0 -or ($kod -eq 1 -and $byl))) { Pisz "     $nazwa`: $po"; return }
-        if ($po -ne $przed) { $bez = 0 } else { $bez++ }
-        if ($bez -ge 2 -or $raz -ge 12) { Stop-Budowe "import zasobów ($nazwa) stanął, kod $kod." @() $log }
-        Pisz "     $nazwa przerwany, jest $po, próbuję dalej" 'Yellow'
+        $stan = if ($wynik.Count) { ($wynik[0] -split '[\s:]')[0] } else { 'BRAK' }
+        # Kod wyjścia się nie liczy: Unreal zwraca 1 także po zwykłych ostrzeżeniach innych modułów
+        if ($stan -eq 'OK') { Pisz "     $(Get-Zasoby)"; return }
+        if ("$(Get-Zasoby) $(Get-Odcisk @($ps))" -ne $przed) { $bez = 0 } else { $bez++ }
+        if ($stan -eq 'BRAKI' -and $bez -ge 1) {
+            $lista = @($wynik | Select-Object -Skip 1)
+            foreach ($l in @($lista | Select-Object -First 10)) { Pisz "     $l" 'Yellow' }
+            # kilka brakujących ozdób nie przekreśla gry, ale następnym razem spróbujemy znowu
+            if ($lista.Count -le 10 -and (Test-Path -LiteralPath (Sciezka $Projekt 'Content/Mapy/Lombard.umap'))) { $script:Niepelny = $true; Pisz '     To drobne braki, buduję dalej bez nich.' 'Yellow'; return }
+            Stop-Budowe "nie wczytało się $($lista.Count) zasobów gry." @('To błąd w projekcie, nie w Twoim komputerze: zachowaj dziennik i zgłoś go.') $log
+        }
+        if ($bez -ge 2 -or $raz -ge 25) { Stop-Budowe "import zasobów stanął ($stan, kod $kod)." @() $log }
+        Pisz $(if ($stan -eq 'DALEJ') { "     część gotowa ($(Get-Zasoby)), otwieram Unreala od nowa, żeby zwolnić pamięć" } else { "     import przerwany, jest $(Get-Zasoby), próbuję dalej" }) 'DarkGray'
     }
+}
+
+function Save-UstawieniaUbt {
+    # Ile plików kompilować naraz, według pamięci. Dotyczy tylko tej gry, leży w Saved projektu
+    $ubt = Sciezka $Projekt 'Saved/UnrealBuildTool'
+    [void][IO.Directory]::CreateDirectory($ubt)
+    [IO.File]::WriteAllText((Sciezka $ubt 'BuildConfiguration.xml'), "<?xml version=""1.0"" encoding=""utf-8"" ?>`r`n<Configuration xmlns=""https://www.unrealengine.com/BuildConfiguration"">`r`n  <BuildConfiguration><MaxParallelActions>$($Razem.Kod)</MaxParallelActions></BuildConfiguration>`r`n</Configuration>`r`n", $Utf8)
+}
+
+function Get-Rozmiar([string[]]$co) {
+    $r = [long]0
+    foreach ($p in $co) { if (Test-Path -LiteralPath $p) { foreach ($i in (New-Object IO.DirectoryInfo $p).GetFiles('*', 'AllDirectories')) { $r += $i.Length } } }
+    return $r
+}
+function Remove-Robocze([string[]]$co) {
+    foreach ($c in $co) { $p = Sciezka $Projekt $c; if (Test-Path -LiteralPath $p) { try { Remove-Item -LiteralPath $p -Recurse -Force } catch { Zapisz "nie usunięto $c`: $($_.Exception.Message)" } } }
+}
+function Clear-Robocze {
+    # Tylko pliki pośrednie tego projektu. Zostają: gotowa gra, zaimportowane zasoby i biblioteki edytora
+    $co = 'Intermediate', 'DerivedDataCache', 'Saved/Cooked', 'Saved/StagedBuilds', 'Saved/Shaders'
+    $r = Get-Rozmiar @($co | ForEach-Object { Sciezka $Projekt $_ })
+    if ($r -lt 100MB) { return }
+    $gb = [Math]::Round($r / 1GB, 1); $tak = [bool]$Sprzatnij
+    if (-not $tak) {
+        $pytaj = $false; try { $pytaj = -not [Console]::IsInputRedirected } catch { }
+        if (-not $pytaj) { return }
+        Write-Host ''
+        Write-Host "Pliki robocze zajmują $gb GB. Do grania nie są potrzebne, przyspieszają tylko następne budowanie."
+        $tak = (Read-Host 'Usunąć je? Wpisz T albo N') -match '^\s*[tTyY]'
+    }
+    if ($tak) { Remove-Robocze $co; Pisz "Usunięte pliki robocze, $gb GB." 'Green' }
 }
 
 function Start-Budowa {
@@ -343,6 +359,12 @@ function Start-Budowa {
     $env:PYTHONUTF8 = '1'; $env:PYTHONDONTWRITEBYTECODE = '1'
     $env:UE_PYTHONPATH = Sciezka $Projekt 'Skrypty'
     $dane = Sciezka $Gra 'dane'; $import = Sciezka $Projekt 'Import'; $skrypty = Sciezka $Projekt 'Skrypty'
+    # pamięć podręczna w folderze gry, żeby dało się ją posprzątać razem z resztą
+    [Environment]::SetEnvironmentVariable('UE-LocalDataCachePath', (Sciezka $Projekt 'DerivedDataCache'), 'Process')
+    Save-UstawieniaUbt
+    $watki = [Math]::Max(1, $Komputer.Watki); $wolneW = [Math]::Max(1, $watki - $Razem.Shadery)
+    $script:Shadery = '-ini:Engine:[DevOptions.Shaders]:NumUnusedShaderCompilingThreads={0},[DevOptions.Shaders]:PercentageUnusedShaderCompilingThreads={1}' -f $wolneW, [int][Math]::Min(95, [Math]::Ceiling(100 * $wolneW / $watki))
+    Pisz "Naraz do $($Razem.Kod) plików kodu i do $($Razem.Shadery) shaderów (według pamięci i procesora)." 'DarkGray'
     $script:Lancuch = Get-Lancuch "$($Silnik.Folder)|$($Silnik.Wersja)"
     $s = $Silnik.Folder
 
@@ -352,14 +374,14 @@ function Start-Budowa {
         if ($kod -ne 0) { Stop-Budowe "nie przygotowały się dane gry, kod $kod." @() $script:OstatniLog }
     }
 
-    Invoke-Krok 'kod' 'Kompilacja gry (za pierwszym razem 5 do 20 minut)' @((Sciezka $Projekt 'Source'), $Plik) { Test-Path -LiteralPath (Sciezka $Projekt 'Binaries/Win64/UnrealEditor-DrugieZycie.dll') } {
+    Invoke-Krok 'kod' 'Kompilacja gry (za pierwszym razem długo)' @((Sciezka $Projekt 'Source'), $Plik) { Test-Path -LiteralPath (Sciezka $Projekt 'Binaries/Win64/UnrealEditor-DrugieZycie.dll') } {
         $script:OstatniLog = Sciezka $Dziennik '2-kompilacja.log'
         $kod = Invoke-Program (Sciezka $s 'Engine/Build/BatchFiles/Build.bat') ('DrugieZycieEditor Win64 Development -Project="{0}" -WaitMutex' -f $Plik) $script:OstatniLog
         if ($kod -ne 0) { Stop-Budowe "gra się nie skompilowała, kod $kod." @() $script:OstatniLog }
     }
 
-    Invoke-Krok 'import' 'Modele, tekstury i lombard (za pierwszym razem 15 do 60 minut)' @($import, $dane, $skrypty) { Test-Path -LiteralPath (Sciezka $Projekt 'Content/Mapy/Lombard.umap') } {
-        foreach ($n in 'materialy_ue', 'importuj', 'poziom') { Invoke-Skrypt $n }
+    Invoke-Krok 'import' 'Modele, tekstury i lombard (za pierwszym razem długo)' @($import, $dane, $skrypty) { Test-Path -LiteralPath (Sciezka $Projekt 'Content/Mapy/Lombard.umap') } {
+        Invoke-Import
     }
 
     if ($Edytor) {
@@ -369,14 +391,19 @@ function Start-Budowa {
     }
 
     $exe = Sciezka $Paczka 'DrugieZycie.exe'
-    Invoke-Krok 'paczka' 'Gotowa gra (za pierwszym razem 20 do 90 minut)' @((Sciezka $Projekt 'Source'), (Sciezka $Projekt 'Config'), (Sciezka $Projekt 'Content'), (Sciezka $Projekt 'Build/Windows/Application.ico'), $Plik) { Test-Path -LiteralPath $exe } {
+    Invoke-Krok 'paczka' 'Gotowa gra (za pierwszym razem długo)' @((Sciezka $Projekt 'Source'), (Sciezka $Projekt 'Config'), (Sciezka $Projekt 'Content'), (Sciezka $Projekt 'Build/Windows/Application.ico'), $Plik, (Sciezka $PSScriptRoot 'gra'), (Sciezka $PSScriptRoot 'skrot.ps1')) { Test-Path -LiteralPath $exe } {
         $script:OstatniLog = Sciezka $Dziennik '4-paczka.log'
         $nowe = Sciezka $Gotowe 'Nowe'
         if (Test-Path -LiteralPath $nowe) { Remove-Item -LiteralPath $nowe -Recurse -Force }
-        $kod = Invoke-Program (Sciezka $s 'Engine/Build/BatchFiles/RunUAT.bat') ('BuildCookRun -project="{0}" -noP4 -unattended -utf8output -platform=Win64 -clientconfig=Shipping -build -nocompileeditor -skipbuildeditor -cook -stage -pak -iostore -compressed -prereqs -nodebuginfo -archive -archivedirectory="{1}"' -f $Plik, $nowe) $script:OstatniLog
+        $kod = Invoke-Program (Sciezka $s 'Engine/Build/BatchFiles/RunUAT.bat') ('BuildCookRun -project="{0}" -noP4 -unattended -utf8output -platform=Win64 -clientconfig=Shipping -build -nocompileeditor -skipbuildeditor -cook -stage -pak -iostore -compressed -prereqs -nodebuginfo -archive -archivedirectory="{1}" -AdditionalCookerOptions="{2}"' -f $Plik, $nowe, $script:Shadery) $script:OstatniLog
         $nw = Sciezka $nowe 'Windows'
         if ($kod -ne 0) { Stop-Budowe "nie udało się złożyć gotowej gry, kod $kod." @() $script:OstatniLog }
         if (-not (Test-Path -LiteralPath (Sciezka $nw 'DrugieZycie.exe'))) { Stop-Budowe 'Unreal skończył bez błędu, ale nie ma pliku DrugieZycie.exe.' @() $script:OstatniLog }
+        Remove-Robocze @('Saved/StagedBuilds')      # druga kopia tego samego
+        # wszystko, czego trzeba na komputerze bez Unreala: ikona, instrukcja i skrót
+        [void][IO.Directory]::CreateDirectory((Sciezka $nw 'narzedzia'))
+        Copy-Item -LiteralPath (Sciezka $PSScriptRoot 'skrot.ps1') -Destination (Sciezka $nw 'narzedzia/skrot.ps1')
+        foreach ($n in 'ZROB_SKROT.bat', 'CZYTAJ.txt') { Copy-Item -LiteralPath (Sciezka $PSScriptRoot "gra/$n") -Destination (Sciezka $nw $n) }
         Copy-Item -LiteralPath (Sciezka $Projekt 'Build/Windows/Application.ico') -Destination (Sciezka $nw 'DrugieZycie.ico')
         # stara gra znika dopiero, gdy nowa jest gotowa
         try { if (Test-Path -LiteralPath $Paczka) { Remove-Item -LiteralPath $Paczka -Recurse -Force }; Move-Item -LiteralPath $nw -Destination $Paczka; Remove-Item -LiteralPath $nowe -Recurse -Force }
@@ -390,6 +417,11 @@ function Start-Budowa {
     Pisz "     $skrot" 'Green'
     Write-Host ''
     Pisz "Gotowe po $(Czas ((Get-Date) - $Start)). Gra czeka na pulpicie." 'Green'
+    Write-Host ''
+    Pisz "Żeby grać na innym komputerze, skopiuj tam cały ten folder ($([Math]::Max(1, [Math]::Round((Get-Rozmiar @($Paczka)) / 1MB))) MB):" 'White'
+    Pisz "  $Paczka" 'White'
+    Pisz '  i kliknij w nim dwa razy ZROB_SKROT.bat. Unreal nie jest tam potrzebny.' 'White'
+    Clear-Robocze
 }
 
 # ---------- początek ----------
@@ -400,9 +432,11 @@ try {
     Write-Host ''
     Write-Host 'Drugie Życie' -ForegroundColor Yellow
     Write-Host 'Sprawdzam komputer'
+    $Komputer = Get-Podzespoly
+    $Razem = Get-Rownolegle $Komputer
     $Silnik = Test-Komputer
     if (-not $Silnik) { $kodKoncowy = 2 }
-    elseif ($TylkoSprawdz) { Write-Host 'Wszystko jest. Uruchom ZBUDUJ.bat.' -ForegroundColor Green; $kodKoncowy = 0 }
+    elseif ($TylkoSprawdz) { Write-Host "$(Get-Werdykt $script:Ocena) Programy są, można uruchomić ZBUDUJ.bat." -ForegroundColor Green; $kodKoncowy = 0 }
     else {
         $mutex = New-Object Threading.Mutex $false, 'DrugieZycieBudowanie'
         $wolny = $false
@@ -414,7 +448,7 @@ try {
         $script:Stan = Read-Stan
         Set-Silnik $Silnik
         Write-Host ''
-        if (-not $script:Stan.Count) { Write-Host 'Pierwsze budowanie trwa od jednej do trzech godzin. Komputer może w tym czasie szumieć, okno zostaw otwarte.'; Write-Host '' }
+        if (-not $script:Stan.Count) { Write-Host 'Pierwsze budowanie może potrwać kilka godzin. Wyłącz usypianie, laptop podłącz do zasilacza, okno zostaw otwarte.'; Write-Host '' }
         Start-Budowa
         $kodKoncowy = 0
     }

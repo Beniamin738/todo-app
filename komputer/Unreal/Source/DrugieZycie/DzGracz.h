@@ -17,7 +17,7 @@ public:
 	void Ustaw(EDzMiejsce Nowe, bool bOdRazu = false);   // zaczyna przejazd
 	void Takt(float Dt, const UDzGra& Gra);
 	void Przybliz(float Kroki); void Przesun(const FVector2D& Piksele); void Wyzeruj();
-	void Jakosc(bool bPelna);                            // głębia ostrości, ziarno, aberracja
+	void Jakosc(int32 Poziom, bool bEfekty, double Ekspozycja); // 0..2; efekty: ziarno i głębia ostrości, ekspozycja w działkach przysłony
 	bool WDrodze() const { return T < 1.0; }
 	double Pochylenie() const;                           // o ile kamera przy stole patrzy w dół, radiany
 	double Zblizenie() const { return Zoom; }
@@ -27,7 +27,7 @@ private:
 	FUjecie Miejsce(EDzMiejsce M, const UDzGra& Gra) const;
 	void Kadruj(float Dt, const UDzGra& Gra);
 	FUjecie Od, Biezace; EDzMiejsce Cel = EDzMiejsce::Menu;
-	double T = 1, Czas = 1.5, Zoom = 1, Uz = 1, Chwila = 0, Ostrosc = 200, Pochyl = .56, PromienRzeczy = 20; FVector2D Pan = FVector2D::ZeroVector, CelPan = FVector2D::ZeroVector; FVector Srodek = FVector::ZeroVector; bool bPelna = true, bPierwszy = true;
+	double T = 1, Czas = 1.5, Zoom = 1, Uz = 1, Chwila = 0, Ostrosc = 200, Pochyl = .56, PromienRzeczy = 20; FVector2D Pan = FVector2D::ZeroVector, CelPan = FVector2D::ZeroVector; FVector Srodek = FVector::ZeroVector; bool bGlebia = false, bPierwszy = true;
 };
 
 UCLASS()
@@ -54,7 +54,7 @@ private:
 	template <int32 N> void Cyfra() { WybierzNr(N); }
 	bool PrzyStole() const;
 	bool Pod(const FVector2D& P, FHitResult& H, FString& Id) const;   // co jest pod punktem ekranu
-	FString NajblizszeZadanie(const FVector2D& P, bool bMocowania, double Zasieg) const;
+	std::string CoRobic(const FVector2D& P, bool bTylkoMocowania) const; // zadanie dla trzymanego przycisku: wkręt albo część do wyjęcia
 	void Maluj(const FVector2D& Od, const FVector2D& Do, float Dt);
 	void TaktStolu(float Dt); void TaktNarzedzia(float Dt);
 
@@ -62,7 +62,7 @@ private:
 	TSharedPtr<SWidget> Interfejs;
 	UDzGra* Gra() const;
 	ERuch Ruch = ERuch::Nic; FString Cel, NarzedzieId, KluczKoloru; FVector2D Ostatnia = FVector2D::ZeroVector, Start = FVector2D::ZeroVector;
-	bool bObraca = false, bPrzesuwa = false, bTrafia = false; double Droga = 0, Wysilek = 0;
+	bool bObraca = false, bPrzesuwa = false, bTrafia = false, bGotoweMocowanie = false; double Droga = 0, Wysilek = 0;
 	FVector2D Obrot = FVector2D::ZeroVector, CelObrotu = FVector2D::ZeroVector, Ped = FVector2D::ZeroVector; // (y, x) w radianach
 	FVector PunktNarzedzia = FVector::ZeroVector, NormalnaNarzedzia = FVector::UpVector;
 };

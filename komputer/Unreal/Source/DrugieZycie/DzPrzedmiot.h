@@ -46,7 +46,7 @@ struct FDzCzesc
 	FString Nazwa;
 	std::string Id; int32 Kawalek = INDEX_NONE;                 // z którym kawałkiem jedzie
 	FIntVector Wymiar = FIntVector::ZeroValue;                  // w osiach Unreala
-	bool bFarba = false, bWnetrze = false, bDuch = false, bPodglad = false;
+	bool bFarba = false, bWnetrze = false, bDuch = false, bDrobna = false;
 	float Kurz = -1.f, Rdza = -1.f, Mat01 = -1.f, Wylom = -1.f; // ostatnio wysłane
 	int32 Blysk = 0; float BlyskCzas = 0.f; bool bSwieci = false;
 };
@@ -62,6 +62,7 @@ struct FDzKawalek
 	std::string Id; dz::Vec3 Srodek; float R = 1.f; bool bKorpus = false; // R w cm
 	dz::PieceState Stan = dz::PieceState::On;
 	FTransform Od; float T = 1.f;                                // przelot między miejscami, 0..1
+	bool bNaStanowisku = false;                                  // prowadzi go Stanowisko (ostrzenie)
 };
 
 UCLASS()
@@ -105,6 +106,7 @@ private:
 	void UstawWezly(float Dt);
 	FTransform CelWezla(const FDzKawalek& K) const;              // względem Korzenia
 	void ZnajdzBlat();
+	void UstawCienie();                                          // w niskiej jakości drobne części nie rzucają cienia
 	void Stanowisko(const dz::Bench::Station* S);                // wanna, osełka, kartka
 	UStaticMeshComponent* Rekwizyt(TObjectPtr<UStaticMeshComponent>& Pole, UStaticMesh* Mesh, const TCHAR* Material);
 	void UstawMaterialy(FDzCzesc& C);

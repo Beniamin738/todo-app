@@ -10,7 +10,7 @@ import przedmiot as P0
 import materialy
 from bryly import Siatka, box, cyl, lathe, tube, sph, tor, ring, extr, cog, polacz, przeciagnij, krzywa, kolo, plane, tarcza, PI2
 SK = .1; TEX = K + '/Unreal/Import/Tekstury'; WY = K + '/Unreal/Import/Swiat'; ROB = os.environ.get('DZ_ROB', '/tmp/dz-swiat')
-los = np.random.default_rng(2024)
+los = np.random.default_rng(2024); B.JAKOSC = .55  # świat ma się zmieścić w 500 tys. trójkątów
 
 # ---------------------------------------------------------------- materiały świata
 # tex: nazwa zestawu T_s_<tex>_*, cm: rozmiar kafla (u, v) już wliczony w UV siatek, wl: włókna wzdłuż najdłuższego boku bryły
@@ -20,7 +20,7 @@ _dr = lambda c, sz=1.0: _m(c, 0, sz, 'drewno', (100, 100), True)
 _me = lambda c, sz=1.0: _m(c, 0, sz, 'metal', (80, 80))
 S = {
     's_drewno': _dr('#e6d6c8'), 's_drewno_ciemne': _dr('#7d6a62', .85), 's_mahon': _dr('#a8604a', .62), 's_boazeria': _dr('#76695a', .7), 's_drewno_szare': _dr('#8f8d88', 1.25), 's_drewno_zielone': _dr('#56756a', .75),
-    's_blat': _m('#ffffff', 0, 1, 'blat', (200, 100), True), 's_deski': _m('#ffffff', 0, .9, 'deski', (100, 100), True), 's_deski_b': _m('#c9bcb2', 0, .75, 'deski', (100, 100), True),
+    's_blat': _m('#ffffff', 0, 1, 'blat', (100, 50), True), 's_deski': _m('#ffffff', 0, .9, 'deski', (100, 100), True), 's_deski_b': _m('#c9bcb2', 0, .75, 'deski', (100, 100), True),
     's_skora': _m('#ffffff', 0, .9, 'skora', (104, 64)), 's_tynk': _m('#cfc8b8', 0, 1, 'tynk', (200, 200)), 's_tynk_zielony': _m('#8fa595', 0, .9, 'tynk', (200, 200)), 's_sufit': _m('#8d877c', 0, 1, 'tynk', (200, 200)),
     's_cegla': _m('#ffffff', 0, 1, 'cegla', (104, 104)), 's_cegla_mokra': _m('#8c8a8c', 0, .55, 'cegla', (104, 104)), 's_beton': _m('#ffffff', 0, 1, 'beton', (200, 200)), 's_chodnik': _m('#7e8088', 0, .34, 'beton', (200, 200)),
     's_fasada_a': _m('#b7a78d', 0, .8, 'beton', (200, 200)), 's_fasada_b': _m('#7c8f8c', 0, .8, 'beton', (200, 200)), 's_kamien': _m('#c9c3b4', 0, .8, 'beton', (200, 200)), 's_bruk': _m('#ffffff', 0, 1, 'bruk', (300, 300)),
@@ -65,10 +65,11 @@ def postaw(siatka, pos=(0, 0, 0), r=(0, 0, 0), sk=1, **k):
     q = rot(*r).to_quaternion(); OBIEKTY.append(dict(siatka='SM_' + siatka, pos=[round(float(a), 4) for a in pos], rot=[round(a, 5) for a in (q.x, q.y, q.z, q.w)], skala=sk, **k))
 
 
-def swiatlo(id, pos, kolor, lm, zasieg, typ='punkt', zrodlo=.3, **k):
-    """lm: strumień w lumenach. zasieg i zrodlo w jednostkach przepisu. Stożek: cel, kat (pełny, stopnie), kat_wewn"""
-    o = dict(id=id, typ=typ, pos=[round(float(a), 3) for a in pos], kolor=kolor, lumeny=lm, zasieg=zasieg, zrodlo=zrodlo, cienie=k.pop('cienie', True)); o.update(k)
-    o['kandele'] = round(lm / (4 * math.pi if typ != 'stozek' else 2 * math.pi * (1 - math.cos(math.radians(o['kat'] / 2)))), 2); SWIATLA.append(o)
+def swiatlo(id, pos, kolor, sila, zasieg, promien=.3, cel=None, kat=None, cien=False, miga=0, **k):
+    """sila w lumenach, zasieg do 80, promien źródła (jednostki przepisu). kat: połowa kąta stożka w stopniach, jak w Unrealu"""
+    o = dict(id=id, typ='stozek' if kat else 'punkt', pos=[round(float(a), 3) for a in pos], kolor=kolor, sila=sila, zasieg=min(80, zasieg), promien=promien, cien=bool(cien), miga=miga)
+    if kat: o.update(cel=list(cel), kat=kat)
+    o.update(k); SWIATLA.append(o)
 
 
 def druk(pole, w, h):
@@ -91,6 +92,18 @@ def rura(pts, r=.3, R=None, seg=12, zam=False):
         u, w = a - b, c - b; lu, lw = np.linalg.norm(u), np.linalg.norm(w); d = min(R, lu * .48, lw * .48); A, C = b + u / lu * d, b + w / lw * d
         o += [(1 - t) ** 2 * A + 2 * t * (1 - t) * b + t * t * C for t in np.linspace(0, 1, 7)]
     return przeciagnij(np.array(o + [P[-1]]), kolo(r, seg))
+
+
+def bx(w, h, d, r=.05, s=1):
+    """Pudełko ze ściętymi (s=1) albo zaokrąglonymi krawędziami; mniej trójkątów niż box"""
+    r = min(r, w / 2.05, h / 2.05, d / 2.05); x, y, z = w / 2, h / 2, d / 2
+    g = Siatka([(-x, -y, -z), (x, -y, -z), (x, y, -z), (-x, y, -z), (-x, -y, z), (x, -y, z), (x, y, z), (-x, y, z)], [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (3, 7, 6, 2), (0, 4, 7, 3), (1, 2, 6, 5)])
+    return B.fazuj(g, r, s, 30) if s else g
+
+
+def wal(r, h, seg=12, r2=None):
+    """Walec o małej liczbie boków, bez zaokrągleń"""
+    r2 = r if r2 is None else r2; v = [(q * math.sin(i / seg * PI2), y, q * math.cos(i / seg * PI2)) for q, y in ((r, -h / 2), (r2, h / 2)) for i in range(seg)]; return Siatka(v, [(i, (i + 1) % seg, (i + 1) % seg + seg, i + seg) for i in range(seg)] + [tuple(reversed(range(seg))), tuple(range(seg, seg * 2))])
 
 
 def pret(a, b, r=.04, seg=8): return przeciagnij(np.array([a, (np.array(a, float) + b) / 2, b], float), kolo(r, seg))
@@ -156,7 +169,7 @@ def do_blendera(m):
             UV += [(c[ax[0]] * 10 / cu + o[0], zn * c[ax[1]] * 10 / cv + o[1]) for c in p]
         V.append(g.v); n += len(g.v)
     v = np.concatenate(V) * SK; me.from_pydata(np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1).tolist(), [], F)
-    lay = me.uv_layers.new(name='UVMap'); lay.data.foreach_set('uv', np.array(UV, np.float32).ravel()); me.polygons.foreach_set('material_index', MI); me['klucze'] = mats
+    lay = me.uv_layers.new(name='UVMap'); lay.data.foreach_set('uv', np.array(UV, np.float32).ravel()); me.polygons.foreach_set('material_index', MI)
     for k in mats: me.materials.append(bpy.data.materials.get(k) or bpy.data.materials.new(k))
     bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6); bm.normal_update()
     for f in bm.faces: f.smooth = True
@@ -185,7 +198,7 @@ def material(k):
     if m: return m
     d = S[k]; m = bpy.data.materials.new('p_' + k); m.use_nodes = True; nt = m.node_tree; N, L = nt.nodes, nt.links; b = N['Principled BSDF']; I = b.inputs; kol = [*materialy.rgb(d['kolor']), 1]; wy = N['Material Output']
     I['Base Color'].default_value = kol; I['Metallic'].default_value = d['met']; I['Roughness'].default_value = d['sz']
-    if d['nit']: I['Emission Color'].default_value = kol; I['Emission Strength'].default_value = d['nit'] / 683 * 4 if False else d['nit'] / 683
+    if d['nit']: I['Emission Color'].default_value = kol; I['Emission Strength'].default_value = d['nit'] / 683
     nm = None
     def tex(q, dane): t = N.new('ShaderNodeTexImage'); t.image = materialy._obraz(f'{TEX}/T_s_{d["tex"]}_{q}.png', dane); return t.outputs['Color']
     if d['tex']:

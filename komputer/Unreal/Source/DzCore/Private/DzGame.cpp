@@ -134,6 +134,8 @@ void refit(Game& g, Json& i) {
 /* ---------- uszkodzone zapisy ---------- */
 double number(const Json& j, double lo, double hi, double def) { return j.isNumber() && j.num() == j.num() ? std::floor(clamp(j.num(), lo, hi)) : def; }
 void fixNumber(Json& o, const char* k, double lo, double hi, double def) { const double v = number(o[k], lo, hi, def); if (!o[k].isNumber() || o[k].num() != v) o.set(k, v); }
+// Licznik spoza rozsądku wraca do wartości początkowej
+void fixCount(Json& o, const char* k, double lo, double def) { const Json& j = o[k]; if (!j.isNumber() || !(j.num() >= lo && j.num() <= COINS_MAX)) o.set(k, def); else fixNumber(o, k, lo, COINS_MAX, def); }
 // Pole nieobowiązkowe: źle zapisane znika
 void maybeNumber(Json& o, const char* k, double lo, double hi) { const Json& j = o[k]; if (!j.isNull() && (!j.isNumber() || !(j.num() >= lo && j.num() <= hi) || j.num() != std::floor(j.num()))) o.erase(k); }
 void maybeColor(Json& o, const char* k, int count) { const Json& j = o[k]; if (!j.isNull() && (!j.isNumber() || !(j.num() >= 0 && j.num() < count) || j.num() != std::floor(j.num()))) o.set(k, Json()); }
@@ -145,7 +147,7 @@ bool sameList(const Json& a, const Texts& b) { if (a.size() != b.size()) return 
 bool fixItem(const Game& g, Json& i) {
 	const ItemDef* d = i.isObject() ? g.data.item(i["type"].str()) : nullptr; if (!d) return false;
 	const Json& gra = g.data.gra; const bool done = i["done"].truthy(); const int colors = len(gra["COLORS"]);
-	fixNumber(i, "id", 0, 2e9, 0); fixNumber(i, "seed", 0, 1e5, 1); fixNumber(i, "value", 1, 1e6, d->value); fixNumber(i, "price", 0, 1e6, 0); fixNumber(i, "story", 0, len(d->def["stories"]) - 1, 0);
+	fixCount(i, "id", 0, 0); fixNumber(i, "seed", 0, 1e5, 1); fixNumber(i, "value", 1, 1e6, d->value); fixNumber(i, "price", 0, 1e6, 0); fixNumber(i, "story", 0, len(d->def["stories"]) - 1, 0);
 	maybeNumber(i, "v", 0, std::max(0, len(d->def["variants"]) - 1)); maybeNumber(i, "old", 0, colors - 1); maybeColor(i, "color", colors); maybeColor(i, "brush", colors);
 	if (i.has("colors")) { bool ok = i["colors"].isObject(); for (const Json::Member& m : i["colors"].members()) ok = ok && m.second.isNumber() && m.second.num() >= 0 && m.second.num() < colors; if (!ok) i.erase("colors"); }
 	bool ok = i["stages"].size() > 0; for (const Json& s : i["stages"].items()) ok = ok && includes(Texts{"wash", "strip", "rust", "bath", "open", "parts", "repair", "close", "sharp", "paint", "polish"}, s.str());
@@ -171,6 +173,7 @@ bool fixItem(const Game& g, Json& i) {
 void fixStages(Game& g, Json& i) {
 	if (!i.isObject()) return;
 	const ItemDef& d = *g.data.item(i["type"].str()); const Texts st = g.stagesOf(d), core(st.begin(), st.begin() + 4); if (!i["faults"].isArray()) i.set("faults", i["done"].truthy() ? Json::array() : g.makeFaults(d));
+	if (d.nopaint && i["strip"].truthy()) i.set("strip", false);
 	if (!sameList(i["stages"], st) && !sameList(i["stages"], core)) { i.set("stages", texts(st)); i.set("at", i["done"].truthy() ? static_cast<int>(st.size()) : 0); i.set("prog", Json()); }
 }
 void keepItems(const Game& g, Json& S, const char* k, bool holes) {
@@ -181,8 +184,8 @@ void keepItems(const Game& g, Json& S, const char* k, bool holes) {
 // Wszystko, co w zapisie nie pasuje do danych gry, znika albo wraca do rozsądnej wartości. Dobry zapis przechodzi bez zmian.
 void repairSave(Game& g) {
 	Json& S = g.S; const Json& gra = g.data.gra; const auto item = [&](const std::string& t) { return g.data.item(t) != nullptr; };
-	for (const char* k : {"uid", "worked", "heat", "vise"}) fixNumber(S, k, 0, COINS_MAX, 0);
-	fixNumber(S, "coins", 0, COINS_MAX, 160); fixNumber(S, "day", 1, COINS_MAX, 1); fixNumber(S, "shelves", 0, len(gra["SHELF"]["costs"]), 0); fixNumber(S, "paints", 0, len(gra["PAINTS"]["costs"]), 0);
+	for (const char* k : {"uid", "worked", "heat", "vise"}) fixCount(S, k, 0, 0);
+	fixCount(S, "coins", 0, 160); fixCount(S, "day", 1, 1); fixNumber(S, "shelves", 0, len(gra["SHELF"]["costs"]), 0); fixNumber(S, "paints", 0, len(gra["PAINTS"]["costs"]), 0);
 	fixNumber(S, "last", 0, 9e15, static_cast<double>(g.now()));
 	for (const Json& t : gra["TOOLS"].items()) fixNumber(S.set("tools"), t["id"].str().c_str(), 0, len(t["costs"]), 0);
 	for (Json::Member& m : S.set("stats").members()) if (!m.second.isNumber() || !(m.second.num() >= 0)) m.second = Json(0);
@@ -201,7 +204,7 @@ void repairSave(Game& g) {
 	Json album = Json::object();
 	for (Json::Member& m : S.set("album").members()) {
 		if (!item(m.first) || !m.second.isObject()) continue;
-		Json a = std::move(m.second); fixNumber(a, "n", 1, COINS_MAX, 1); fixNumber(a, "best", 0, 3, 1); fixNumber(a, "top", 0, COINS_MAX, 0);
+		Json a = std::move(m.second); fixCount(a, "n", 1, 1); fixNumber(a, "best", 0, 3, 1); fixCount(a, "top", 0, 0);
 		if (a.has("v")) { Json v = Json::array(); for (const Json& x : a["v"].items()) if (x.isNumber() && x.num() >= 0 && x.num() < len(g.data.item(m.first)->def["variants"]) && !includes(v, x.integer(-1))) v.push(x); a.set("v", std::move(v)); }
 		if (a["snap"]["type"].str() != m.first || !fixItem(g, a.set("snap"))) { Json s = g.makeItem(m.first, object({{"rare", false}})); s.set("done", true); s.set("stars", std::max(1, a["best"].integer())); s.set("at", len(s["stages"])); a.set("snap", std::move(s)); }
 		album.set(m.first, std::move(a));
@@ -217,8 +220,8 @@ void repairSave(Game& g) {
 		else if (ok) { ok = false; for (const Json& i : S["shelf"].items()) ok = ok || (i.isObject() && c["item"].isNumber() && sameId(i, c["item"].integer())); }
 		if (!ok) S.set("customer", Json());
 	}
-	// Numery rzeczy muszą być różne, bo po nich gra je znajduje
-	std::vector<Json*> all; for (const char* k : {"shelf", "stock", "market"}) for (Json& i : list(S, k)) if (i.isObject()) all.push_back(&i);
+	// Numery rzeczy muszą być różne, bo po nich gra je znajduje. Sprzedana rzecz na targu dzieli numer ze swoją kopią w warsztacie
+	std::vector<Json*> all; for (const char* k : {"shelf", "stock", "market"}) for (Json& i : list(S, k)) if (i.isObject() && !i["sold"].truthy()) all.push_back(&i);
 	if (S["customer"]["job"].isObject()) all.push_back(&S.set("customer").set("job"));
 	if (S["parcel"].isObject()) all.push_back(&S.set("parcel").set("item"));
 	int top = S["uid"].integer(); for (const Json* i : all) top = std::max(top, (*i)["id"].integer());

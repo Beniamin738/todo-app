@@ -4,7 +4,8 @@
   dzwieki.py efekty            narzędzia w pętli, interfejs, naprawa, przedmioty w działaniu
   dzwieki.py tla               deszcz, ulica, neon, pomieszczenie
   dzwieki.py muzyka            trzy utwory
-  dzwieki.py wszystko          całość i spis
+  dzwieki.py wszystko          efekty, tła, muzyka i spis
+  dzwieki.py dodatek           trzeci utwór, poza paczką (dodatkowe 12 MB)
   dzwieki.py efekty -t hammer  tylko nazwy zaczynające się od podanego tekstu
 
 Wynik: ../Unreal/Import/Dzwieki/S_<nazwa>.wav i spis.json. Ziarno losowe wynika z nazwy, więc wynik jest powtarzalny.
@@ -163,7 +164,7 @@ def jezyczek(f0, eta=.002, tmax=1.5, spad=.9): q = np.array([1, 6.267, 17.55, 34
 def dzwon(f0, t=2.6, eta=.00028, jasny=.5):
     """Mały dzwonek z mosiądzu; f0 to ton uderzeniowy. Każde drganie jest podwójne, stąd dudnienie."""
     q = np.array([.5, 1, 1.19, 1.5, 2, 2.52, 2.67, 3.01, 3.76, 4.17, 5.43, 6.8, 8.2]); a = np.array([.25, .8, .45, .3, 1, .35, .3, .5, .35, .4, .3, .2, .15]) * q ** (jasny - .5); return Cialo(f0 * q, eta, a, t, .0022)
-def blat(r): f = np.array([92, 141, 187, 236, 318, 402, 487, 610, 770, 960, 1230, 1580, 2100, 2750]) * (1 + .03 * r.standard_normal(14)); return Cialo(f, .03, np.minimum(1, (f / 170) ** .8) * (f / 90) ** -.3, .13)
+def blat(r): f = np.array([92, 141, 187, 236, 318, 402, 487, 610, 770, 960, 1230, 1580, 2100, 2750]) * (1 + .03 * r.standard_normal(14)); return Cialo(f, .03, np.minimum(1, (f / 170) ** .8) * (f / 90) ** -.2, .11)
 def skrzynka(r, f0=260): f = f0 * np.array([1, 1.42, 1.9, 2.55, 3.1, 3.9, 4.8, 6.1, 7.7, 10]) * (1 + .03 * r.standard_normal(10)); return Cialo(f, .025, (f / f0) ** -.5, .14)
 def moneta(r, f0): q = np.array([1, 1.73, 2.33, 3.91, 4.11, 6.0, 6.3, 7.1]); return Cialo(f0 * q, .0011, np.array([1, .7, .9, .5, .6, .3, .35, .2]) * r.uniform(.6, 1, 8), .55, .003)
 
@@ -236,9 +237,16 @@ def ogranicz(x, prog=.84, kol=False):
     j = np.hanning(w + 2)[1:-1]; j /= j.sum(); g = np.convolve(np.pad(g, w // 2, mode='wrap' if kol else 'edge'), j, 'valid'); return x * g
 
 
-def zapisz(nazwa, x, petla=False, lufs=-18., vol=1., opis='', szczyt=-1.5, przytnij=True, zbij=6., **wiecej):
+def przeprobkuj(x, sr, kol):
+    """Zmiana próbkowania w dziedzinie widma; pętla musi mieć długość podzielną przez SR / sr."""
+    n = x.shape[-1]; q = 3 if sr == 32000 else 2; m = n if kol else -(-n // (3 * q)) * 3 * q + 3 * q * 80; k = m * sr // SR; assert m * sr % SR == 0 or not kol
+    X = np.fft.rfft(x, m)[..., :k // 2 + 1]; f = np.linspace(0, 1, X.shape[-1]); return np.fft.irfft(X * np.clip((1 - f) / .06, 0, 1), k) * (k / m)
+
+
+def zapisz(nazwa, x, petla=False, lufs=-18., vol=1., opis='', szczyt=-1.5, przytnij=True, zbij=6., sr=SR, mono=False, **wiecej):
     """Wyrównuje, wygładza końce i zapisuje. zbij: ile dB szczytów wolno ograniczyć."""
     x = np.asarray(x, float); kol = petla
+    if mono and x.ndim > 1: x = x.sum(0) * .7071
     if petla: x = filtr(x - x.mean(-1, keepdims=True), HP(24), kol=True)
     else:
         x = filtr(x, HP(26))
@@ -246,12 +254,13 @@ def zapisz(nazwa, x, petla=False, lufs=-18., vol=1., opis='', szczyt=-1.5, przyt
             a = np.abs(np.atleast_2d(x)).max(0); g = a.max() * db(-62); k = np.nonzero(a > g)[0]; x = x[..., max(0, k[0] - 24):min(x.shape[-1], k[-1] + 480)]
         m = min(48, x.shape[-1] // 8); x[..., :m] *= np.linspace(0, 1, m) ** 2; m = min(N(.03), x.shape[-1] // 4); x[..., -m:] *= (np.cos(np.linspace(0, np.pi, m)) + 1) / 2
     g = db(lufs - glosnosc(x, chwilowa=not petla or lufs > -21 and x.ndim < 2)); p = db(szczyt); m = np.abs(x).max(); g = min(g, p * db(zbij) / m); x = ogranicz(x * g, p * .98, kol)
+    if sr != SR: x = przeprobkuj(x, sr, petla)
     if not petla: x = x - np.atleast_2d(x).mean() * np.clip(np.minimum(np.arange(x.shape[-1]), x.shape[-1] - 1 - np.arange(x.shape[-1])) / 48, 0, 1)
     r = los('dither' + nazwa); y = x * 32767 + (r.random(x.shape) - r.random(x.shape)) * (1 if petla else (np.abs(x) > 0)); y = np.clip(np.round(y), -32767, 32767).astype('<i2')
     if not petla: y[..., 0] = 0; y[..., -1] = 0
     os.makedirs(WYJ, exist_ok=True)
-    with wave.open(os.path.join(WYJ, f'S_{nazwa}.wav'), 'wb') as w: w.setnchannels(1 if x.ndim < 2 else x.shape[0]); w.setsampwidth(2); w.setframerate(SR); w.writeframes(y.T.tobytes())
-    SPIS[nazwa] = {'petla': bool(petla), 'glosnosc': vol, 'opis': opis, 'czas': round(x.shape[-1] / SR, 3), 'kanaly': 1 if x.ndim < 2 else x.shape[0], **wiecej}
+    with wave.open(os.path.join(WYJ, f'S_{nazwa}.wav'), 'wb') as w: w.setnchannels(1 if x.ndim < 2 else x.shape[0]); w.setsampwidth(2); w.setframerate(sr); w.writeframes(y.T.tobytes())
+    SPIS[nazwa] = {'petla': bool(petla), 'glosnosc': vol, 'opis': opis, 'czas': round(x.shape[-1] / sr, 3), 'probkowanie': sr, 'kanaly': 1 if x.ndim < 2 else x.shape[0], **wiecej}
 
 
 def dzwiek(nazwa, opis, dzial='efekty', warianty=0, **k):
@@ -269,7 +278,7 @@ def klik(r, f0=3200, eta=.012, tau=.00012, dl=.12, baza=None, n=11):
 
 
 def stuk_drewno(r, sila=1., tau=.0022):
-    b = np.zeros(N(.3)); dodaj(b, blat(r).ir(r, tau), 0, sila); dodaj(b, styk(r, .0008, 900, .014), 0, .6 * sila); return b
+    b = np.zeros(N(.3)); dodaj(b, blat(r).ir(r, tau), 0, sila); dodaj(b, styk(r, .0006, 1300, .012), 0, 1.5 * sila); return b
 
 
 def papier(n, r, ruch, jasny=3800):
@@ -287,7 +296,7 @@ def moneta_pada(r, f0, t0, b, podl, h=.22, sila=1., n=9):
     """Moneta odbija się coraz szybciej, na końcu drży na krawędzi."""
     m = moneta(r, f0); t = t0; d = h; g = sila; wz = [m.ir(r, .00006, .5) for _ in range(3)]; p = podl.ir(r, .0011)
     for i in range(n):
-        dodaj(b, wz[i % 3], t, g * r.uniform(.7, 1.1)); dodaj(b, p, t, g * .55); dodaj(b, styk(r, .0001, 6000, .004), t, g * .4); t += d * r.uniform(.9, 1.1); d *= .66; g *= .7
+        dodaj(b, wz[i % 3], t, g * r.uniform(.7, 1.1)); dodaj(b, p, t, g * .3); dodaj(b, styk(r, .0001, 6000, .004), t, g * .4); t += d * r.uniform(.9, 1.1); d *= .66; g *= .7
     return t
 
 
@@ -344,8 +353,8 @@ def _(r, i):
 
 def mlot(r, sila=1., dzwieczny=.6):
     """Stalowy młotek w stalową część na kowadełku, pod spodem ciężki stół."""
-    b = np.zeros(N(1.1)); g = Cialo(np.array([2650, 4300, 7100, 9900, 13800]) * r.uniform(.97, 1.03), .004, [.7, 1, .6, .5, .3], .35, .002); c = plyta(r, 880 * r.uniform(.92, 1.08), 16, .5, .007, .45, .45)
-    dodaj(b, g.ir(r, .00012), 0, .45 * dzwieczny); dodaj(b, c.ir(r, .00025), 0, 1.); dodaj(b, blat(r).ir(r, .0018), 0, 1.5 * sila); dodaj(b, styk(r, .0001, 3400, .009), 0, 1.6)
+    b = np.zeros(N(1.1)); g = Cialo(np.array([2650, 4300, 7100, 9900, 13800]) * r.uniform(.97, 1.03), .004, [.7, 1, .6, .5, .3], .35, .002); c = plyta(r, 880 * r.uniform(.92, 1.08), 16, .5, .0032, .15, .6, .0015)
+    dodaj(b, g.ir(r, .00006), 0, .9 * dzwieczny); dodaj(b, c.ir(r, .0001), 0, 1.9); dodaj(b, blat(r).ir(r, .0018), 0, .75 * sila); dodaj(b, styk(r, .0001, 3400, .009), 0, 1.6)
     for k in range(2): dodaj(b, c.ir(r, .0002), .038 + .03 * k + r.uniform(0, .012), .12 / (k + 1))
     return b
 
@@ -541,19 +550,19 @@ def _(r, n, T):
 
 @petla('rust', 'Odrdzewianie: twarda szczotka po chropawej stali, kwas syczy', 5, vol=.7, lufs=-22)
 def _(r, n, T):
-    v = .3 + .7 * suwy(n, r, 22, 1.2); c = plyta(r, 1450, 20, .4, .02, .3, .12); x = ziarna(n, r, 5200 * v, .9) * v; b = c.graj(x, r, True) * .32 + filtr(szum(n, r, gorka(4300, .8)) * v * (.7 + .3 * krzywa(n, r, 60)), HP(900), kol=True) * .32
+    v = .3 + .7 * suwy(n, r, 22, 1.2); c = plyta(r, 1450, 20, .4, .02, .3, .12); x = ziarna(n, r, 5200 * v, .9) * v; b = c.graj(x, r, True) * .14 + filtr(szum(n, r, gorka(4300, .8)) * v * (.7 + .3 * krzywa(n, r, 60)), HP(900), kol=True) * .32
     return poglos(b + filtr(ziarna(n, r, 1500, .8), BP(7800, .7), kol=True) * .3 + babelki(n, r, 60, .5, 1.6, True) * .25, .14, True)
 
 @petla('strip', 'Piaskarka: strumień powietrza i ziarna bijące w metal', 4, vol=.8, lufs=-20)
 def _(r, n, T):
-    m = 1 + .12 * krzywa(n, r, 7) + .06 * krzywa(n, r, 28); s = szum(n, r, lambda f: gorka(3400, 1.1)(f) + .5 * gorka(900, .8)(f) + .25 * gorka(9000, .5)(f)) * m; c = plyta(r, 1900, 16, .4, .02, .1, .08); return poglos(s * .6 + c.graj(ziarna(n, r, 9000, .9) * m, r, True) * .25 + szum(n, r, gorka(140, .6)) * .16 * m, .16, True)
+    m = 1 + .12 * krzywa(n, r, 7) + .06 * krzywa(n, r, 28); s = szum(n, r, lambda f: gorka(3400, 1.1)(f) + .5 * gorka(900, .8)(f) + .25 * gorka(9000, .5)(f)) * m; c = plyta(r, 1900, 16, .4, .02, .1, .08); return poglos(s * .6 + c.graj(ziarna(n, r, 9000, .9) * m, r, True) * .12 + szum(n, r, gorka(140, .6)) * .16 * m, .16, True)
 
 @petla('air', 'Sprężone powietrze: dmuchawa', 4, vol=.65, lufs=-22)
 def _(r, n, T): m = 1 + .14 * krzywa(n, r, 6) + .07 * krzywa(n, r, 22); return poglos(szum(n, r, lambda f: gorka(2300, .9)(f) + .4 * gorka(6500, .7)(f) + .3 * gorka(520, .6)(f)) * m + filtr(szum(n, r) * m, BP(1240, 14), kol=True) * .5, .15, True)
 
 def natrysk(r, n, T):
     m = 1 + .1 * krzywa(n, r, 9) + .05 * krzywa(n, r, 40); b = szum(n, r, lambda f: gorka(5600, .8)(f) + .35 * gorka(1700, .8)(f)) * m * .7 + filtr(ziarna(n, r, 2600 * np.maximum(.2, 1 + .5 * krzywa(n, r, 5)), 1), BP(3300, .6), kol=True) * .5
-    return poglos(b + harm(ton(48, T), [.09, .07, .05, .03, .02]) * (1 + .2 * krzywa(n, r, 2)), .14, True)
+    return poglos(b + harm(ton(48, T), [.04, .035, .025, .015, .01]) * (1 + .2 * krzywa(n, r, 2)), .14, True)
 petla('paint', 'Natrysk farby: mgła z dyszy, w tle sprężarka', 4, vol=.65, lufs=-22)(natrysk)
 petla('spray', 'To samo co paint, pod drugą nazwą', 4, vol=.65, lufs=-22)(natrysk)
 
@@ -592,12 +601,12 @@ def _(r, n, T): m = 1 + .16 * krzywa(n, r, 5) + .1 * krzywa(n, r, 24); return po
 @petla('bath', 'Kąpiel elektrolityczna: drobne pęcherzyki i transformator', 6, vol=.65, lufs=-24)
 def _(r, n, T):
     m = np.clip(1 + .35 * krzywa(n, r, 1.2), .2, 2.5); w = babelki(n, r, 260 * m, .45, 1.8, True) * .9 + babelki(n, r, 16 * m, 2, 6.5, True, .12) * 1.1; w = filtr(w, EQ(420, 5, .9), kol=True); h = np.tanh(2.2 * (np.sin(ton(50, T)) + .5 * np.sin(ton(100, T, .4)))) * .05 + harm(ton(100, T), [.05, .035, .022, .012, .009, .005])
-    return poglos(w * .5 + h * 1.1 + szum(n, r, gorka(7000, .7)) * .03 * m, .16, True)
+    return poglos(w * .6 + h * .4 + szum(n, r, gorka(7000, .7)) * .03 * m, .16, True)
 
 @petla('sharp', 'Ostrzenie na mokrym kamieniu: długie pociągnięcia', 6, vol=.65, lufs=-23)
 def _(r, n, T):
-    v = suwy(n, r, 10, .8, .08); k = np.sign(np.sin(np.pi * 10 * np.arange(n) / n)); c = Cialo(np.array([610, 1690, 3310, 5470, 8170]) * 1.02, .004, [.6, 1, .9, .6, .4], .4); x = szum(n, r) * v * (1 + .1 * krzywa(n, r, 80)) + .02 * ziarna(n, r, 4000 * v, .8)
-    s = zmienny(szum(n, r) * v, lambda t, f: np.exp(-.5 * (np.log2(f / (3300 + 1500 * np.sin(np.pi * 10 * t / T))) / .75) ** 2), kol=True); return poglos(s * .9 + c.graj(x, r, True) * .035 + babelki(n, r, 10 * v + .1, 1.5, 4, True) * .2 + filtr(szum(n, r, gorka(330, .6)) * v, LP(900), kol=True) * .08 * (1 + .2 * k), .2, True)
+    v = suwy(n, r, 10, .8, .08); k = np.sign(np.sin(np.pi * 10 * np.arange(n) / n)); c = Cialo(np.array([610, 1690, 3310, 5470, 8170]) * 1.02, .009, [.6, 1, .9, .6, .4], .15); x = szum(n, r) * v * (1 + .1 * krzywa(n, r, 80)) + .02 * ziarna(n, r, 4000 * v, .8)
+    s = zmienny(szum(n, r) * v, lambda t, f: np.exp(-.5 * (np.log2(f / (3300 + 1500 * np.sin(np.pi * 10 * t / T))) / .75) ** 2), kol=True); return poglos(s * .9 + c.graj(x, r, True) * .03 + babelki(n, r, 10 * v + .1, 1.5, 4, True) * .2 + filtr(szum(n, r, gorka(330, .6)) * v, LP(900), kol=True) * .08 * (1 + .2 * k), .2, True)
 
 @petla('sharp_wheel', 'Tarcza szlifierska z iskrami', 4, vol=.7, lufs=-20)
 def _(r, n, T): c = Cialo(np.array([880, 2420, 4740, 7830]), .003, [.5, 1, .8, .5], .4); m = np.clip(1 + .25 * krzywa(n, r, 2), .3, 2); p = ton(48, T); return poglos(harm(p, [.4, .3, .14, .1]) * .3 + szum(n, r, gorka(5200, .8)) * m * (1 + .25 * np.sin(p)) * .4 + c.graj(szum(n, r) * m, r, True) * .03 + filtr(ziarna(n, r, 900 * m, 1), HP(5000), kol=True) * .3, .18, True)
@@ -628,7 +637,7 @@ def _(r, n, T):
     for j in range(20): dodaj(b, w[2 * r.integers(3) + j % 2], j * .2, r.uniform(.9, 1.05), True)
     return poglos(b, .1, True)
 
-@dzwiek('water', 'Klepsydra: strużka, krople, na końcu dzwonek', vol=.75, lufs=-22)
+@dzwiek('water', 'Klepsydra: strużka, krople, na końcu dzwonek', sr=32000, vol=.75, lufs=-22)
 def _(r, i):
     n = N(6.6); v = obw(n, (0, 0), (.3, 1), (3.2, .8), (3.9, 0), (9, 0)); b = babelki(n, r, 120 * v + .01, 1.3, 4.5, wznos=.1) * .5 + filtr(szum(n, r, gorka(1900, 1)) * v, HP(400)) * .03
     for j in range(9): dodaj(b, babelki(N(.1), r, 28, 4, 7.5, wznos=.2) * 1.1, .4 + j * .42 + r.uniform(0, .1))
@@ -640,7 +649,7 @@ def _(r, i):
     for j, q in enumerate(t): dodaj(b, br[j % 4], q, r.uniform(.6, 1) * (1.4 if j % 4 == 0 else .8)); dodaj(b, br[(j + 1) % 4], q + .045, .25)
     c = plyta(r, 620, 10, .5, .02, .5, .12); dodaj(b, skrzyp(n, r, 26 * v, c, .1, chrop=.6) * v / 9, 0); dodaj(b, c.graj(ziarna(n, r, 300 * v / 9, .7), r), 0, .05); dodaj(b, dzwon(988).ir(r, .0003), 4.15, .9); return poglos(b, .25)
 
-@dzwiek('tower', 'Zegar z wieży: ciężki wychwyt kolebnika i dwa uderzenia dzwonu', vol=.85, lufs=-20)
+@dzwiek('tower', 'Zegar z wieży: ciężki wychwyt kolebnika i dwa uderzenia dzwonu', sr=32000, vol=.85, lufs=-20)
 def _(r, i):
     b = np.zeros(N(8.)); o = Cialo(np.array([78, 121, 176, 240, 330, 455, 640, 900]), .025, [1, .9, .8, .6, .5, .4, .3, .2], .3)
     for j in range(9):
@@ -659,7 +668,7 @@ def _(r, i):
     for j in range(5): dodaj(b, klik(r, 1800 + 160 * j, .025, .0003, .12, skrzynka(r, 500)), 3.05 + j * .12, .9 - .08 * j)
     return poglos(b, .2)
 
-@dzwiek('drone', 'Dron kurierski: dwa sygnały, rozruch czterech wirników, zawis', vol=.75, lufs=-20)
+@dzwiek('drone', 'Dron kurierski: dwa sygnały, rozruch czterech wirników, zawis', sr=32000, vol=.75, lufs=-20)
 def _(r, i):
     n = N(5.2); u = np.arange(n) / SR; b = np.zeros(n); e = obw(n, (0, 0), (.5, 0), (.7, .25), (1.7, 1), (4.2, 1), (5.1, 0)); sz = np.zeros(n)
     for k in range(4):
@@ -668,9 +677,9 @@ def _(r, i):
     for t, f in ((.08, 1568), (.22, 2093)): m = N(.09); q = np.arange(m) / SR; dodaj(b, (np.sin(PI2 * f * q) + .2 * np.sin(PI2 * 3 * f * q)) * np.clip(q / .003, 0, 1) * np.clip((.09 - q) / .01, 0, 1), t, .28)
     return poglos(np.pad(b, (0, N(.4))), .22)
 
-@dzwiek('holo', 'Holoprojektor: przetwornica wstaje, obraz drży szklanymi tonami', vol=.65, lufs=-22)
+@dzwiek('holo', 'Holoprojektor: przetwornica wstaje, obraz drży szklanymi tonami', sr=32000, vol=.65, lufs=-22)
 def _(r, i):
-    n = N(5.); u = np.arange(n) / SR; e = obw(n, (0, 0), (.05, .6), (.9, 1), (3.6, 1), (4.5, 0)); d = .3 * krzywa(n, r, 4); h = harm(PI2 * 100 * u + d, [.5, .4, .3, .25, .2, .12, .1, .06]) * .2 * e; w = np.sin(faza(300 + 7600 * np.clip(u / .8, 0, 1) ** .5)) * obw(n, (0, 0), (.05, .1), (.6, .05), (.85, 0), (9, 0))
+    n = N(5.); u = np.arange(n) / SR; e = obw(n, (0, 0), (.05, .6), (.9, 1), (3.6, 1), (4.5, 0)); d = .3 * krzywa(n, r, 4); h = harm(PI2 * 100 * u + d, [.5, .4, .3, .25, .2, .12, .1, .06]) * .07 * e; w = np.sin(faza(300 + 7600 * np.clip(u / .8, 0, 1) ** .5)) * obw(n, (0, 0), (.05, .1), (.6, .05), (.85, 0), (9, 0))
     b = h + w; l = np.zeros(n)
     for k, m in enumerate((72, 79, 74, 83, 81, 86, 79)): c = Cialo(hz(m) * np.array([1, 2.32, 4.25, 6.63]), .0004, [1, .4, .25, .12], 1.4, .004); dodaj(l, c.ir(r, .0008), .5 + k * .37 + r.uniform(0, .05), .35)
     b += l * (1 + .3 * np.sin(PI2 * 11 * u)); b += filtr(ziarna(n, r, 60 * e, 1.1), BP(6000, .9)) * .5 + szum(n, r, gorka(8000, .5)) * .02 * e * (1 + .5 * np.sin(PI2 * 100 * u)); return poglos(np.pad(b, (0, N(.6))), .35, rt=.7, klucz='wibr')
@@ -693,13 +702,13 @@ def _(r, i):
     for j in range(9): dodaj(b, tykniecie(r, j % 2 == 0, k, 3100), j * .14, .45)
     t = 1.3; dodaj(b, klik(r, 1200, .014, .0003, .2, None, 13), t, 1); dodaj(b, sprezyna(r, 130, 1.1), t + .004, .9); dodaj(b, o.ir(r, .0009), t + .03, 1.2); dodaj(b, stuk_drewno(r, 1.4, .003), t + .03); dodaj(b, o.ir(r, .0006), t + .1, .4); dodaj(b, dzwon(2093, 2).ir(r, .0001), t + .05, 1); n = N(.16); dodaj(b, filtr(ziarna(n, r, 700 * obw(n, (0, 1), (.16, 0)), .8), BP(3400, .7)), t + .05, .4); return poglos(b, .22)
 
-@dzwiek('flame', 'Lampa naftowa: zapałka, knot się zajmuje, płomień uspokaja się pod szkłem', vol=.65, lufs=-23)
+@dzwiek('flame', 'Lampa naftowa: zapałka, knot się zajmuje, płomień uspokaja się pod szkłem', sr=32000, vol=.65, lufs=-23)
 def _(r, i):
     n = N(4.8); z = obw(n, (0, 0), (.03, 1), (.2, .6), (.5, .25), (1, .1), (4.8, 0)); g = obw(n, (0, 0), (.6, 0), (.8, 1), (1.3, .5), (3.8, .4), (4.7, 0)); m = np.clip(1 + .5 * krzywa(n, r, 9), .1, 3)
     b = filtr(ziarna(n, r, 5000 * obw(n, (0, 0), (.02, 1), (.14, .8), (.18, 0), (9, 0)), .8), BP(3600, .8)) * .9 + szum(n, r, gorka(2600, 1.2)) * z * .3 + szum(n, r, gorka(210, .9)) * g * m * .5 + szum(n, r, gorka(900, .8)) * g * m * .12 + filtr(ziarna(n, r, 22 * g, .9), BP(2600, .8)) * .8
     dodaj(b, Cialo([1900, 4100, 6900, 9800], .0025, [1, .7, .5, .3], .35, .002).ir(r, .0002), 1.35, .35); return poglos(np.pad(b, (0, N(.3))), .2)
 
-@dzwiek('fan', 'Wentylator stołowy: pstryk, rozruch, śmigło i brzęczenie osłony', vol=.7, lufs=-21)
+@dzwiek('fan', 'Wentylator stołowy: pstryk, rozruch, śmigło i brzęczenie osłony', sr=32000, vol=.7, lufs=-21)
 def _(r, i):
     n = N(5.2); u = np.arange(n) / SR; o = 1 - np.exp(-np.maximum(0, u - .1) / .9); o *= np.interp(u, [4, 5.2], [1, .45]); p = faza(o * 23.5); e = o ** 2 * np.interp(u, [3.9, 5.1], [1, 0]); lop = .55 + .45 * np.sin(4 * p) ** 1 + .12 * np.sin(p)
     b = szum(n, r, lambda f: gorka(420, 1.1)(f) + .3 * gorka(1900, 1)(f)) * lop * e * .5 + harm(4 * p, [.5, .3, .15, .08]) * e * .3 + harm(PI2 * 100 * u, [.3, .22, .14, .1, .07, .05]) * .16 * np.clip((u - .1) / .1, 0, 1) * np.interp(u, [4.2, 4.6], [1, 0])
@@ -712,12 +721,12 @@ def _(r, i):
     for q in range(22): dodaj(b, tykniecie(r, q % 2 == 0, k, 3000), .02 + q * .2, .22)
     return poglos(b, .28)
 
-@dzwiek('radio', 'Radio lampowe: pstryk, lampy, gwizd stacji i kawałek nocnej orkiestry', vol=.75, lufs=-21)
+@dzwiek('radio', 'Radio lampowe: pstryk, lampy, gwizd stacji i kawałek nocnej orkiestry', sr=32000, vol=.75, lufs=-21)
 def _(r, i):
     n = N(6.4); u = np.arange(n) / SR; m = np.zeros(n)
-    for t, q, d in ((1.5, 38, .9), (2.4, 43, .9), (3.3, 36, .9), (4.2, 41, 1.6)): dodaj(m, kontrabas(q, d, .8, r), t, .7)
+    for t, q, d in ((1.5, 38, .9), (2.4, 43, .9), (3.3, 36, .9), (4.2, 41, 1.6)): dodaj(m, kontrabas(q, d, .8, r), t, .3)
     for t, a in ((1.5, (60, 65, 69)), (2.1, (60, 65, 69)), (2.4, (59, 65, 69)), (3.3, (59, 62, 67)), (3.9, (59, 62, 67)), (4.2, (57, 60, 64))): [dodaj(m, fortepian(q, 1., .55, r), t, .35) for q in a]
-    m[:] += trabka(n, [(1.8, .5, 72), (2.3, .25, 74), (2.55, .8, 77), (3.45, .4, 76), (3.85, .3, 74), (4.2, 1.3, 71)], r, .9) * .8; gl = np.interp(u, [1.1, 1.7], [0, 1]) * np.interp(u, [5.4, 6.2], [1, 0]); x = np.tanh(1.6 * m / np.abs(m).max()) * gl
+    m[:] += trabka(n, [(1.8, .5, 72), (2.3, .25, 74), (2.55, .8, 77), (3.45, .4, 76), (3.85, .3, 74), (4.2, 1.3, 71)], r, .9) * 1.3; gl = np.interp(u, [1.1, 1.7], [0, 1]) * np.interp(u, [5.4, 6.2], [1, 0]); x = np.tanh(1.6 * m / np.abs(m).max()) * gl
     s = (szum(n, r, gorka(1700, 1.3)) * .16 + filtr(ziarna(n, r, 90, 1.2), BP(1800, .5)) * .35) * np.interp(u, [.25, .5, 1.3, 1.8, 5.6, 6.3], [0, 1, 1.1, .16, .16, 0]); g = np.sin(faza(np.interp(u, [.5, 1.05, 1.45], [2600, 900, 60]))) * obw(n, (0, 0), (.5, 0), (.6, .12), (1.3, .1), (1.5, 0), (9, 0)); h = harm(PI2 * 100 * u, [.03, .02, .015, .01]) * np.interp(u, [.3, .8, 5.8, 6.3], [0, 1, 1, 0])
     b = filtr(x + s + g, HP(190), LP(3400), EQ(900, 4, .8), EQ(2400, 3, 2)); b = b + h; b = np.tanh(b * 1.1); b += splot(b, skrzynka(r, 180).ir(r, .0003)) * .05; dodaj(b, klik(r, 1300, .03, .0005, .15, skrzynka(r, 260)), .02, .7); return poglos(b, .2)
 
@@ -743,7 +752,7 @@ MELODIA = [(72, 0), (76, .3), (79, .6), (84, .9), (83, 1.2), (79, 1.5), (76, 1.8
 def zab_grzebienia(m, r, dl=1.8):
     f = hz(m); c = jezyczek(f, .00001, 1, 1.); c.t = np.array([dl * (700 / f) ** .3, .11, .035, .015])[:len(c.f)]; c.a = np.array([1, .34, .16, .08])[:len(c.f)]; x = c.ir(r, .00012, .15); dodaj(x, styk(r, .0001, 5500, .005), 0, .3); return x
 
-@dzwiek('musicbox', 'Pozytywka: stalowy grzebień w drewnianym pudełku, melodia zwalnia na końcu', vol=.7, lufs=-21)
+@dzwiek('musicbox', 'Pozytywka: stalowy grzebień w drewnianym pudełku, melodia zwalnia na końcu', sr=32000, vol=.7, lufs=-21)
 def _(r, i):
     b = np.zeros(N(7.2)); s = skrzynka(r, 480); zw = lambda t: t + .055 * max(0, t - 2.4) ** 2
     for m, t in MELODIA: dodaj(b, zab_grzebienia(m + 7, r), .12 + zw(t), r.uniform(.8, 1.05))
@@ -754,7 +763,7 @@ def _(r, i):
 def _(r, i):
     n = N(3.9); u = np.arange(n) / SR; v = np.interp(u, [0, .25, 2.4, 3.8], [.15, 1, .75, .06]); g = np.interp(u, [0, .1, 3.2, 3.85], [0, 1, .5, 0]); bl = plyta(r, 760, 20, .4, .012, .4, .12, .002); q = co(n, r, 74 * v + 3, .04); b = bl.graj(impulsy(n, q, .6 + .3 * r.standard_normal(len(q))), r) * g
     p = faza(410 * v + 20); b += harm(p, [.3, .2, .16, .08, .05]) * g * .3 * (1 + .3 * krzywa(n, r, 20)) + blat(r).graj(ziarna(n, r, 260 * v, .7), r) * g * .3 + filtr(szumpas(n, r, 1500, .9) * g * v, HP(300)) * .05; b = np.pad(b, (0, N(.6)))
-    for t, d in ((.45, .14), (.68, .26)): m = N(d); z = np.arange(m) / SR; f = 480 * (1 + .05 * np.exp(-z * 40)); x = np.tanh(3 * harm(faza(f, m), [1, .6, .4, .3])) * np.clip(z / .012, 0, 1) * np.clip((d - z) / .03, 0, 1); dodaj(b, filtr(x, BP(1150, 1.2), EQ(2300, 6, 2)), t, .35)
+    for t, d in ((.45, .14), (.68, .26)): m = N(d); z = np.arange(m) / SR; f = 480 * (1 + .05 * np.exp(-z * 40)); x = np.tanh(3 * harm(faza(f, m), [1, .6, .4, .3])) * np.clip(z / .012, 0, 1) * np.clip((d - z) / .03, 0, 1); dodaj(b, filtr(x, BP(1150, 1.2), EQ(2300, 6, 2)), t, .9)
     return poglos(b, .22)
 
 def klinga(r, f0): return Cialo(f0 * np.array([1, 1.58, 2.756, 3.62, 5.404, 6.9, 8.933, 11.1]), .0005, [.35, .4, .9, .6, 1, .6, .7, .4], 2.2, .0012)
@@ -799,7 +808,7 @@ def _(r, i):
     n = N(3.6); u = np.arange(n) / SR; v = np.interp(u, [0, .25, 2.6, 3.5], [0, 1, .85, 0]); o = v * np.maximum(.1, 1 + .5 * np.sin(PI2 * 1.6 * u) + .3 * krzywa(n, r, 7)); lod = Cialo(np.array([2900, 3850, 5100, 6600, 8400, 10900]), .006, [1, .8, .8, .5, .4, .2], .08); wia = skrzynka(r, 190); zi = ziarna(n, r, 85 * o, 1.); b = lod.graj(zi, r, rozrzut=.6) * .8 + wia.graj(zi, r) * .5 + filtr(ziarna(n, r, 1500 * o, .8), BP(3800, .5)) * .3 + filtr(szum(n, r, gorka(700, 1)) * o, HP(150)) * .07
     b += plyta(r, 900, 10, .5, .02, .5, .08).graj(impulsy(n, co(n, r, 11 * v + .01, .05), .5), r) * .5 + skrzyp(n, r, 45 + 12 * np.sin(PI2 * 1.6 * u), wia, .08) * o; b = np.pad(b, (0, N(1.6))); dodaj(b, dzwon(1568, 2).ir(r, .0002), 3.35, .6); return poglos(b, .2)
 
-@dzwiek('skate', 'Wrotka: odepchnięcia, kółka na bruku, łożyska', vol=.75, lufs=-21)
+@dzwiek('skate', 'Wrotka: odepchnięcia, kółka na bruku, łożyska', sr=32000, vol=.75, lufs=-21)
 def _(r, i):
     n = N(4.2); u = np.arange(n) / SR; v = .35 + .65 * np.exp(-((u - .3) % 1.15) * 1.1); v *= np.interp(u, [0, .15, 3.4, 4.1], [0, 1, 1, 0]); w = blat(r); b = filtr(w.graj(ziarna(n, r, 1500 * v, .7) * v, r), EQ(300, 4, .8)) * .22 + szum(n, r, lambda f: gorka(520, .9)(f) + .35 * gorka(2100, .8)(f)) * v ** 1.5 * .28 * (1 + .2 * krzywa(n, r, 25)) + harm(faza(1150 * v), [.06, .03, .015]) * v ** 2 * (1 + .4 * krzywa(n, r, 12))
     c = plyta(r, 1050, 12, .5, .014, .5, .12)
@@ -822,13 +831,13 @@ def _(r, i):
     for j in range(11): dodaj(b, klik(r, 4100, .009, .0001, .12, plyta(r, 1700, 6, .6, .01, .4, .1)), .42 + j * .068 + r.uniform(-.004, .004), .8)
     dodaj(b, klik(r, 2300, .008, .0002, .25, None, 13), 1.33, 1); dodaj(b, pret(2100, .0025, .5).ir(r, .0002), 1.33, .5); return poglos(b, .16)
 
-@dzwiek('vise', 'Imadło: śruba trapezowa skrzypi coraz niżej, szczęki siadają', vol=.85, lufs=-20)
+@dzwiek('vise', 'Imadło: śruba trapezowa skrzypi coraz niżej, szczęki siadają', sr=32000, vol=.85, lufs=-20)
 def _(r, i):
     b = np.zeros(N(2.9)); c = Cialo(np.array([310, 470, 690, 980, 1370, 1900, 2600, 3500]), .012, [1, .9, .8, .7, .6, .4, .3, .2], .15)
     for j in range(7): n = N(.17); dodaj(b, skrzyp(n, r, obw(n, (0, 95 + 9 * j), (.17, 60 + 9 * j)), c, .5) * np.sin(np.linspace(0, np.pi, n)) ** .6, .02 + j * .23, .45 + .07 * j); dodaj(b, klik(r, 1100, .015, .0005, .15), .19 + j * .23, .2)
     t = 1.72; dodaj(b, c.ir(r, .0012), t, 1.6); dodaj(b, Cialo([118, 171, 260, 390], .02, None, .25).ir(r, .003), t, 2); dodaj(b, stuk_drewno(r, 2, .004), t); dodaj(b, pret(1240, .004, .5).ir(r, .0004), t + .13, .4); dodaj(b, klik(r, 1300, .01, .0004), t + .14, .5); return poglos(b, .26)
 
-@dzwiek('kot', 'Kot mruczy: wdech i wydech, na końcu pytające mrrau', vol=.6, lufs=-24)
+@dzwiek('kot', 'Kot mruczy: wdech i wydech, na końcu pytające mrrau', sr=32000, vol=.6, lufs=-24)
 def _(r, i):
     n = N(5.2); u = np.arange(n) / SR; fz = np.sin(PI2 * u / 1.5); f = 25.5 + 1.6 * np.tanh(3 * fz) + .4 * krzywa(n, r, 6); a = (.75 + .25 * np.tanh(4 * fz)) * (1 - .85 * np.exp(-((fz) / .16) ** 2)) * np.interp(u, [0, .25, 3.7, 4.3], [0, 1, 1, 0]); t = np.interp(np.arange(1, int(f.sum() / SR)), np.cumsum(f) / SR, u); x = impulsy(n, t, 1 + .15 * r.standard_normal(len(t)))
     gard = Cialo([72, 148, 236, 410, 690, 1150, 1900], .35, [1, .9, .7, .5, .35, .2, .1], .05); b = gard.graj(x, r) * a + szum(n, r, gorka(520, 1.2)) * a * (.3 + .7 * splot(x, zanik(N(.03), .025))) * .16
@@ -856,7 +865,7 @@ def _(r, i):
     for j in range(4): dodaj(b, klik(r, 2700 + 200 * j, .025, .0002, .1, o), j * .28, .8); dodaj(b, Cialo(np.array([1, 2.3, 4.1, 6.2]) * (2100 + 190 * j), .0016, [1, .5, .3, .2], .5, .003).ir(r, .0004), j * .28 + .03, .3)
     return poglos(b, .22)
 
-@dzwiek('gramofon', 'Gramofon: igła w rowku, trzaski, stara trąbka przez tubę', vol=.7, lufs=-22)
+@dzwiek('gramofon', 'Gramofon: igła w rowku, trzaski, stara trąbka przez tubę', sr=32000, vol=.7, lufs=-22)
 def _(r, i):
     n = N(6.6); u = np.arange(n) / SR; m = trabka(n, [(1., .42, 69), (1.42, .4, 72), (1.85, .85, 76), (2.75, .3, 75), (3.05, .4, 72), (3.5, .42, 69), (3.95, .3, 68), (4.3, 1.4, 69)], r, 1.)
     for t, a in ((1., (57, 60, 64)), (1.85, (56, 62, 64)), (2.75, (55, 60, 64)), (3.5, (53, 57, 62)), (3.95, (52, 56, 62)), (4.3, (45, 57, 60))): [dodaj(m, fortepian(q, 1.1, .5, r), t, .3) for q in a]
@@ -871,17 +880,17 @@ def neon_brzek(r, n, p100):
 def stereo(x, p):
     a = (np.clip(p, -1, 1) + 1) * np.pi / 4; return np.array([np.cos(a) * x, np.sin(a) * x]) * 1.2
 
-@dzwiek('deszcz', 'Tło: deszcz za szybą, krople na parapecie, rynna', 'tla', petla=True, vol=.55, lufs=-27, szczyt=-6)
+@dzwiek('deszcz', 'Tło: deszcz za szybą, krople na parapecie, rynna', 'tla', petla=True, sr=32000, mono=True, vol=.55, lufs=-27, szczyt=-6)
 def _(r, i):
     T = 34; n = N(T); b = szum(n, r, lambda f: gorka(420, 1.2)(f) + .22 * gorka(2400, 1.2)(f), 2) * .34 * np.clip(1 + .1 * krzywa(n, r, .25), .6, 1.5); b = filtr(b, LP(4200), kol=True)
     szyba = [Cialo(np.array([410, 690, 1040, 1520, 2150, 3000, 4100]) * r.uniform(.92, 1.08), .02, [1, .9, .8, .6, .5, .35, .2], .06) for _ in range(4)]; par = plyta(r, 760, 14, .4, .02, .5, .07)
-    for k, c in enumerate(szyba): b += stereo(c.graj(ziarna(n, r, 26, .75), r, True), (-.8, -.3, .3, .8)[k]) * .11
-    b += stereo(par.graj(ziarna(n, r, 7, .8), r, True), .35) * .13; b += np.array([filtr(ziarna(n, r, 420, .6), BP(2900, .6), LP(5000), kol=True) for _ in (0, 1)]) * .1
+    for k, c in enumerate(szyba): b += stereo(c.graj(ziarna(n, r, 26, .75), r, True), (-.8, -.3, .3, .8)[k]) * .3
+    b += stereo(par.graj(ziarna(n, r, 7, .8), r, True), .35) * .3; b += np.array([filtr(ziarna(n, r, 420, .6), BP(2900, .6), LP(5000), kol=True) for _ in (0, 1)]) * .1
     t = np.cumsum(r.uniform(.33, .62, 100)); t = t[t < T - .1]
-    for q in t: dodaj(b, stereo(babelki(N(.14), r, 30, 3, 6.5, wznos=.2) + .3 * babelki(N(.14), r, 60, 1.5, 3), -.55), q, .22, True)  # krople z rynny do kałuży
+    for q in t: dodaj(b, stereo(babelki(N(.14), r, 30, 3, 6.5, wznos=.2) + .3 * babelki(N(.14), r, 60, 1.5, 3), -.55), q, .3, True)  # krople z rynny do kałuży
     b += stereo(babelki(n, r, 45 * np.clip(1 + .4 * krzywa(n, r, .6), .2, 3), 1.6, 5, True), -.6) * .05; h = pokoj(stereo=True); return b * .8 + .3 * splot(b, h, True)
 
-@dzwiek('ulica', 'Tło: miasto nocą z daleka, auta po mokrym asfalcie, wiadukt', 'tla', petla=True, vol=.45, lufs=-30, szczyt=-6)
+@dzwiek('ulica', 'Tło: miasto nocą z daleka, auta po mokrym asfalcie, wiadukt', 'tla', petla=True, sr=32000, mono=True, vol=.45, lufs=-30, szczyt=-6)
 def _(r, i):
     T = 40; n = N(T); u = np.arange(n) / SR; b = szum(n, r, lambda f: gorka(85, .9)(f) + .25 * gorka(320, .9)(f), 2) * .3 * np.clip(1 + .18 * krzywa(n, r, .15), .5, 2)
     for t0, w, s, g in ((5, 2.4, 1, .5), (13.5, 3.2, -1, .34), (22, 2., 1, .6), (31, 2.8, -1, .42), (35.5, 3.6, 1, .24)):  # przejazdy: szum opon jaśnieje w najbliższym punkcie
@@ -890,13 +899,13 @@ def _(r, i):
     for k, z in enumerate(q): dodaj(x, c.ir(r, .006), 16.5 + z, .5 * np.exp(-((z - 1.7) / 1.4) ** 2), True)  # kolej na wiadukcie
     d = u - 18.2; x += szum(n, r, gorka(120, .8)) * np.exp(-(d / 2.2) ** 2) * .3; b += stereo(x, -.3) * .5; b += np.array([babelki(n, r, 5, 1.5, 4, True) for _ in (0, 1)]) * .02; b = filtr(b, LP(2300), kol=True); return b * .75 + .45 * splot(b, pokoj(1.4, (14, 30, 12), True, .3, 'ulica2'), True)
 
-@dzwiek('neon', 'Tło: brzęczenie neonu, czasem mrugnie', 'tla', petla=True, vol=.25, lufs=-30, szczyt=-6)
+@dzwiek('neon', 'Tło: brzęczenie neonu, czasem mrugnie', 'tla', petla=True, sr=32000, mono=True, vol=.25, lufs=-30, szczyt=-6)
 def _(r, i):
     T = 30; n = N(T); z = np.ones(n); u = np.arange(n) / SR
     for t in (7.2, 7.42, 19.6, 24.1, 24.19, 24.4): z *= 1 - .75 * np.exp(-((u - t) / .028) ** 2)
     m = 1 + .06 * krzywa(n, r, .6); b = neon_brzek(r, n, ton(100, T, .15 * krzywa(n, r, .5))) * z * m; q = np.array([7.2, 7.42, 19.6, 24.1, 24.19, 24.4]); b += filtr(impulsy(n, q + .02, .8) + ziarna(n, r, 40 * (1 - z), .8), BP(4200, .7), kol=True) * .7; b += harm(ton(50, T), [.1, .02]); return poglos(b, .2, True)
 
-@dzwiek('pomieszczenie', 'Tło: cisza lombardu, lodówka zza ściany, drewno pracuje', 'tla', petla=True, vol=.4, lufs=-34, szczyt=-9)
+@dzwiek('pomieszczenie', 'Tło: cisza lombardu, lodówka zza ściany, drewno pracuje', 'tla', petla=True, sr=32000, mono=True, vol=.4, lufs=-34, szczyt=-9)
 def _(r, i):
     T = 32; n = N(T); b = szum(n, r, lambda f: gorka(95, 1.1)(f) + .2 * gorka(480, 1.3)(f) + .025 * gorka(3500, 1)(f), 2) * .3 * (1 + .06 * krzywa(n, r, .2)); a = .6 + .4 * np.tanh(3 * np.sin(PI2 * np.arange(n) / n + .5)); h = harm(ton(50, T), [.2, .3, .06, .1, .02, .04]) * (1 + .1 * np.sin(ton(1.5, T))); b += stereo(h * a, .6) * .22; s = skrzynka(r, 150); m = N(.4)
     for t, p, g in ((3.1, -.6, .5), (11.7, .4, .3), (12., .4, .2), (20.4, -.2, .45), (27.3, .7, .3)): dodaj(b, stereo(s.ir(r, .003) * .5, p), t, g * .5, True); dodaj(b, stereo(skrzyp(m, r, obw(m, (0, 28), (.4, 14)), s, .2), p), t, g * .3, True)
@@ -957,7 +966,7 @@ def poduszka(nuty, dl, r, n):
 
 # ---------- muzyka ----------
 class Utwor:
-    def __init__(s, tempo, takty, r, swing=.62): s.b = 60 / tempo; s.T = takty * 4 * s.b; s.n = N(s.T); s.r = r; s.sw = swing; s.takty = takty; s.sucho = np.zeros((2, s.n)); s.hala = np.zeros((2, s.n))
+    def __init__(s, tempo, takty, r, swing=.62): n = takty * 240 / tempo * SR; s.n = int(round(n / 24576)) * 24576; s.T = s.n / SR; s.b = s.T / takty / 4; s.r = r; s.sw = swing; s.takty = takty; s.sucho = np.zeros((2, s.n)); s.hala = np.zeros((2, s.n))
     def t(s, u): c = np.floor(u); f = u - c; return (c + (f / .5 * s.sw if f <= .5 else s.sw + (f - .5) / .5 * (1 - s.sw))) * s.b
     def graj(s, x, u, g, pan=0., mokro=.2, luz=.006, prosto=False):
         t = (u * s.b if prosto else s.t(u)) + s.r.normal(0, luz); y = x if x.ndim > 1 else stereo(x, pan); dodaj(s.sucho, y, t, g, True); dodaj(s.hala, y, t, g * mokro, True)
@@ -986,7 +995,7 @@ def chodzony(u, akordy, r):
 
 MOLL, DUR, SEPT, POL = (0, 3, 7, 10), (0, 4, 7, 9), (0, 4, 7, 10), (0, 3, 6, 10)
 
-@dzwiek('muzyka_nocna_zmiana', 'Muzyka: wolna ballada d-moll, trąbka z tłumikiem, elektryczne pianino, kontrabas, miotełki', 'muzyka', petla=True, vol=.5, lufs=-21, szczyt=-2)
+@dzwiek('muzyka_nocna_zmiana', 'Muzyka: wolna ballada d-moll, trąbka z tłumikiem, elektryczne pianino, kontrabas, miotełki', 'muzyka', petla=True, sr=32000, vol=.5, lufs=-21, szczyt=-2)
 def _(r, i):
     U = Utwor(62, 24, r, .64); A = [(38, (53, 57, 60, 64), MOLL), (34, (50, 57, 60, 64), DUR), (40, (55, 58, 62, 69), POL), (33, (55, 61, 65, 70), SEPT), (38, (53, 57, 60, 64), MOLL), (31, (53, 57, 59, 64), SEPT), (34, (50, 57, 60, 65), DUR), (33, (55, 61, 65, 72), SEPT)]
     B = [(31, (53, 58, 62, 69), MOLL), (36, (52, 58, 62, 69), SEPT), (41, (52, 57, 60, 67), DUR), (34, (50, 57, 60, 64), DUR), (40, (50, 55, 58, 64), POL), (33, (49, 55, 58, 64), SEPT), (38, (53, 57, 60, 64), MOLL), (33, (49, 55, 60, 65), SEPT)]
@@ -1001,9 +1010,9 @@ def _(r, i):
         q5 = p + 7 if p + 7 <= 45 else p - 5; nast = W[(j + 1) % 24][0]; U.graj(kontrabas(p, U.b * 1.9, .8, r), u, .62, 0, .07); U.graj(kontrabas(q5 if sk is not POL else p + 6, U.b * (.95 if j % 2 else 1.6), .66, r), u + 2, .58, 0, .07)
         if j % 2: U.graj(kontrabas(nast + (1 if j % 4 == 1 else -1), U.b * .85, .62, r), u + 3, .55, 0, .07)
     for u, m in chodzony(32, B, r): U.graj(kontrabas(m, U.b * .95, r.uniform(.66, .8), r), u, .55, 0, .07)
-    U.solo([(1, 1, 69), (2, .5, 72), (2.5, 2.6, 76), (5.5, .5, 74), (6, 1.6, 72), (8.5, .5, 70), (9, 1, 74), (10, .5, 72), (10.5, 1.3, 70), (12.5, .5, 69), (13, 2.2, 65), (17, 1, 69), (18, .5, 72), (18.5, 1.6, 77), (20.5, .5, 76), (21, 1.6, 74), (23, .5, 71), (23.5, .5, 72), (24, 2.6, 74), (28.5, .5, 72), (29, .5, 73), (29.5, 1.8, 70)], 'trabka', .5, .18, .55)
+    U.solo([(1, 1, 69), (2, .5, 72), (2.5, 2.6, 76), (5.5, .5, 74), (6, 1.6, 72), (8.5, .5, 70), (9, 1, 74), (10, .5, 72), (10.5, 1.3, 70), (12.5, .5, 69), (13, 2.2, 65), (17, 1, 69), (18, .5, 72), (18.5, 1.6, 77), (20.5, .5, 76), (21, 1.6, 74), (23, .5, 71), (23.5, .5, 72), (24, 2.6, 74), (28.5, .5, 72), (29, .5, 73), (29.5, 1.8, 70)], 'trabka', .27, .18, .55)
     U.solo([(32.5, .5, 74), (33, .5, 77), (33.5, .5, 81), (34, 1.2, 79), (35.5, .5, 77), (36, .5, 76), (36.5, .5, 74), (37, 1.5, 69), (40.5, .5, 72), (41, .5, 76), (41.5, .5, 79), (42, .5, 81), (42.5, 1.6, 84), (45, .5, 81), (45.5, .5, 79), (46, 1.6, 76), (48.5, .5, 74), (49, .5, 70), (49.5, .5, 67), (50, 1, 69), (51, .5, 70), (52, .5, 73), (52.5, .5, 76), (53, .5, 79), (53.5, 1.6, 77), (56, 2.5, 76), (60.5, .5, 70), (61, .5, 74), (61.5, .5, 72), (62, .5, 70), (62.5, 1.2, 67)], 'piano', .5, -.2, .35)
-    U.solo([(65, 1, 69), (66, .5, 72), (66.5, 1.8, 76), (69.5, .5, 77), (70, .5, 76), (70.5, 1.5, 72), (72.5, .5, 74), (73, .5, 70), (73.5, 1.9, 67), (76.5, .5, 69), (77, .5, 73), (77.5, 1.6, 76), (80, 3, 74), (84.5, .5, 72), (85, .5, 70), (85.5, .5, 69), (86, 1.7, 65), (88, 3.6, 64)], 'trabka', .46, .18, .6)
+    U.solo([(65, 1, 69), (66, .5, 72), (66.5, 1.8, 76), (69.5, .5, 77), (70, .5, 76), (70.5, 1.5, 72), (72.5, .5, 74), (73, .5, 70), (73.5, 1.9, 67), (76.5, .5, 69), (77, .5, 73), (77.5, 1.6, 76), (80, 3, 74), (84.5, .5, 72), (85, .5, 70), (85.5, .5, 69), (86, 1.7, 65), (88, 3.6, 64)], 'trabka', .25, .18, .6)
     werbel(U, r, .8); return U.koniec(1.5, ile=.9)
 
 def werbel(U, r, sila, talerze=False):
@@ -1017,7 +1026,7 @@ def werbel(U, r, sila, talerze=False):
             U.graj(t[r.integers(4)], b, (.06 if b % 2 else .045) * r.uniform(.8, 1.1), .42, .2)
             if b % 2: U.graj(t[r.integers(4)], b + .5, .032 * r.uniform(.7, 1.1), .42, .2)
 
-@dzwiek('muzyka_neony', 'Muzyka: ambient w Es, powolne akordy, echo pianina, daleka trąbka, bez perkusji', 'muzyka', petla=True, vol=.5, lufs=-22, szczyt=-2)
+@dzwiek('muzyka_neony', 'Muzyka: ambient w Es, powolne akordy, echo pianina, daleka trąbka, bez perkusji', 'muzyka', petla=True, sr=32000, vol=.5, lufs=-22, szczyt=-2)
 def _(r, i):
     U = Utwor(60, 24, r, .5); K = [(39, (55, 58, 62, 65)), (36, (51, 55, 58, 65)), (32, (48, 55, 58, 62)), (41, (51, 56, 60, 67)), (37, (53, 56, 60, 63)), (34, (49, 56, 60, 65)), (30, (49, 53, 58, 60)), (32, (54, 58, 61, 65)), (31, (50, 55, 58, 65)), (36, (51, 55, 58, 65)), (32, (51, 55, 58, 60)), (34, (56, 60, 63, 67))]
     wzor = [[0, 1, 2, 3, 2, 4, 3, 1], [0, 2, 1, 3, 4, 3, 2, 5], [1, 2, 3, 5, 4, 3, 2, 0]]
@@ -1029,10 +1038,10 @@ def _(r, i):
             if r.random() < (.72 if q else 0) * (1 if j % 4 != 3 else .6): x = fortepian(g[wzor[(j + q // 8) % 3][q % 8]] + 12, 1.6, r.uniform(.28, .5), r); s = .22 * r.uniform(.6, 1); U.graj(x, u + q * .5, s, .5 * np.sin(q * 1.7), .5, .004); [U.graj(x, u + q * .5 + .75 * (e + 1), s * .42 ** (e + 1), (-1) ** e * .7, .8, 0) for e in range(3)]
         if j in (1, 4, 6, 9, 11):
             for q, m in ((3, k[3] + 12), (3.5, k[2] + 12), (6, k[3] + 14 if j in (1, 9) else k[1] + 24)): U.graj(wibr(m, 1.8, .4, r), u + q, .14, .3, .9)
-    U.solo([(17, 1.5, 67), (18.5, .5, 70), (19, 3, 74), (24, 1, 72), (25, .5, 70), (25.5, 3, 68), (49, 1, 65), (50, 1, 70), (51, 3, 72), (57, 1, 70), (58, .5, 68), (58.5, 3.5, 65), (81, 1, 72), (82, .5, 74), (82.5, 3.4, 70)], 'trabka', .26, -.1, 1.5)
+    U.solo([(17, 1.5, 67), (18.5, .5, 70), (19, 3, 74), (24, 1, 72), (25, .5, 70), (25.5, 3, 68), (49, 1, 65), (50, 1, 70), (51, 3, 72), (57, 1, 70), (58, .5, 68), (58.5, 3.5, 65), (81, 1, 72), (82, .5, 74), (82.5, 3.4, 70)], 'trabka', .085, -.1, 1.5)
     n = U.n; u = np.arange(n) / SR; s = szum(n, r, gorka(2600, .9)) * np.maximum(0, np.sin(PI2 * u / 8 - .6)) ** 3; U.sucho += stereo(s, .2) * .01; U.hala += np.array([s, s]) * .02; return U.koniec(3., (14, 22, 8), ile=1.25)
 
-@dzwiek('muzyka_ostatni_tramwaj', 'Muzyka: kroczący bas w g-moll, talerz i miotełki, temat trąbki, środek na wibrafonie', 'muzyka', petla=True, vol=.5, lufs=-21, szczyt=-2)
+@dzwiek('muzyka_ostatni_tramwaj', 'Muzyka: kroczący bas w g-moll, talerz i miotełki, temat trąbki, środek na wibrafonie', 'dodatek', petla=True, sr=32000, vol=.5, lufs=-21, szczyt=-2)
 def _(r, i):
     U = Utwor(84, 32, r, .635); A = [(43, (53, 58, 62, 69), MOLL), (36, (52, 58, 62, 69), SEPT), (41, (51, 56, 60, 67), MOLL), (34, (50, 56, 60, 67), SEPT), (39, (50, 55, 58, 65), DUR), (33, (55, 60, 63, 67), POL), (38, (54, 60, 63, 69), SEPT), (31, (52, 58, 62, 69), MOLL)]
     B = [(36, (51, 58, 62, 67), MOLL), (41, (51, 57, 62, 67), SEPT), (34, (50, 57, 60, 65), DUR), (39, (50, 55, 58, 65), DUR), (39, (49, 54, 58, 65), MOLL), (32, (48, 54, 58, 65), SEPT), (33, (55, 60, 63, 67), POL), (38, (54, 60, 65, 70), SEPT)]; W = A + A + B + A
@@ -1043,15 +1052,15 @@ def _(r, i):
             if j % 8 == 7 and v >= 2: k = (54, 60, 65, 70)
             U.akord(j * 4 + v, d, k, r.uniform(.4, .56), .25)
     T = [(.5, .5, 70), (1, .5, 74), (1.5, 1.4, 69), (3.5, .5, 67), (4, 1.6, 64), (6.5, .5, 67), (7, .5, 69), (8, .5, 68), (8.5, .5, 72), (9, 1.5, 67), (11.5, .5, 65), (12, 1.6, 62), (14.5, .5, 65), (15, .5, 68), (16, 2, 67), (18.5, .5, 70), (19, 1.2, 74), (20.5, 1.5, 72), (22.5, .5, 69), (23, .5, 70), (24, .5, 72), (24.5, .5, 69), (25, 1.6, 66), (27, .5, 63), (28, 2.8, 62)]
-    U.solo(T, 'trabka', .44, .2, .45); U.solo([(u + 32, d, m + 12 if u < 24 else m) for u, d, m in T if u != 15 and u != 23], 'piano', .42, -.2, .3)
+    U.solo(T, 'trabka', .26, .2, .45); U.solo([(u + 32, d, m + 12 if u < 24 else m) for u, d, m in T if u != 15 and u != 23], 'piano', .42, -.2, .3)
     U.solo([(64.5, .5, 75), (65, .5, 79), (65.5, 1.3, 82), (68, .5, 81), (68.5, .5, 79), (69, .5, 77), (69.5, 1.6, 74), (72.5, .5, 74), (73, .5, 77), (73.5, .5, 81), (74, 1.6, 84), (76.5, .5, 82), (77, .5, 79), (77.5, 1.7, 77), (80.5, .5, 78), (81, .5, 82), (81.5, 1.3, 85), (84, .5, 84), (84.5, .5, 82), (85, 1.7, 77), (88.5, .5, 75), (89, .5, 72), (89.5, .5, 79), (90, 1.1, 75), (92, .5, 74), (92.5, .5, 70), (93, .5, 66), (93.5, 1.6, 65)], 'wibrafon', .3, -.1, .5)
-    U.solo([(u + 96, d, m) for u, d, m in T if u not in (3.5, 11.5, 14.5, 15, 22.5, 23, 27)], 'trabka', .4, .2, .6); werbel(U, r, .75, True); return U.koniec(1.3, ile=.85)
+    U.solo([(u + 96, d, m) for u, d, m in T if u not in (3.5, 11.5, 14.5, 15, 22.5, 23, 27)], 'trabka', .24, .2, .6); werbel(U, r, .75, True); return U.koniec(1.3, ile=.85)
 
 
 # ---------- uruchomienie ----------
 def main():
     a = sys.argv[1:]; dzial = a[0] if a else 'wszystko'; tylko = a[a.index('-t') + 1].split(',') if '-t' in a else None
-    if dzial not in ('efekty', 'tla', 'muzyka', 'wszystko'): print(__doc__); return 2
+    if dzial not in ('efekty', 'tla', 'muzyka', 'dodatek', 'wszystko'): print(__doc__); return 2
     p = os.path.join(WYJ, 'spis.json')
     if os.path.exists(p): SPIS.update(json.load(open(p, encoding='utf-8')))
     zn = {q[1] for q in PRZEPISY}
@@ -1059,7 +1068,7 @@ def main():
         if SPIS[k].get('z', k) not in zn: del SPIS[k]
     t0 = time.time()
     for dz_, nazwa, f, war, k in PRZEPISY:
-        if dzial not in ('wszystko', dz_) or tylko and not any(nazwa.startswith(q) for q in tylko): continue
+        if (dz_ == 'dodatek' if dzial == 'wszystko' else dz_ != dzial) or tylko and not any(nazwa.startswith(q) for q in tylko): continue
         t = time.time(); k = dict(k); wyb = k.pop('wybor', 'losowo')
         if war:
             for i in range(1, war + 1): x = f(los(f'{nazwa}_{i}'), i); zapisz(f'{nazwa}_{i}', x, z=nazwa, **k); zapisz(nazwa, x, z=nazwa, warianty=war, wybor=wyb, **k) if i == 1 else 0

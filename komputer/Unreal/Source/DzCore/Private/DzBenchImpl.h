@@ -31,7 +31,7 @@ struct Bench::Impl {
 
 	const GameData& data; const ItemDef& def; const SurfaceData& surf; Json& inst; BenchLevels lv; Rng rng; BenchEvents ev; Projector pj;
 	std::vector<Prt> parts; std::map<std::string, int> byId; std::vector<Pc> pcs; std::vector<Skin> skins; std::vector<int> partPc;
-	std::string s, tool, held, deep; int at = 0; bool busy = false, over = false; double now = 0, help = 0; std::vector<Later> later; std::vector<Task> list; std::vector<TrayItem> trayL;
+	std::string s, tool, held, deep, maskKey; bool patina = false; int at = 0; bool busy = false, over = false; double now = 0, help = 0; std::vector<Later> later; std::vector<Task> list; std::vector<TrayItem> trayL;
 	double tasksDone = 0, shine = -1; Vec2 want, view; bool asked = false, viewKnown = false; int lookN = -1; std::string focusId;
 	// Postęp etapu, zapisywany do inst["prog"]
 	struct Prog { std::vector<std::string> out, got, off, on, known, fixed, ok; std::string sus, job; int step = 0, wrong = 0; std::vector<double> q, sc; std::map<std::string, std::set<std::string>> done; std::map<std::string, Json> part; bool bath = false; double bSub = 0, bP = 0, bSc = 1, a = 0, b = 0, sharpSc = 1; } pr;

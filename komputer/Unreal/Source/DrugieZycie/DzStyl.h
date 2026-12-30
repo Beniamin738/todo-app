@@ -1,4 +1,4 @@
-// Wygląd interfejsu: kolory, fonty i obrazy z Content/Slate oraz małe klocki, z których składają się ekrany.
+﻿// Wygląd interfejsu: kolory, fonty i obrazy z Content/Slate oraz małe klocki, z których składają się ekrany.
 #pragma once
 #include "CoreMinimal.h"
 #include "DzPrzelicz.h"
@@ -90,18 +90,11 @@ public:
 	virtual FReply OnMouseWheel(const FGeometry& G, const FPointerEvent& Z) override { return FReply::Handled(); }
 };
 
-// Zwykły SButton bez kropkowanej ramki fokusu; naszą rysuje SDzPrzycisk
-class SDzGuzik : public SButton
-{
-public:
-	virtual const FSlateBrush* GetFocusBrush() const override;
-};
-
-// Przycisk gry: ikona, napis, cena, klawisz. Zamiast tego można podać własną treść.
+// Przycisk gry: ikona, napis, cena, klawisz albo własna treść. Fokusu Slate nie bierze, bo ma go okno gry; klawiaturą porusza SDzInterfejs.
 class SDzPrzycisk : public SCompoundWidget
 {
 public:
-	SLATE_BEGIN_ARGS(SDzPrzycisk) : _Styl(nullptr), _Rodzaj(EDzPrzycisk::Obrys), _Rozmiar(21.f), _Wysokosc(52.f), _Boki(24.f), _Monety(-1.), _Fokus(true), _Aktywny(false), _Cicho(false), _Wyrownaj(HAlign_Center) {}
+	SLATE_BEGIN_ARGS(SDzPrzycisk) : _Styl(nullptr), _Rodzaj(EDzPrzycisk::Obrys), _Rozmiar(21.f), _Wysokosc(52.f), _Boki(24.f), _Monety(-1.), _Aktywny(false), _Wyrownaj(HAlign_Center) {}
 		SLATE_ARGUMENT(FDzStyl*, Styl)
 		SLATE_ARGUMENT(EDzPrzycisk, Rodzaj)
 		SLATE_ARGUMENT(FString, Napis)
@@ -111,21 +104,20 @@ public:
 		SLATE_ARGUMENT(float, Wysokosc)
 		SLATE_ARGUMENT(float, Boki)
 		SLATE_ARGUMENT(double, Monety)
-		SLATE_ARGUMENT(bool, Fokus)                               // czy da się na nim ustawić klawiaturą
 		SLATE_ATTRIBUTE(bool, Aktywny)                            // wybrany: wygląda jak pełny
-		SLATE_ARGUMENT(bool, Cicho)
 		SLATE_ARGUMENT(EHorizontalAlignment, Wyrownaj)
 		SLATE_ARGUMENT(TFunction<void()>, OnKlik)
 		SLATE_DEFAULT_SLOT(FArguments, Content)
 	SLATE_END_ARGS()
 	void Construct(const FArguments& A);
-	TSharedPtr<SWidget> Cel() const { return Guzik; }             // na czym stawiać fokus
-	bool Najechany() const { return Guzik.IsValid() && (Guzik->IsHovered() || Guzik->HasKeyboardFocus()); }
+	bool Trzymany() const { return Guzik.IsValid() && Guzik->IsPressed(); }
+	void Nacisnij() { if (IsEnabled()) Klik(); }                  // z klawiatury
+	bool Najechany() const { return Guzik.IsValid() && Guzik->IsHovered(); }
 
 private:
 	FSlateColor Barwa(bool bSlaba) const;
 	FReply Klik();
-	TSharedPtr<SDzGuzik> Guzik; TFunction<void()> Zrob; TAttribute<bool> Aktywny; EDzPrzycisk Rodzaj = EDzPrzycisk::Obrys;
+	TSharedPtr<SButton> Guzik; TFunction<void()> Zrob; TAttribute<bool> Aktywny; EDzPrzycisk Rodzaj = EDzPrzycisk::Obrys;
 };
 
 // Skróty do składania ekranów

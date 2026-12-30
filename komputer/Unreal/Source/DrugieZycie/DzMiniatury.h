@@ -23,6 +23,7 @@ class ADzStudio : public AActor
 public:
 	ADzStudio();
 	void Ustaw(const FVector& Srodek, float PromienCm);
+	void Zapal(bool bSwieci);                                    // lampy palą się tylko na czas zdjęcia
 
 	UPROPERTY() TObjectPtr<USceneCaptureComponent2D> Aparat;
 

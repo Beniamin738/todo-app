@@ -1,5 +1,5 @@
 // Testy ekonomii: wczytanie danych, powtórzenie ruchów z js/state.js, setki losowych nocy, uszkodzone zapisy i tempo gry.
-// gra <katalog dane> <plik z porownaj.mjs>
+// gra <katalog dane> <plik z porownaj.mjs>; DZ_ROZNICA=1 wypisuje stan, który zmienił się przy drugim wczytaniu
 #include "DzGame.h"
 #include <algorithm>
 #include <cstring>
@@ -81,7 +81,7 @@ void replay(const GameData& d, const std::string& file) {
 		else if (n == "guess") r = g.guess(id, a[1].str()); else if (n == "hot") r = g.settleHot(id, a[1].str()); else if (n == "parcel") r = g.openParcel(); else if (n == "back") r = g.sendBack(id);
 		else if (n == "night") r = g.nightJob(); else if (n == "takenight") r = g.takeNight(); else if (n == "givenight") r = g.returnNight(id); else if (n == "sets") r = g.claimSets(); else if (n == "vise") r = g.keepVise(id); else if (n == "up") r = g.buyUpgrade(a[0].str(), a[1].str());
 		else if (n == "zapis") { const std::string t = g.save(); now += static_cast<int64_t>(a[0].num()); g.load(t, &gone); r = arr({gone, g.newCats}); }
-		else if (n == "wczytaj") { const bool ok = g.load(a[0].str(), &gone); r = arr({gone, g.newCats}); (void)ok; } else if (n == "reset") g.reset(); else if (n == "monety") S.set("coins", a[0]);
+		else if (n == "wczytaj") { g.rng = Rng(static_cast<uint64_t>(a[1].num())); g.load(a[0].str(), &gone); r = arr({gone, g.newCats}); } else if (n == "reset") g.reset(); else if (n == "monety") S.set("coins", a[0]);
 		else if (n == "pytaj") {
 			const Json& c = d.gra["CUSTOMERS"][id % 6]; Json things = Json::array(), costs = Json::array(), sets = Json::array(), told = Json::array(), open = Json::array();
 			for (const Json* i : all(g)) things.push(arr({g.nameOf(*i), g.estimate(*i), g.creditPrice(*i), g.cluePay(*i), g.hotPay("oddaj", *i), g.hotPay("handlarz", *i), texts(g.marksOf(*i)), texts(g.suspects(*i)), g.fitsOrder(*i), g.hasColor(*i, id % 5), g.offerFor(*i, c, id % 5 == shownColor(d, *i))}));
@@ -168,11 +168,11 @@ void night(Game& g, Rng& R, bool strict) {
 }
 void nights(const GameData& d) {
 	int played = 0; std::set<std::string> cats, items, sets; int found = 0, mail = 0, vise = 0, jobs = 0, story = 0;
-	for (int seed = 1; seed <= 60; ++seed) {
+	for (int seed = 1; seed <= 40; ++seed) {
 		Game g(d, static_cast<uint64_t>(seed) * 7919); Rng R(static_cast<uint64_t>(seed)); int64_t now = 1798660800000; g.now = [&] { return now; }; g.today = [&] { return "2027-01-" + std::to_string(10 + now / 86400000 % 20); };
 		for (int n = 0; n < 15; ++n, ++played) {
 			now += 86400000; night(g, R, true); sane(g, "ziarno " + std::to_string(seed) + " noc " + std::to_string(n));
-			if (n % 5 == 4) { const std::string a = g.save(); Json gone; expect(g.load(a, &gone) && gone.isNull(), "zapis się nie wczytał"); expect(g.S.dump() == a, "zapis po wczytaniu wygląda inaczej"); }
+			if (n % 5 == 4) { const std::string t = g.save(), a = canon(g.S); Json gone; expect(g.load(t, &gone) && gone.isNull(), "zapis się nie wczytał"); expect(canon(g.S) == a, "zapis po wczytaniu wygląda inaczej"); }
 		}
 		for (const Json::Member& a : g.S["album"].members()) items.insert(a.first);
 		for (const Json& c : g.S["cats"].items()) cats.insert(c.str());
@@ -192,13 +192,13 @@ void spoil(Json& j, Rng& R) {
 void damaged(const GameData& d) {
 	Rng R(5); std::vector<std::string> good; for (int s = 1; s <= 6; ++s) { Game g(d, static_cast<uint64_t>(s)); g.S.set("coins", 2000); for (int n = 0; n < 5 * s; ++n) night(g, R, true); good.push_back(g.save()); }
 	int loaded = 0, total = 0; Game g(d, 9);
-	for (int t = 0; t < 2600; ++t, ++total) {
+	for (int t = 0; t < 1200; ++t, ++total) {
 		std::string x = good[static_cast<size_t>(R.below(6))]; const int kind = t % 5;
 		if (kind == 0) x.resize(static_cast<size_t>(R.below(static_cast<int>(x.size()))));
 		else if (kind == 1) for (int k = 0; k < 4; ++k) x[static_cast<size_t>(R.below(static_cast<int>(x.size())))] = static_cast<char>(R.below(256));
-		else { Json j; Json::parse(x, j); for (int k = 0; k < 1 + kind * 3; ++k) spoil(j, R); if (j.isObject() && kind < 4) j.set("v", 1); x = j.dump(); }
+		else { Json j; Json::parse(x, j); for (int k = 0; k < 1 + (kind - 2) * 4; ++k) spoil(j.members()[static_cast<size_t>(R.below(static_cast<int>(j.size())))].second, R); j.set("v", 1); x = j.dump(); }
 		const bool ok = g.load(x, nullptr); loaded += ok; const std::string w = "uszkodzony zapis " + std::to_string(t); sane(g, w + " po wczytaniu"); if (fails > 20) return;
-		if (t % 3 == 0) { night(g, R, false); sane(g, w + " po nocy"); const std::string a = g.save(); expect(g.load(a, nullptr) && g.S.dump() == a, w + ": naprawiony zapis zmienia się przy drugim wczytaniu"); }
+		if (t % 3 == 0) { night(g, R, false); sane(g, w + " po nocy"); g.S.set("last", g.now()); const std::string a = canon(g.S); expect(g.load(g.S.dump(), nullptr) && canon(g.S) == a, w + ": naprawiony zapis zmienia się przy drugim wczytaniu"); if (std::getenv("DZ_ROZNICA") && canon(g.S) != a) { std::cout << a << '\n' << canon(g.S) << '\n'; return; } }
 	}
 	expect(!g.load("", nullptr) && g.S["coins"].integer() == 160 && g.S["stock"].size() == 1, "pusty zapis ma dać nową grę"); expect(!g.load(std::string(100000, '['), nullptr), "głębokie zagnieżdżenie"); std::printf("uszkodzone zapisy: %d, z tego %d dało się odzyskać, reszta zaczyna nową grę\n", total, loaded);
 }

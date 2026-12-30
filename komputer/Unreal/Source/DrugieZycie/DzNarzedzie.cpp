@@ -13,17 +13,17 @@
 namespace
 {
 	constexpr int32 RODZAJE = int32(EDzCzastka::Ile);
-	// Rozmiar i odległości w cm, prędkości w cm/s
+	// Rozmiar i odległości w cm, prędkości w cm/s. Pule są małe, a najdrobniejsze cząstki to kostki po 12 trójkątów: liczy się słaba karta
 	struct FWzor { const TCHAR* Nazwa; int32 Ile; bool bKostka, bSwieci, bMgla; FLinearColor Kolor; float Rozmiar, Zycie, Wzdluz, Wszerz, Wgore, Spadek, Rosnie; };
 	const FWzor WZORY[RODZAJE] = {
-		{TEXT("Iskry"), 96, false, true, false, FLinearColor(1.f, .55f, .18f), .10f, .34f, 55.f, 75.f, 20.f, 420.f, 0.f},
-		{TEXT("Pyl"), 72, false, false, false, FLinearColor(.16f, .13f, .10f), .14f, .55f, 14.f, 14.f, 4.f, 70.f, 0.f},
-		{TEXT("Krople"), 72, false, false, false, FLinearColor(.32f, .40f, .44f), .22f, .42f, 22.f, 20.f, 8.f, 420.f, 0.f},
-		{TEXT("Mgla"), 64, false, false, true, FLinearColor(.3f, .3f, .3f), .9f, .28f, -10.f, 6.f, 0.f, 0.f, 1.6f},
-		{TEXT("Dym"), 28, false, false, true, FLinearColor(.10f, .10f, .11f), 1.1f, 1.3f, 2.f, 2.f, 9.f, -4.f, 2.4f},
-		{TEXT("Para"), 28, false, false, true, FLinearColor(.72f, .76f, .80f), 1.3f, 1.1f, 4.f, 3.f, 13.f, -6.f, 2.8f},
-		{TEXT("Platki"), 72, true, false, false, FLinearColor(.24f, .07f, .025f), .22f, .55f, 18.f, 22.f, 12.f, 420.f, 0.f},
-		{TEXT("Blaski"), 16, false, true, false, FLinearColor(1.f, .86f, .62f), .26f, .38f, 0.f, 0.f, 0.f, 0.f, 0.f},
+		{TEXT("Iskry"), 40, true, true, false, FLinearColor(1.f, .55f, .18f), .10f, .34f, 55.f, 75.f, 20.f, 420.f, 0.f},
+		{TEXT("Pyl"), 24, true, false, false, FLinearColor(.16f, .13f, .10f), .14f, .55f, 14.f, 14.f, 4.f, 70.f, 0.f},
+		{TEXT("Krople"), 20, false, false, false, FLinearColor(.32f, .40f, .44f), .22f, .42f, 22.f, 20.f, 8.f, 420.f, 0.f},
+		{TEXT("Mgla"), 18, false, false, true, FLinearColor(.3f, .3f, .3f), .9f, .28f, -10.f, 6.f, 0.f, 0.f, 1.6f},
+		{TEXT("Dym"), 8, false, false, true, FLinearColor(.10f, .10f, .11f), 1.1f, 1.3f, 2.f, 2.f, 9.f, -4.f, 2.4f},
+		{TEXT("Para"), 8, false, false, true, FLinearColor(.72f, .76f, .80f), 1.3f, 1.1f, 4.f, 3.f, 13.f, -6.f, 2.8f},
+		{TEXT("Platki"), 24, true, false, false, FLinearColor(.24f, .07f, .025f), .22f, .55f, 18.f, 22.f, 12.f, 420.f, 0.f},
+		{TEXT("Blaski"), 8, false, true, false, FLinearColor(1.f, .86f, .62f), .26f, .38f, 0.f, 0.f, 0.f, 0.f, 0.f},
 	};
 
 	int32 KtoraCzastka(const FString& R)
@@ -80,12 +80,12 @@ void ADzNarzedzie::BeginPlay()
 	Super::BeginPlay();
 	Los.Initialize(int32(FPlatformTime::Cycles()));
 	const auto Material = [](const TCHAR* S) { return LoadObject<UMaterialInterface>(nullptr, S, nullptr, LOAD_NoWarn | LOAD_Quiet); };
-	// M_Czastka: przezroczysty, parametry Kolor i Krycie. Oba materiały muszą mieć włączone „Used with Instanced Static Meshes”
+	// M_Czastka: przezroczysty, parametry Kolor, Krycie i Moc. Materiał musi mieć włączone „Used with Instanced Static Meshes”
 	UMaterialInterface* Swiecacy = Material(TEXT("/Game/Materialy/M_Swiecacy.M_Swiecacy")); UMaterialInterface* Mglisty = Material(TEXT("/Game/Materialy/M_Czastka.M_Czastka"));
 	for (int32 I = 0; I < Pule.Num() && I < RODZAJE; ++I)
 	{
 		FDzPula& P = Pule[I]; const FWzor& W = WZORY[I]; if (!P.Siatki) continue;
-		UMaterialInterface* M = W.bSwieci && Swiecacy ? Swiecacy : (W.bMgla || W.bSwieci) && Mglisty ? Mglisty : P.Siatki->GetMaterial(0);
+		UMaterialInterface* M = Mglisty ? Mglisty : W.bSwieci && Swiecacy ? Swiecacy : P.Siatki->GetMaterial(0);
 		if (M)
 		{
 			P.Mat = UMaterialInstanceDynamic::Create(M, this); P.Siatki->SetMaterial(0, P.Mat);
@@ -191,7 +191,7 @@ void ADzNarzedzie::Czastki(const FString& Rodzaj, const FVector& Gdzie, int32 Il
 	if (!Pule.IsValidIndex(I) || Pule[I].Drobiny.Num() == 0) return;
 	FDzPula& P = Pule[I]; const FWzor& W = WZORY[I];
 	const FVector N = OdProwadzenia < .2f ? Normalna_ : FVector::UpVector;
-	for (int32 K = 0; K < FMath::Clamp(Ile, 1, 24); ++K)
+	for (int32 K = 0; K < FMath::Clamp(Ile, 1, 8); ++K)
 	{
 		FDzDrobina& D = P.Drobiny[P.Nastepna]; P.Nastepna = (P.Nastepna + 1) % P.Drobiny.Num();
 		const auto Od = [this](float A, float B) { return Los.FRandRange(A, B); };

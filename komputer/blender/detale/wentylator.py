@@ -3,13 +3,13 @@ import math
 import numpy as np
 from mathutils import Matrix, Vector
 import bryly as B
-from detale.lampa import H, PI2, T, R, na, gl, falisty, radelko, perf, drut, szesc
+from detale.lampa import H, PI2, T, R, na, gl, falisty, radelko, perf, drut, szesc, lzejsze
 
 AZ = lambda g: g.obroc('x', H)
 AZb = lambda g: g.obroc('x', -H)
 
 
-def lopatka(x0=.09, n=26, m=16, th=.02):
+def lopatka(x0=.09, n=18, m=10, th=.02):
     """Łopatka w kierunku +y: szeroki płat, skręt malejący ku końcowi, lekkie wybrzuszenie"""
     rr = [.15, .2, .3, .45, .65, .85, 1.02, 1.16, 1.26, 1.315, 1.33]; hw = [.085, .11, .2, .33, .435, .47, .45, .385, .27, .14, .02]; xs = [0, 0, -.02, -.06, -.095, -.11, -.105, -.09, -.07, -.05, -.04]
     rs = .15 + 1.18 * np.sin(np.linspace(0, H, n)) ** 1.0; v = []
@@ -30,6 +30,7 @@ def lopatka(x0=.09, n=26, m=16, th=.02):
 
 
 def popraw(P):
+    lzejsze(P)
     # --- stopa: odlew ze schodkiem, szyjka, siodło silnika z pokrętłem pochylenia, przyciski, kabel z wtyczką
     c = P['podstawa']; c.b = []
     c.dodaj('paint', B.lathe([[0, -1.93], [.95, -1.93], [1.0, -1.9], [1.02, -1.86], [1.012, -1.83]] + gl([[1.0, -1.805], [.96, -1.77], [.88, -1.735], [.72, -1.69], [.55, -1.655], [.43, -1.625]], .05) + [[.415, -1.605], [.385, -1.6]] + gl([[.375, -1.585], [.28, -1.52], [.205, -1.4], [.17, -1.2], [.157, -.98]], .05) + [[.19, -.965], [.195, -.945], [.195, -.915], [.18, -.9], [.15, -.89], [0, -.89]], 96, .008))
@@ -66,7 +67,7 @@ def popraw(P):
     c = P['kosz2']; c.b = []
     c.dodaj('chrome', drut([[1.5 * math.cos(a), 1.5 * math.sin(a), 0] for a in np.arange(24) / 24 * PI2], .03, True, .07, 12))
     c.dodaj('chrome', drut([[.95 * math.cos(a), .95 * math.sin(a), -.032] for a in np.arange(16) / 16 * PI2], .013, True, .08))
-    for i in range(36): a = i / 36 * PI2; c.dodaj('chrome', drut([[r * math.cos(a + d), r * math.sin(a + d), z] for r, d, z in ((.42, 0, -.022), (.7, .05, -.03), (1.05, .15, -.028), (1.5, .3, -.004))], .0095, krok=.13, n=6))
+    for i in range(36): a = i / 36 * PI2; c.dodaj('chrome', drut([[r * math.cos(a + d), r * math.sin(a + d), z] for r, d, z in ((.42, 0, -.022), (.7, .05, -.03), (1.05, .15, -.028), (1.5, .3, -.004))], .0095, krok=.16, n=5))
     c.dodaj('chrome', AZ(B.lathe([[.2, -.045], [.45, -.045], [.462, -.036], [.462, -.01], [.45, 0], [.4, 0], [.385, -.012], [.25, -.012], [.235, 0], [.21, 0], [.2, -.01], [.2, -.045]], 80, .004)))
     for i in range(4): a = i * H + .4; x, y = .335 * math.cos(a), .335 * math.sin(a); c.dodaj('steel', AZ(B.cyl(.03, .09)).przesun(x, y, -.08)); c.dodaj('steel', AZ(szesc(.05, .024)).przesun(x, y, 0))
     # --- śmigło: tłoczone łopatki na krzyżaku z nitami
@@ -81,8 +82,8 @@ def popraw(P):
     c = P['kosz1']; c.b = []
     c.dodaj('chrome', AZ(B.lathe([[1.468, -.488], [1.53, -.488], [1.54, -.48], [1.54, -.42], [1.53, -.41], [1.505, -.41], [1.49, -.42], [1.49, -.47], [1.468, -.478], [1.468, -.488]], 128, .004)))
     for r, z in ((1.15, -.063), (.7, .047)): c.dodaj('chrome', drut([[r * math.cos(a), r * math.sin(a), z] for a in np.arange(20) / 20 * PI2], .014, True, .08))
-    for i in range(48):
-        a = i / 48 * PI2; c.dodaj('chrome', drut([[r * math.cos(a + d), r * math.sin(a + d), z] for r, d, z in ((.27, 0, .075), (.7, .1, .062), (1.15, .24, -.048), (1.4, .33, -.19), (1.475, .36, -.3), (1.487, .365, -.44))], .0095, krok=.09, n=6))
+    for i in range(40):
+        a = i / 40 * PI2; c.dodaj('chrome', drut([[r * math.cos(a + d), r * math.sin(a + d), z] for r, d, z in ((.27, 0, .075), (.7, .1, .062), (1.15, .24, -.048), (1.4, .33, -.19), (1.475, .36, -.3), (1.487, .365, -.44))], .0095, krok=.12, n=5))
     c.dodaj('chrome', AZ(B.lathe([[.24, .055], [.315, .055], [.33, .068], [.332, .115], [.322, .135], [.3, .14], [.285, .13], [.24, .13], [.24, .055]], 72, .005)))
     c.dodaj('paint', AZ(B.lathe([[0, .066], [.29, .066], [.29, .128]] + gl([[.28, .134], [.2, .15], [0, .16]], .04), 64, .004)))
     c.dodaj('chrome', AZ(B.lathe([[.178, .14], [.196, .14], [.194, .16], [.187, .163], [.18, .16], [.178, .14]], 56, .003)))

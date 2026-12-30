@@ -1,4 +1,4 @@
-#include "DzRysunek.h"
+﻿#include "DzRysunek.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
 #include "InputCoreTypes.h"
@@ -196,13 +196,13 @@ FReply SDzObwod::OnMouseButtonDown(const FGeometry& G, const FPointerEvent& Z)
 }
 FReply SDzObwod::OnMouseMove(const FGeometry& G, const FPointerEvent& Z) { bKlawisze = false; Wybrany = Pod(G, Z.GetScreenSpacePosition()); return FReply::Unhandled(); }
 void SDzObwod::OnMouseLeave(const FPointerEvent& Z) { SLeafWidget::OnMouseLeave(Z); if (!bKlawisze) Wybrany = -1; }
-FReply SDzObwod::OnKeyDown(const FGeometry& G, const FKeyEvent& K)
+bool SDzObwod::Klawisz(const FKey& Kl)
 {
-	const FKey Kl = K.GetKey(); const int32 I = FMath::Max(0, Wybrany); int32 X = I % 4, Y = I / 4;
-	if (Kl == EKeys::Enter || Kl == EKeys::SpaceBar) { if (Wybrany >= 0 && OnKafelek) OnKafelek(Wybrany); return FReply::Handled(); }
-	if (Kl == EKeys::Left) --X; else if (Kl == EKeys::Right) ++X; else if (Kl == EKeys::Up) --Y; else if (Kl == EKeys::Down) ++Y; else return FReply::Unhandled();
+	const int32 I = FMath::Max(0, Wybrany); int32 X = I % 4, Y = I / 4;
+	if (Kl == EKeys::Enter || Kl == EKeys::SpaceBar) { if (Wybrany >= 0 && OnKafelek) OnKafelek(Wybrany); return true; }
+	if (Kl == EKeys::Left) --X; else if (Kl == EKeys::Right) ++X; else if (Kl == EKeys::Up) --Y; else if (Kl == EKeys::Down) ++Y; else return false;
 	if (Wybrany >= 0) Wybrany = FMath::Clamp(Y, 0, 3) * 4 + FMath::Clamp(X, 0, 3); else Wybrany = 0;
-	bKlawisze = true; return FReply::Handled();
+	bKlawisze = true; return true;
 }
 void SDzObwod::Tick(const FGeometry& G, const double Teraz, const float Dt)
 {
@@ -242,12 +242,11 @@ FReply SDzZamek::OnMouseButtonDown(const FGeometry& G, const FPointerEvent& Z)
 }
 FReply SDzZamek::OnMouseMove(const FGeometry& G, const FPointerEvent& Z) { bKlawisze = false; Wybrany = Pod(G, Z.GetScreenSpacePosition()); return FReply::Unhandled(); }
 void SDzZamek::OnMouseLeave(const FPointerEvent& Z) { SLeafWidget::OnMouseLeave(Z); if (!bKlawisze) Wybrany = -1; }
-FReply SDzZamek::OnKeyDown(const FGeometry& G, const FKeyEvent& K)
+bool SDzZamek::Klawisz(const FKey& Kl)
 {
-	const FKey Kl = K.GetKey();
-	if (Kl == EKeys::Enter || Kl == EKeys::SpaceBar) { if (Wybrany >= 0 && OnZab) OnZab(Wybrany); return FReply::Handled(); }
-	if (Kl != EKeys::Left && Kl != EKeys::Right) return FReply::Unhandled();
-	Wybrany = Wybrany < 0 ? 0 : FMath::Clamp(Wybrany + (Kl == EKeys::Left ? -1 : 1), 0, 4); bKlawisze = true; return FReply::Handled();
+	if (Kl == EKeys::Enter || Kl == EKeys::SpaceBar) { if (Wybrany >= 0 && OnZab) OnZab(Wybrany); return true; }
+	if (Kl != EKeys::Left && Kl != EKeys::Right) return false;
+	Wybrany = Wybrany < 0 ? 0 : FMath::Clamp(Wybrany + (Kl == EKeys::Left ? -1 : 1), 0, 4); bKlawisze = true; return true;
 }
 void SDzZamek::Tick(const FGeometry& G, const double Teraz, const float Dt)
 {
@@ -287,5 +286,21 @@ int32 SDzZamek::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FSlate
 		const bool bOk = (*D)["ok"][I].truthy(); const int32 Ile = (*D)["cut"][I].integer(); const std::string& St = (*D)["state"][I].str();
 		if (bOk) P.Obraz(V(X(I) - 9.f, 200.f), V(18.f, 18.f), Styl->Obraz(TEXT("i_ptaszek")), Hex(0x0d3a1c)); else if (Ile > 0 || !St.empty()) P.Tekst(V(X(I), 209.f), St == "high" ? FString::Printf(TEXT("%d +"), Ile) : FString::FromInt(Ile), 32.f, St == "low" ? Hex(0x7a1712) : Czern(), EDzKroj::Gruby, false);
 	}
+	return P.Warstwa;
+}
+
+/* ---------- wskaźnik klawiatury i pasek ---------- */
+int32 SDzWskaznik::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FSlateRect& Obszar, FSlateWindowElementList& Lista, int32 Warstwa, const FWidgetStyle& W, bool bWlaczony) const
+{
+	const TSharedPtr<SWidget> C = Cel ? Cel() : nullptr; if (!C.IsValid()) return Warstwa;
+	const FGeometry& P = C->GetPaintSpaceGeometry(); const FVector2D Od = G.AbsoluteToLocal(P.LocalToAbsolute(FVector2D(-5., -5.))), Do = G.AbsoluteToLocal(P.LocalToAbsolute(P.GetLocalSize() + FVector2D(5., 5.)));
+	const FVector2f A(float(Od.X), float(Od.Y)), B(float(Do.X), float(Do.Y)); if (B.X - A.X < 12.f) return Warstwa;
+	const FLinearColor K = DzBarwa::Bursztyn(); TArray<FVector2f> L = { A, FVector2f(B.X, A.Y), B, FVector2f(A.X, B.Y), A };
+	FSlateDrawElement::MakeLines(Lista, Warstwa + 1, G.ToPaintGeometry(), MoveTemp(L), ESlateDrawEffect::None, K, true, 3.f); return Warstwa + 1;
+}
+int32 SDzPasek::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FSlateRect& Obszar, FSlateWindowElementList& Lista, int32 Warstwa, const FWidgetStyle& W, bool bWlaczony) const
+{
+	const FVector2D L = G.GetLocalSize(); const float V = FMath::Clamp(Ile ? Ile() : 0.f, 0.f, 1.f);
+	FDzPisak P(*Styl, G, Lista, Warstwa + 1, false, 1.f); P.Prostokat(FVector2f(0.f, 0.f), FVector2f(float(L.X), float(L.Y)), DzBarwa::Hex(0x4a4541, .9f)); if (V > 0.f) P.Prostokat(FVector2f(0.f, 0.f), FVector2f(float(L.X) * V, float(L.Y)), V >= 1.f ? DzBarwa::Zielen() : DzBarwa::Bursztyn());
 	return P.Warstwa;
 }
