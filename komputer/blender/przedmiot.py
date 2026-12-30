@@ -47,15 +47,25 @@ class Przedmiot:
         return Matrix.Translation(d['at']) @ q.to_matrix().to_4x4() @ Matrix.Scale(sk, 4)
 
 
+def wazone(me):
+    """Normalne ważone polem: duże ściany zostają płaskie, a odbicie łapie sama faza"""
+    ob = bpy.data.objects.new('_wn', me); bpy.context.scene.collection.objects.link(ob); w = ob.modifiers.new('w', 'WEIGHTED_NORMAL'); w.keep_sharp = True; w.weight = 50
+    dg = bpy.context.evaluated_depsgraph_get(); n = bpy.data.meshes.new_from_object(ob.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg); bpy.data.objects.remove(ob); nazwa = me.name; bpy.data.meshes.remove(me); n.name = nazwa; return n
+
+
 def siatka_bl(nazwa, bryly, material):
     """Jedna siatka Blendera z wielu brył. Miejsca materiałów noszą klucze z materialy.json"""
-    me = bpy.data.meshes.new(nazwa); mats = []; V, F, MI, UV, KT, n = [], [], [], [], [], 0
+    me = bpy.data.meshes.new(nazwa); mats = []; V, F, MI, UV, n = [], [], [], [], 0
     for mat, g, _ in bryly:
         if mat not in mats: mats.append(mat)
-        V.append(g.v); F += [tuple(i + n for i in q) for q in g.f]; n += len(g.v); MI += [mats.index(mat)] * len(g.f); KT += [g.kat] * len(g.f)
-        for i, q in enumerate(g.f): UV += g.uv[i] if g.uv else [None] * len(q)
+        V.append(g.v); byly = set()
+        for i, q in enumerate(g.f):  # bez ścian zdublowanych i zapadniętych: validate() usunęłoby je razem z przydziałem materiałów
+            k = frozenset(q)
+            if len(k) != len(q) or k in byly: continue
+            byly.add(k); F.append(tuple(j + n for j in q)); MI.append(mats.index(mat)); UV += g.uv[i] if g.uv else [None] * len(q)
+        n += len(g.v)
     v = np.concatenate(V) * SK; me.from_pydata([(x, -z, y) for x, y, z in v], [], F); me.validate(clean_customdata=False)
-    if len(me.polygons) != len(F): bad = True
+    if len(me.polygons) != len(F): bad = True; print(f'BŁĄD: {nazwa}: {len(F) - len(me.polygons)} złych ścian, materiały części przepadły')
     else: bad = False; me.polygons.foreach_set('material_index', MI)
     for m in mats: me.materials.append(material(m))
     bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-6); bm.normal_update()
@@ -70,7 +80,7 @@ def siatka_bl(nazwa, bryly, material):
             continue
         k = int(np.argmax(np.abs(nm[i]))); ax = [(1, 2), (0, 2), (0, 1)][k]
         for l in L: c = co[me.loops[l].vertex_index]; uv[l] = (c[ax[0]] * 5, c[ax[1]] * 5)  # 1 powtórzenie faktury = 20 cm
-    lay.data.foreach_set('uv', uv.ravel()); return me
+    lay.data.foreach_set('uv', uv.ravel()); return wazone(me)
 
 
 def zbuduj(P, material):
