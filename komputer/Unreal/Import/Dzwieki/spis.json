@@ -1,0 +1,2122 @@
+{
+ "tap": {
+  "petla": false,
+  "glosnosc": 0.45,
+  "opis": "Stuknięcie palcem w blat: wybór w interfejsie",
+  "czas": 0.33,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "tap",
+  "warianty": 4,
+  "wybor": "losowo"
+ },
+ "tap_1": {
+  "petla": false,
+  "glosnosc": 0.45,
+  "opis": "Stuknięcie palcem w blat: wybór w interfejsie",
+  "czas": 0.33,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "tap"
+ },
+ "tap_2": {
+  "petla": false,
+  "glosnosc": 0.45,
+  "opis": "Stuknięcie palcem w blat: wybór w interfejsie",
+  "czas": 0.398,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "tap"
+ },
+ "tap_3": {
+  "petla": false,
+  "glosnosc": 0.45,
+  "opis": "Stuknięcie palcem w blat: wybór w interfejsie",
+  "czas": 0.349,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "tap"
+ },
+ "tap_4": {
+  "petla": false,
+  "glosnosc": 0.45,
+  "opis": "Stuknięcie palcem w blat: wybór w interfejsie",
+  "czas": 0.398,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "tap"
+ },
+ "pick": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Podniesienie drobnej rzeczy ze stołu",
+  "czas": 0.388,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "pick",
+  "warianty": 4,
+  "wybor": "losowo"
+ },
+ "pick_1": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Podniesienie drobnej rzeczy ze stołu",
+  "czas": 0.388,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "pick"
+ },
+ "pick_2": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Podniesienie drobnej rzeczy ze stołu",
+  "czas": 0.39,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "pick"
+ },
+ "pick_3": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Podniesienie drobnej rzeczy ze stołu",
+  "czas": 0.388,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "pick"
+ },
+ "pick_4": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Podniesienie drobnej rzeczy ze stołu",
+  "czas": 0.391,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "pick"
+ },
+ "no": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Nie tędy: dwa głuche stuknięcia w tłumiony metal",
+  "czas": 0.483,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "no",
+  "warianty": 2,
+  "wybor": "losowo"
+ },
+ "no_1": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Nie tędy: dwa głuche stuknięcia w tłumiony metal",
+  "czas": 0.483,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "no"
+ },
+ "no_2": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Nie tędy: dwa głuche stuknięcia w tłumiony metal",
+  "czas": 0.421,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "no"
+ },
+ "part": {
+  "petla": false,
+  "glosnosc": 0.5,
+  "opis": "Część gotowa: jeden cichy ton wibrafonu, kolejne warianty idą w górę skali",
+  "czas": 1.986,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "part",
+  "warianty": 8,
+  "wybor": "kolejno"
+ },
+ "part_1": {
+  "petla": false,
+  "glosnosc": 0.5,
+  "opis": "Część gotowa: jeden cichy ton wibrafonu, kolejne warianty idą w górę skali",
+  "czas": 1.986,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "part"
+ },
+ "part_2": {
+  "petla": false,
+  "glosnosc": 0.5,
+  "opis": "Część gotowa: jeden cichy ton wibrafonu, kolejne warianty idą w górę skali",
+  "czas": 2.012,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "part"
+ },
+ "part_3": {
+  "petla": false,
+  "glosnosc": 0.5,
+  "opis": "Część gotowa: jeden cichy ton wibrafonu, kolejne warianty idą w górę skali",
+  "czas": 1.946,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "part"
+ },
+ "part_4": {
+  "petla": false,
+  "glosnosc": 0.5,
+  "opis": "Część gotowa: jeden cichy ton wibrafonu, kolejne warianty idą w górę skali",
+  "czas": 1.951,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "part"
+ },
+ "part_5": {
+  "petla": false,
+  "glosnosc": 0.5,
+  "opis": "Część gotowa: jeden cichy ton wibrafonu, kolejne warianty idą w górę skali",
+  "czas": 1.922,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "part"
+ },
+ "part_6": {
+  "petla": false,
+  "glosnosc": 0.5,
+  "opis": "Część gotowa: jeden cichy ton wibrafonu, kolejne warianty idą w górę skali",
+  "czas": 1.909,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "part"
+ },
+ "part_7": {
+  "petla": false,
+  "glosnosc": 0.5,
+  "opis": "Część gotowa: jeden cichy ton wibrafonu, kolejne warianty idą w górę skali",
+  "czas": 1.838,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "part"
+ },
+ "part_8": {
+  "petla": false,
+  "glosnosc": 0.5,
+  "opis": "Część gotowa: jeden cichy ton wibrafonu, kolejne warianty idą w górę skali",
+  "czas": 1.807,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "part"
+ },
+ "stage": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Etap skończony: trzy tony wibrafonu z dołu",
+  "czas": 2.858,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "stage"
+ },
+ "done": {
+  "petla": false,
+  "glosnosc": 0.7,
+  "opis": "Praca skończona: kontrabas i rozłożony akord wibrafonu",
+  "czas": 3.978,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "done"
+ },
+ "star": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Kolejna gwiazdka oceny",
+  "czas": 2.182,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "star",
+  "warianty": 5,
+  "wybor": "kolejno"
+ },
+ "star_1": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Kolejna gwiazdka oceny",
+  "czas": 2.182,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "star"
+ },
+ "star_2": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Kolejna gwiazdka oceny",
+  "czas": 2.269,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "star"
+ },
+ "star_3": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Kolejna gwiazdka oceny",
+  "czas": 2.228,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "star"
+ },
+ "star_4": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Kolejna gwiazdka oceny",
+  "czas": 2.156,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "star"
+ },
+ "star_5": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Kolejna gwiazdka oceny",
+  "czas": 2.198,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "star"
+ },
+ "sad": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Nie wyszło: dwa niskie, tłumione tony",
+  "czas": 1.55,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "sad"
+ },
+ "pop": {
+  "petla": false,
+  "glosnosc": 0.65,
+  "opis": "Część schodzi z miejsca: opór, puszczenie, lekkie stuknięcie",
+  "czas": 0.441,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "pop",
+  "warianty": 4,
+  "wybor": "losowo"
+ },
+ "pop_1": {
+  "petla": false,
+  "glosnosc": 0.65,
+  "opis": "Część schodzi z miejsca: opór, puszczenie, lekkie stuknięcie",
+  "czas": 0.441,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "pop"
+ },
+ "pop_2": {
+  "petla": false,
+  "glosnosc": 0.65,
+  "opis": "Część schodzi z miejsca: opór, puszczenie, lekkie stuknięcie",
+  "czas": 0.443,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "pop"
+ },
+ "pop_3": {
+  "petla": false,
+  "glosnosc": 0.65,
+  "opis": "Część schodzi z miejsca: opór, puszczenie, lekkie stuknięcie",
+  "czas": 0.441,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "pop"
+ },
+ "pop_4": {
+  "petla": false,
+  "glosnosc": 0.65,
+  "opis": "Część schodzi z miejsca: opór, puszczenie, lekkie stuknięcie",
+  "czas": 0.44,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "pop"
+ },
+ "snap": {
+  "petla": false,
+  "glosnosc": 0.75,
+  "opis": "Zatrzask: część siada na miejscu",
+  "czas": 0.363,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "snap",
+  "warianty": 4,
+  "wybor": "losowo"
+ },
+ "snap_1": {
+  "petla": false,
+  "glosnosc": 0.75,
+  "opis": "Zatrzask: część siada na miejscu",
+  "czas": 0.363,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "snap"
+ },
+ "snap_2": {
+  "petla": false,
+  "glosnosc": 0.75,
+  "opis": "Zatrzask: część siada na miejscu",
+  "czas": 0.346,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "snap"
+ },
+ "snap_3": {
+  "petla": false,
+  "glosnosc": 0.75,
+  "opis": "Zatrzask: część siada na miejscu",
+  "czas": 0.333,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "snap"
+ },
+ "snap_4": {
+  "petla": false,
+  "glosnosc": 0.75,
+  "opis": "Zatrzask: część siada na miejscu",
+  "czas": 0.34,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "snap"
+ },
+ "hammer": {
+  "petla": false,
+  "glosnosc": 0.9,
+  "opis": "Uderzenie młotkiem w metal",
+  "czas": 0.376,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "hammer",
+  "warianty": 4,
+  "wybor": "losowo"
+ },
+ "hammer_1": {
+  "petla": false,
+  "glosnosc": 0.9,
+  "opis": "Uderzenie młotkiem w metal",
+  "czas": 0.376,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "hammer"
+ },
+ "hammer_2": {
+  "petla": false,
+  "glosnosc": 0.9,
+  "opis": "Uderzenie młotkiem w metal",
+  "czas": 0.375,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "hammer"
+ },
+ "hammer_3": {
+  "petla": false,
+  "glosnosc": 0.9,
+  "opis": "Uderzenie młotkiem w metal",
+  "czas": 0.381,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "hammer"
+ },
+ "hammer_4": {
+  "petla": false,
+  "glosnosc": 0.9,
+  "opis": "Uderzenie młotkiem w metal",
+  "czas": 0.345,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "hammer"
+ },
+ "hammer_ok": {
+  "petla": false,
+  "glosnosc": 0.9,
+  "opis": "Trafione uderzenie: metal odpowiada czystym tonem",
+  "czas": 0.43,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "hammer_ok",
+  "warianty": 3,
+  "wybor": "kolejno"
+ },
+ "hammer_ok_1": {
+  "petla": false,
+  "glosnosc": 0.9,
+  "opis": "Trafione uderzenie: metal odpowiada czystym tonem",
+  "czas": 0.43,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "hammer_ok"
+ },
+ "hammer_ok_2": {
+  "petla": false,
+  "glosnosc": 0.9,
+  "opis": "Trafione uderzenie: metal odpowiada czystym tonem",
+  "czas": 0.499,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "hammer_ok"
+ },
+ "hammer_ok_3": {
+  "petla": false,
+  "glosnosc": 0.9,
+  "opis": "Trafione uderzenie: metal odpowiada czystym tonem",
+  "czas": 0.427,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "hammer_ok"
+ },
+ "tight": {
+  "petla": false,
+  "glosnosc": 0.7,
+  "opis": "Ostatni opór: gwint zaciska się i staje",
+  "czas": 0.437,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "tight",
+  "warianty": 3,
+  "wybor": "losowo"
+ },
+ "tight_1": {
+  "petla": false,
+  "glosnosc": 0.7,
+  "opis": "Ostatni opór: gwint zaciska się i staje",
+  "czas": 0.437,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "tight"
+ },
+ "tight_2": {
+  "petla": false,
+  "glosnosc": 0.7,
+  "opis": "Ostatni opór: gwint zaciska się i staje",
+  "czas": 0.502,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "tight"
+ },
+ "tight_3": {
+  "petla": false,
+  "glosnosc": 0.7,
+  "opis": "Ostatni opór: gwint zaciska się i staje",
+  "czas": 0.449,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "tight"
+ },
+ "oil": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Oliwiarka: blaszane dno i kilka kropli oleju",
+  "czas": 0.479,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "oil",
+  "warianty": 3,
+  "wybor": "losowo"
+ },
+ "oil_1": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Oliwiarka: blaszane dno i kilka kropli oleju",
+  "czas": 0.479,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "oil"
+ },
+ "oil_2": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Oliwiarka: blaszane dno i kilka kropli oleju",
+  "czas": 0.518,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "oil"
+ },
+ "oil_3": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Oliwiarka: blaszane dno i kilka kropli oleju",
+  "czas": 0.495,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "oil"
+ },
+ "oil_drop": {
+  "petla": false,
+  "glosnosc": 0.4,
+  "opis": "Kropla oleju podczas trzymania oliwiarki",
+  "czas": 0.297,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "oil_drop",
+  "warianty": 4,
+  "wybor": "losowo"
+ },
+ "oil_drop_1": {
+  "petla": false,
+  "glosnosc": 0.4,
+  "opis": "Kropla oleju podczas trzymania oliwiarki",
+  "czas": 0.297,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "oil_drop"
+ },
+ "oil_drop_2": {
+  "petla": false,
+  "glosnosc": 0.4,
+  "opis": "Kropla oleju podczas trzymania oliwiarki",
+  "czas": 0.295,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "oil_drop"
+ },
+ "oil_drop_3": {
+  "petla": false,
+  "glosnosc": 0.4,
+  "opis": "Kropla oleju podczas trzymania oliwiarki",
+  "czas": 0.28,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "oil_drop"
+ },
+ "oil_drop_4": {
+  "petla": false,
+  "glosnosc": 0.4,
+  "opis": "Kropla oleju podczas trzymania oliwiarki",
+  "czas": 0.296,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "oil_drop"
+ },
+ "coin": {
+  "petla": false,
+  "glosnosc": 0.75,
+  "opis": "Monety na ladę",
+  "czas": 0.841,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "coin",
+  "warianty": 3,
+  "wybor": "losowo"
+ },
+ "coin_1": {
+  "petla": false,
+  "glosnosc": 0.75,
+  "opis": "Monety na ladę",
+  "czas": 0.841,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "coin"
+ },
+ "coin_2": {
+  "petla": false,
+  "glosnosc": 0.75,
+  "opis": "Monety na ladę",
+  "czas": 1.092,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "coin"
+ },
+ "coin_3": {
+  "petla": false,
+  "glosnosc": 0.75,
+  "opis": "Monety na ladę",
+  "czas": 0.923,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "coin"
+ },
+ "coin_one": {
+  "petla": false,
+  "glosnosc": 0.7,
+  "opis": "Jedna moneta kręci się na blacie i kładzie",
+  "czas": 2.31,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "coin_one"
+ },
+ "door": {
+  "petla": false,
+  "glosnosc": 0.8,
+  "opis": "Drzwi lombardu: klamka, dzwonek nad framugą, zamknięcie",
+  "czas": 2.956,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "door"
+ },
+ "buy": {
+  "petla": false,
+  "glosnosc": 0.7,
+  "opis": "Zapłata: banknoty z ręki do ręki i kładzione na ladę",
+  "czas": 1.033,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "buy"
+ },
+ "kasa": {
+  "petla": false,
+  "glosnosc": 0.8,
+  "opis": "Kasa sklepowa: klawisze, dzwonek, wysuwana szuflada z bilonem",
+  "czas": 1.754,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "kasa"
+ },
+ "drawer_open": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Szuflada otwierana",
+  "czas": 0.833,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "drawer_open"
+ },
+ "drawer_close": {
+  "petla": false,
+  "glosnosc": 0.65,
+  "opis": "Szuflada zamykana",
+  "czas": 0.757,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "drawer_close"
+ },
+ "roll": {
+  "petla": false,
+  "glosnosc": 0.5,
+  "opis": "Coś toczy się po blacie",
+  "czas": 0.754,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "roll",
+  "warianty": 2,
+  "wybor": "losowo"
+ },
+ "roll_1": {
+  "petla": false,
+  "glosnosc": 0.5,
+  "opis": "Coś toczy się po blacie",
+  "czas": 0.754,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "roll"
+ },
+ "roll_2": {
+  "petla": false,
+  "glosnosc": 0.5,
+  "opis": "Coś toczy się po blacie",
+  "czas": 0.753,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "roll"
+ },
+ "put": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Kawałek odłożony na drewniany blat",
+  "czas": 0.373,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "put",
+  "warianty": 4,
+  "wybor": "losowo"
+ },
+ "put_1": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Kawałek odłożony na drewniany blat",
+  "czas": 0.373,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "put"
+ },
+ "put_2": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Kawałek odłożony na drewniany blat",
+  "czas": 0.377,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "put"
+ },
+ "put_3": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Kawałek odłożony na drewniany blat",
+  "czas": 0.391,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "put"
+ },
+ "put_4": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Kawałek odłożony na drewniany blat",
+  "czas": 0.398,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "put"
+ },
+ "tray": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Śrubka wpada do blaszanej tacki",
+  "czas": 0.491,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "tray",
+  "warianty": 4,
+  "wybor": "losowo"
+ },
+ "tray_1": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Śrubka wpada do blaszanej tacki",
+  "czas": 0.491,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "tray"
+ },
+ "tray_2": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Śrubka wpada do blaszanej tacki",
+  "czas": 0.571,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "tray"
+ },
+ "tray_3": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Śrubka wpada do blaszanej tacki",
+  "czas": 0.487,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "tray"
+ },
+ "tray_4": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Śrubka wpada do blaszanej tacki",
+  "czas": 0.505,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "tray"
+ },
+ "magnet": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Śrubka przeskakuje do magnesu",
+  "czas": 0.146,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "magnet",
+  "warianty": 4,
+  "wybor": "losowo"
+ },
+ "magnet_1": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Śrubka przeskakuje do magnesu",
+  "czas": 0.146,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "magnet"
+ },
+ "magnet_2": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Śrubka przeskakuje do magnesu",
+  "czas": 0.146,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "magnet"
+ },
+ "magnet_3": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Śrubka przeskakuje do magnesu",
+  "czas": 0.159,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "magnet"
+ },
+ "magnet_4": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Śrubka przeskakuje do magnesu",
+  "czas": 0.184,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "magnet"
+ },
+ "paper": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Kartka: list, kartoteka, schemat",
+  "czas": 0.83,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "paper",
+  "warianty": 3,
+  "wybor": "losowo"
+ },
+ "paper_1": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Kartka: list, kartoteka, schemat",
+  "czas": 0.83,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "paper"
+ },
+ "paper_2": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Kartka: list, kartoteka, schemat",
+  "czas": 0.831,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "paper"
+ },
+ "paper_3": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Kartka: list, kartoteka, schemat",
+  "czas": 0.773,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "paper"
+ },
+ "stamp": {
+  "petla": false,
+  "glosnosc": 0.7,
+  "opis": "Pieczątka na papierze",
+  "czas": 0.458,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "stamp"
+ },
+ "switch": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Włącznik lampy nad stołem",
+  "czas": 0.333,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "switch",
+  "warianty": 2,
+  "wybor": "losowo"
+ },
+ "switch_1": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Włącznik lampy nad stołem",
+  "czas": 0.333,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "switch"
+ },
+ "switch_2": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Włącznik lampy nad stołem",
+  "czas": 0.315,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "switch"
+ },
+ "match": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Zapałka: potarcie, zapłon, płomyk",
+  "czas": 1.298,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "match"
+ },
+ "ratchet": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Jeden ząb grzechotki klucza",
+  "czas": 0.22,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "ratchet",
+  "warianty": 4,
+  "wybor": "losowo"
+ },
+ "ratchet_1": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Jeden ząb grzechotki klucza",
+  "czas": 0.22,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "ratchet"
+ },
+ "ratchet_2": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Jeden ząb grzechotki klucza",
+  "czas": 0.203,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "ratchet"
+ },
+ "ratchet_3": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Jeden ząb grzechotki klucza",
+  "czas": 0.186,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "ratchet"
+ },
+ "ratchet_4": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Jeden ząb grzechotki klucza",
+  "czas": 0.202,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "ratchet"
+ },
+ "wind": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Nakręcanie sprężyny: ząb zapadki, pod nim napięta stal",
+  "czas": 0.265,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "wind",
+  "warianty": 4,
+  "wybor": "losowo"
+ },
+ "wind_1": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Nakręcanie sprężyny: ząb zapadki, pod nim napięta stal",
+  "czas": 0.265,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "wind"
+ },
+ "wind_2": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Nakręcanie sprężyny: ząb zapadki, pod nim napięta stal",
+  "czas": 0.262,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "wind"
+ },
+ "wind_3": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Nakręcanie sprężyny: ząb zapadki, pod nim napięta stal",
+  "czas": 0.289,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "wind"
+ },
+ "wind_4": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Nakręcanie sprężyny: ząb zapadki, pod nim napięta stal",
+  "czas": 0.265,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "wind"
+ },
+ "wind_over": {
+  "petla": false,
+  "glosnosc": 0.8,
+  "opis": "Przekręcona sprężyna puszcza: wizg i brzęk",
+  "czas": 0.697,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "wind_over"
+ },
+ "spring": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Sprężyna: krótkie brzęknięcie",
+  "czas": 0.419,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "spring",
+  "warianty": 2,
+  "wybor": "losowo"
+ },
+ "spring_1": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Sprężyna: krótkie brzęknięcie",
+  "czas": 0.419,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "spring"
+ },
+ "spring_2": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Sprężyna: krótkie brzęknięcie",
+  "czas": 0.444,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "spring"
+ },
+ "align": {
+  "petla": false,
+  "glosnosc": 0.45,
+  "opis": "Ząb koła przeskakuje przy ustawianiu",
+  "czas": 0.152,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "align",
+  "warianty": 4,
+  "wybor": "losowo"
+ },
+ "align_1": {
+  "petla": false,
+  "glosnosc": 0.45,
+  "opis": "Ząb koła przeskakuje przy ustawianiu",
+  "czas": 0.152,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "align"
+ },
+ "align_2": {
+  "petla": false,
+  "glosnosc": 0.45,
+  "opis": "Ząb koła przeskakuje przy ustawianiu",
+  "czas": 0.153,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "align"
+ },
+ "align_3": {
+  "petla": false,
+  "glosnosc": 0.45,
+  "opis": "Ząb koła przeskakuje przy ustawianiu",
+  "czas": 0.15,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "align"
+ },
+ "align_4": {
+  "petla": false,
+  "glosnosc": 0.45,
+  "opis": "Ząb koła przeskakuje przy ustawianiu",
+  "czas": 0.153,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "align"
+ },
+ "crank": {
+  "petla": false,
+  "glosnosc": 0.5,
+  "opis": "Ząb korby podczas próby",
+  "czas": 0.3,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "crank",
+  "warianty": 4,
+  "wybor": "losowo"
+ },
+ "crank_1": {
+  "petla": false,
+  "glosnosc": 0.5,
+  "opis": "Ząb korby podczas próby",
+  "czas": 0.3,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "crank"
+ },
+ "crank_2": {
+  "petla": false,
+  "glosnosc": 0.5,
+  "opis": "Ząb korby podczas próby",
+  "czas": 0.3,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "crank"
+ },
+ "crank_3": {
+  "petla": false,
+  "glosnosc": 0.5,
+  "opis": "Ząb korby podczas próby",
+  "czas": 0.3,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "crank"
+ },
+ "crank_4": {
+  "petla": false,
+  "glosnosc": 0.5,
+  "opis": "Ząb korby podczas próby",
+  "czas": 0.3,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "crank"
+ },
+ "wrench": {
+  "petla": false,
+  "glosnosc": 0.65,
+  "opis": "Ruch kluczem na złączu",
+  "czas": 0.386,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "wrench",
+  "warianty": 4,
+  "wybor": "losowo"
+ },
+ "wrench_1": {
+  "petla": false,
+  "glosnosc": 0.65,
+  "opis": "Ruch kluczem na złączu",
+  "czas": 0.386,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "wrench"
+ },
+ "wrench_2": {
+  "petla": false,
+  "glosnosc": 0.65,
+  "opis": "Ruch kluczem na złączu",
+  "czas": 0.351,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "wrench"
+ },
+ "wrench_3": {
+  "petla": false,
+  "glosnosc": 0.65,
+  "opis": "Ruch kluczem na złączu",
+  "czas": 0.384,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "wrench"
+ },
+ "wrench_4": {
+  "petla": false,
+  "glosnosc": 0.65,
+  "opis": "Ruch kluczem na złączu",
+  "czas": 0.375,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "wrench"
+ },
+ "say": {
+  "petla": false,
+  "glosnosc": 0.5,
+  "opis": "Pudło: ciche stuknięcie obok",
+  "czas": 0.35,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "say",
+  "warianty": 3,
+  "wybor": "losowo"
+ },
+ "say_1": {
+  "petla": false,
+  "glosnosc": 0.5,
+  "opis": "Pudło: ciche stuknięcie obok",
+  "czas": 0.35,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "say"
+ },
+ "say_2": {
+  "petla": false,
+  "glosnosc": 0.5,
+  "opis": "Pudło: ciche stuknięcie obok",
+  "czas": 0.349,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "say"
+ },
+ "say_3": {
+  "petla": false,
+  "glosnosc": 0.5,
+  "opis": "Pudło: ciche stuknięcie obok",
+  "czas": 0.35,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "say"
+ },
+ "wire": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Wtyczka wchodzi w gniazdo",
+  "czas": 0.313,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "wire",
+  "warianty": 3,
+  "wybor": "losowo"
+ },
+ "wire_1": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Wtyczka wchodzi w gniazdo",
+  "czas": 0.313,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "wire"
+ },
+ "wire_2": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Wtyczka wchodzi w gniazdo",
+  "czas": 0.307,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "wire"
+ },
+ "wire_3": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Wtyczka wchodzi w gniazdo",
+  "czas": 0.311,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "wire"
+ },
+ "spark": {
+  "petla": false,
+  "glosnosc": 0.65,
+  "opis": "Zwarcie: trzask i krótki przydźwięk",
+  "czas": 0.335,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "spark",
+  "warianty": 3,
+  "wybor": "losowo"
+ },
+ "spark_1": {
+  "petla": false,
+  "glosnosc": 0.65,
+  "opis": "Zwarcie: trzask i krótki przydźwięk",
+  "czas": 0.335,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "spark"
+ },
+ "spark_2": {
+  "petla": false,
+  "glosnosc": 0.65,
+  "opis": "Zwarcie: trzask i krótki przydźwięk",
+  "czas": 0.335,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "spark"
+ },
+ "spark_3": {
+  "petla": false,
+  "glosnosc": 0.65,
+  "opis": "Zwarcie: trzask i krótki przydźwięk",
+  "czas": 0.335,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "spark"
+ },
+ "tuned": {
+  "petla": false,
+  "glosnosc": 0.4,
+  "opis": "Trafiony rytm: czysty, cichy ton",
+  "czas": 0.9,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "tuned"
+ },
+ "key_ok": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Zapadka w zamku podnosi się",
+  "czas": 0.234,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "key_ok",
+  "warianty": 4,
+  "wybor": "losowo"
+ },
+ "key_ok_1": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Zapadka w zamku podnosi się",
+  "czas": 0.234,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "key_ok"
+ },
+ "key_ok_2": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Zapadka w zamku podnosi się",
+  "czas": 0.232,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "key_ok"
+ },
+ "key_ok_3": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Zapadka w zamku podnosi się",
+  "czas": 0.23,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "key_ok"
+ },
+ "key_ok_4": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Zapadka w zamku podnosi się",
+  "czas": 0.253,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "key_ok"
+ },
+ "key_file": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Pilnik po ząbku klucza",
+  "czas": 0.55,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "key_file",
+  "warianty": 4,
+  "wybor": "losowo"
+ },
+ "key_file_1": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Pilnik po ząbku klucza",
+  "czas": 0.55,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "key_file"
+ },
+ "key_file_2": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Pilnik po ząbku klucza",
+  "czas": 0.536,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "key_file"
+ },
+ "key_file_3": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Pilnik po ząbku klucza",
+  "czas": 0.539,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "key_file"
+ },
+ "key_file_4": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Pilnik po ząbku klucza",
+  "czas": 0.516,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "key_file"
+ },
+ "type_key": {
+  "petla": false,
+  "glosnosc": 0.75,
+  "opis": "Klawisz maszyny do pisania",
+  "czas": 0.398,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "type_key",
+  "warianty": 4,
+  "wybor": "losowo"
+ },
+ "type_key_1": {
+  "petla": false,
+  "glosnosc": 0.75,
+  "opis": "Klawisz maszyny do pisania",
+  "czas": 0.398,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "type_key"
+ },
+ "type_key_2": {
+  "petla": false,
+  "glosnosc": 0.75,
+  "opis": "Klawisz maszyny do pisania",
+  "czas": 0.4,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "type_key"
+ },
+ "type_key_3": {
+  "petla": false,
+  "glosnosc": 0.75,
+  "opis": "Klawisz maszyny do pisania",
+  "czas": 0.398,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "type_key"
+ },
+ "type_key_4": {
+  "petla": false,
+  "glosnosc": 0.75,
+  "opis": "Klawisz maszyny do pisania",
+  "czas": 0.357,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "type_key"
+ },
+ "shutter_one": {
+  "petla": false,
+  "glosnosc": 0.7,
+  "opis": "Jedno zdjęcie",
+  "czas": 0.324,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "shutter_one",
+  "warianty": 2,
+  "wybor": "losowo"
+ },
+ "shutter_one_1": {
+  "petla": false,
+  "glosnosc": 0.7,
+  "opis": "Jedno zdjęcie",
+  "czas": 0.324,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "shutter_one"
+ },
+ "shutter_one_2": {
+  "petla": false,
+  "glosnosc": 0.7,
+  "opis": "Jedno zdjęcie",
+  "czas": 0.36,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "shutter_one"
+ },
+ "swish": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Szybkie pociągnięcie: ostrze, koło, kółko",
+  "czas": 0.362,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "swish",
+  "warianty": 3,
+  "wybor": "losowo"
+ },
+ "swish_1": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Szybkie pociągnięcie: ostrze, koło, kółko",
+  "czas": 0.362,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "swish"
+ },
+ "swish_2": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Szybkie pociągnięcie: ostrze, koło, kółko",
+  "czas": 0.356,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "swish"
+ },
+ "swish_3": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Szybkie pociągnięcie: ostrze, koło, kółko",
+  "czas": 0.35,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "swish"
+ },
+ "static": {
+  "petla": false,
+  "glosnosc": 0.45,
+  "opis": "Strojenie radia: strzęp zakłóceń",
+  "czas": 0.22,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "static",
+  "warianty": 4,
+  "wybor": "losowo"
+ },
+ "static_1": {
+  "petla": false,
+  "glosnosc": 0.45,
+  "opis": "Strojenie radia: strzęp zakłóceń",
+  "czas": 0.22,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "static"
+ },
+ "static_2": {
+  "petla": false,
+  "glosnosc": 0.45,
+  "opis": "Strojenie radia: strzęp zakłóceń",
+  "czas": 0.22,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "static"
+ },
+ "static_3": {
+  "petla": false,
+  "glosnosc": 0.45,
+  "opis": "Strojenie radia: strzęp zakłóceń",
+  "czas": 0.22,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "static"
+ },
+ "static_4": {
+  "petla": false,
+  "glosnosc": 0.45,
+  "opis": "Strojenie radia: strzęp zakłóceń",
+  "czas": 0.22,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "static"
+ },
+ "wash": {
+  "petla": true,
+  "glosnosc": 0.7,
+  "opis": "Szorowanie gąbką: woda, piana, mokry szelest",
+  "czas": 5.0,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "wash"
+ },
+ "rust": {
+  "petla": true,
+  "glosnosc": 0.7,
+  "opis": "Odrdzewianie: twarda szczotka po chropawej stali, kwas syczy",
+  "czas": 5.0,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "rust"
+ },
+ "strip": {
+  "petla": true,
+  "glosnosc": 0.8,
+  "opis": "Piaskarka: strumień powietrza i ziarna bijące w metal",
+  "czas": 4.0,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "strip"
+ },
+ "air": {
+  "petla": true,
+  "glosnosc": 0.65,
+  "opis": "Sprężone powietrze: dmuchawa",
+  "czas": 4.0,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "air"
+ },
+ "paint": {
+  "petla": true,
+  "glosnosc": 0.65,
+  "opis": "Natrysk farby: mgła z dyszy, w tle sprężarka",
+  "czas": 4.0,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "paint"
+ },
+ "spray": {
+  "petla": true,
+  "glosnosc": 0.65,
+  "opis": "To samo co paint, pod drugą nazwą",
+  "czas": 4.0,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "spray"
+ },
+ "polish": {
+  "petla": true,
+  "glosnosc": 0.65,
+  "opis": "Polerowanie: filcowa tarcza na metalu",
+  "czas": 4.0,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "polish"
+ },
+ "screw": {
+  "petla": true,
+  "glosnosc": 0.65,
+  "opis": "Wkręt ręcznie: skręt nadgarstka, tarcie gwintu, powrót grzechotki",
+  "czas": 5.0,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "screw"
+ },
+ "power": {
+  "petla": true,
+  "glosnosc": 0.7,
+  "opis": "Wkrętarka: silnik, przekładnia, wkręt w oporze",
+  "czas": 4.0,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "power"
+ },
+ "drill": {
+  "petla": true,
+  "glosnosc": 0.75,
+  "opis": "Wiercenie w metalu: silnik, wióry, pisk wiertła",
+  "czas": 4.0,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "drill"
+ },
+ "lut": {
+  "petla": true,
+  "glosnosc": 0.45,
+  "opis": "Lutownica: topiąca się cyna i kalafonia",
+  "czas": 4.0,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "lut"
+ },
+ "para": {
+  "petla": true,
+  "glosnosc": 0.65,
+  "opis": "Myjka parowa: ostry syk i bulgot w dyszy",
+  "czas": 4.0,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "para"
+ },
+ "bath": {
+  "petla": true,
+  "glosnosc": 0.65,
+  "opis": "Kąpiel elektrolityczna: drobne pęcherzyki i transformator",
+  "czas": 6.0,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "bath"
+ },
+ "sharp": {
+  "petla": true,
+  "glosnosc": 0.65,
+  "opis": "Ostrzenie na mokrym kamieniu: długie pociągnięcia",
+  "czas": 6.0,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "sharp"
+ },
+ "sharp_wheel": {
+  "petla": true,
+  "glosnosc": 0.7,
+  "opis": "Tarcza szlifierska z iskrami",
+  "czas": 4.0,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "sharp_wheel"
+ },
+ "leak": {
+  "petla": true,
+  "glosnosc": 0.5,
+  "opis": "Nieszczelne złącze: para syczy i pluje",
+  "czas": 4.0,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "leak"
+ },
+ "tune": {
+  "petla": true,
+  "glosnosc": 0.25,
+  "opis": "Miernik: spokojny ton do zgrania z rytmem (wysokość zmienia gra)",
+  "czas": 2.0,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "tune"
+ },
+ "tick": {
+  "petla": false,
+  "glosnosc": 0.7,
+  "opis": "Zegarek kieszonkowy: pięć uderzeń na sekundę, dźwięczy koperta",
+  "czas": 3.98,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "tick"
+ },
+ "tick_loop": {
+  "petla": true,
+  "glosnosc": 0.4,
+  "opis": "Tykanie zegarka w pętli, do gotowych rzeczy na półce",
+  "czas": 4.0,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "tick_loop"
+ },
+ "water": {
+  "petla": false,
+  "glosnosc": 0.75,
+  "opis": "Klepsydra: strużka, krople, na końcu dzwonek",
+  "czas": 4.589,
+  "probkowanie": 32000,
+  "kanaly": 1,
+  "z": "water"
+ },
+ "gears": {
+  "petla": false,
+  "glosnosc": 0.75,
+  "opis": "Kalkulator nieba: korba, brązowe zęby, na końcu wskazówka trafia",
+  "czas": 5.862,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "gears"
+ },
+ "tower": {
+  "petla": false,
+  "glosnosc": 0.85,
+  "opis": "Zegar z wieży: ciężki wychwyt kolebnika i dwa uderzenia dzwonu",
+  "czas": 6.38,
+  "probkowanie": 32000,
+  "kanaly": 1,
+  "z": "tower"
+ },
+ "servo": {
+  "petla": false,
+  "glosnosc": 0.7,
+  "opis": "Cybernetyczna dłoń: cztery serwa, palce zamykają się z kliknięciem",
+  "czas": 3.781,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "servo"
+ },
+ "drone": {
+  "petla": false,
+  "glosnosc": 0.75,
+  "opis": "Dron kurierski: dwa sygnały, rozruch czterech wirników, zawis",
+  "czas": 5.159,
+  "probkowanie": 32000,
+  "kanaly": 1,
+  "z": "drone"
+ },
+ "holo": {
+  "petla": false,
+  "glosnosc": 0.65,
+  "opis": "Holoprojektor: przetwornica wstaje, obraz drży szklanymi tonami",
+  "czas": 4.826,
+  "probkowanie": 32000,
+  "kanaly": 1,
+  "z": "holo"
+ },
+ "grind": {
+  "petla": false,
+  "glosnosc": 0.75,
+  "opis": "Młynek do kawy: ziarna pękają w żarnach, korba skrzypi",
+  "czas": 4.149,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "grind"
+ },
+ "ding": {
+  "petla": false,
+  "glosnosc": 0.7,
+  "opis": "Waga kuchenna: szalka opada, wskazówka drży, dzwonek",
+  "czas": 2.335,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "ding"
+ },
+ "toast": {
+  "petla": false,
+  "glosnosc": 0.8,
+  "opis": "Toster: czasomierz, sprężyna, brzęk grzanek, dzwonek",
+  "czas": 2.498,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "toast"
+ },
+ "flame": {
+  "petla": false,
+  "glosnosc": 0.65,
+  "opis": "Lampa naftowa: zapałka, knot się zajmuje, płomień uspokaja się pod szkłem",
+  "czas": 4.834,
+  "probkowanie": 32000,
+  "kanaly": 1,
+  "z": "flame"
+ },
+ "fan": {
+  "petla": false,
+  "glosnosc": 0.7,
+  "opis": "Wentylator stołowy: pstryk, rozruch, śmigło i brzęczenie osłony",
+  "czas": 5.159,
+  "probkowanie": 32000,
+  "kanaly": 1,
+  "z": "fan"
+ },
+ "alarm": {
+  "petla": false,
+  "glosnosc": 0.8,
+  "opis": "Budzik: młoteczek bije na zmianę w dwa dzwonki, werk tyka",
+  "czas": 4.422,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "alarm"
+ },
+ "radio": {
+  "petla": false,
+  "glosnosc": 0.75,
+  "opis": "Radio lampowe: pstryk, lampy, gwizd stacji i kawałek nocnej orkiestry",
+  "czas": 6.396,
+  "probkowanie": 32000,
+  "kanaly": 1,
+  "z": "radio"
+ },
+ "shutter": {
+  "petla": false,
+  "glosnosc": 0.75,
+  "opis": "Aparat: trzy zdjęcia i przesuw filmu",
+  "czas": 4.035,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "shutter"
+ },
+ "type": {
+  "petla": false,
+  "glosnosc": 0.8,
+  "opis": "Maszyna do pisania: zdanie, dzwonek marginesu, powrót wózka",
+  "czas": 4.344,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "type"
+ },
+ "musicbox": {
+  "petla": false,
+  "glosnosc": 0.7,
+  "opis": "Pozytywka: stalowy grzebień w drewnianym pudełku, melodia zwalnia na końcu",
+  "czas": 6.126,
+  "probkowanie": 32000,
+  "kanaly": 1,
+  "z": "musicbox"
+ },
+ "car": {
+  "petla": false,
+  "glosnosc": 0.75,
+  "opis": "Blaszany samochodzik: sprężyna rozkręca kółka, terkot po podłodze, trąbka",
+  "czas": 3.926,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "car"
+ },
+ "steel": {
+  "petla": false,
+  "glosnosc": 0.75,
+  "opis": "Ostrze: wysunięcie i dwa cięcia powietrza, stal śpiewa",
+  "czas": 2.629,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "steel"
+ },
+ "unlock": {
+  "petla": false,
+  "glosnosc": 0.8,
+  "opis": "Kłódka: klucz w zamku, zapadki, rygiel, odskakuje pałąk",
+  "czas": 1.862,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "unlock"
+ },
+ "lighter": {
+  "petla": false,
+  "glosnosc": 0.7,
+  "opis": "Grająca zapalniczka: klapka, krzesiwo, płomyk i cztery takty z małego grzebienia",
+  "czas": 5.702,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "lighter"
+ },
+ "cards": {
+  "petla": false,
+  "glosnosc": 0.75,
+  "opis": "Tasownica: trzy razy przelatują karty, na końcu talia stuka o stół",
+  "czas": 3.71,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "cards"
+ },
+ "peel": {
+  "petla": false,
+  "glosnosc": 0.7,
+  "opis": "Obieraczka: korba, nóż ściąga mokrą skórkę, jabłko spada",
+  "czas": 3.582,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "peel"
+ },
+ "ice": {
+  "petla": false,
+  "glosnosc": 0.7,
+  "opis": "Maszynka do lodów: lód i sól chrzęszczą wokół puszki, mieszadło zwalnia",
+  "czas": 4.166,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "ice"
+ },
+ "skate": {
+  "petla": false,
+  "glosnosc": 0.75,
+  "opis": "Wrotka: odepchnięcia, kółka na bruku, łożyska",
+  "czas": 4.449,
+  "probkowanie": 32000,
+  "kanaly": 1,
+  "z": "skate"
+ },
+ "dump": {
+  "petla": false,
+  "glosnosc": 0.8,
+  "opis": "Wywrotka: zapadka unosi skrzynię, sypie się żwir, klapa trzaska",
+  "czas": 3.323,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "dump"
+ },
+ "micro": {
+  "petla": false,
+  "glosnosc": 0.65,
+  "opis": "Mikrometr: sprzęgiełko terkocze przy zetknięciu, blokada",
+  "czas": 1.552,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "micro"
+ },
+ "vise": {
+  "petla": false,
+  "glosnosc": 0.85,
+  "opis": "Imadło: śruba trapezowa skrzypi coraz niżej, szczęki siadają",
+  "czas": 2.128,
+  "probkowanie": 32000,
+  "kanaly": 1,
+  "z": "vise"
+ },
+ "kot": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Kot mruczy: wdech i wydech, na końcu pytające mrrau",
+  "czas": 5.197,
+  "probkowanie": 32000,
+  "kanaly": 1,
+  "z": "kot"
+ },
+ "roslina": {
+  "petla": false,
+  "glosnosc": 0.5,
+  "opis": "Paproć: poruszone liście",
+  "czas": 1.47,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "roslina"
+ },
+ "plakat": {
+  "petla": false,
+  "glosnosc": 0.7,
+  "opis": "Plakat z walki: dwa uderzenia gongu bokserskiego",
+  "czas": 2.484,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "plakat"
+ },
+ "makatka": {
+  "petla": false,
+  "glosnosc": 0.6,
+  "opis": "Neon w witrynie: transformator, trzaski zapłonu, świeci",
+  "czas": 2.914,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "makatka"
+ },
+ "lampki": {
+  "petla": false,
+  "glosnosc": 0.55,
+  "opis": "Sznur żarówek: cztery pstryknięcia, szkło lekko dzwoni",
+  "czas": 1.131,
+  "probkowanie": 48000,
+  "kanaly": 1,
+  "z": "lampki"
+ },
+ "gramofon": {
+  "petla": false,
+  "glosnosc": 0.7,
+  "opis": "Gramofon: igła w rowku, trzaski, stara trąbka przez tubę",
+  "czas": 6.264,
+  "probkowanie": 32000,
+  "kanaly": 1,
+  "z": "gramofon"
+ },
+ "deszcz": {
+  "petla": true,
+  "glosnosc": 0.55,
+  "opis": "Tło: deszcz za szybą, krople na parapecie, rynna",
+  "czas": 34.0,
+  "probkowanie": 32000,
+  "kanaly": 1,
+  "z": "deszcz"
+ },
+ "ulica": {
+  "petla": true,
+  "glosnosc": 0.45,
+  "opis": "Tło: miasto nocą z daleka, auta po mokrym asfalcie, wiadukt",
+  "czas": 40.0,
+  "probkowanie": 32000,
+  "kanaly": 1,
+  "z": "ulica"
+ },
+ "neon": {
+  "petla": true,
+  "glosnosc": 0.25,
+  "opis": "Tło: brzęczenie neonu, czasem mrugnie",
+  "czas": 30.0,
+  "probkowanie": 32000,
+  "kanaly": 1,
+  "z": "neon"
+ },
+ "pomieszczenie": {
+  "petla": true,
+  "glosnosc": 0.4,
+  "opis": "Tło: cisza lombardu, lodówka zza ściany, drewno pracuje",
+  "czas": 32.0,
+  "probkowanie": 32000,
+  "kanaly": 1,
+  "z": "pomieszczenie"
+ },
+ "muzyka_nocna_zmiana": {
+  "petla": true,
+  "glosnosc": 0.5,
+  "opis": "Muzyka: wolna ballada d-moll, trąbka z tłumikiem, elektryczne pianino, kontrabas, miotełki",
+  "czas": 92.672,
+  "probkowanie": 32000,
+  "kanaly": 2,
+  "z": "muzyka_nocna_zmiana"
+ },
+ "muzyka_neony": {
+  "petla": true,
+  "glosnosc": 0.5,
+  "opis": "Muzyka: ambient w Es, powolne akordy, echo pianina, daleka trąbka, bez perkusji",
+  "czas": 96.256,
+  "probkowanie": 32000,
+  "kanaly": 2,
+  "z": "muzyka_neony"
+ },
+ "muzyka_ostatni_tramwaj": {
+  "petla": true,
+  "glosnosc": 0.5,
+  "opis": "Muzyka: kroczący bas w g-moll, talerz i miotełki, temat trąbki, środek na wibrafonie",
+  "czas": 91.648,
+  "probkowanie": 32000,
+  "kanaly": 2,
+  "z": "muzyka_ostatni_tramwaj"
+ }
+}

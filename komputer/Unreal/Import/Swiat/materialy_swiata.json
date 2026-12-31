@@ -1,0 +1,837 @@
+{
+ "_opis": "kolor (sRGB) mnoży teksturę BC, szorstkosc mnoży kanał G z ORM (gdy są tekstury); bez tekstur to zwykłe wartości. emisja: kolor świecenia, emisja_nit: jasność w cd/m2. krycie < 1: przezroczyste (M_Szklo). UV w siatkach mają już skalę kafla, nic nie trzeba mnożyć. T_*_N w zapisie OpenGL, jak pozostałe.",
+ "s_drewno": {
+  "kolor": "#e6d6c8",
+  "metalicznosc": 0,
+  "szorstkosc": 1.0,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_drewno_BC",
+   "N": "T_s_drewno_N",
+   "ORM": "T_s_drewno_ORM"
+  },
+  "kafel_cm": [
+   100,
+   100
+  ]
+ },
+ "s_drewno_ciemne": {
+  "kolor": "#7d6a62",
+  "metalicznosc": 0,
+  "szorstkosc": 0.85,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_drewno_BC",
+   "N": "T_s_drewno_N",
+   "ORM": "T_s_drewno_ORM"
+  },
+  "kafel_cm": [
+   100,
+   100
+  ]
+ },
+ "s_mahon": {
+  "kolor": "#a8604a",
+  "metalicznosc": 0,
+  "szorstkosc": 0.62,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_drewno_BC",
+   "N": "T_s_drewno_N",
+   "ORM": "T_s_drewno_ORM"
+  },
+  "kafel_cm": [
+   100,
+   100
+  ]
+ },
+ "s_boazeria": {
+  "kolor": "#76695a",
+  "metalicznosc": 0,
+  "szorstkosc": 0.7,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_drewno_BC",
+   "N": "T_s_drewno_N",
+   "ORM": "T_s_drewno_ORM"
+  },
+  "kafel_cm": [
+   100,
+   100
+  ]
+ },
+ "s_drewno_szare": {
+  "kolor": "#8f8d88",
+  "metalicznosc": 0,
+  "szorstkosc": 1.25,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_drewno_BC",
+   "N": "T_s_drewno_N",
+   "ORM": "T_s_drewno_ORM"
+  },
+  "kafel_cm": [
+   100,
+   100
+  ]
+ },
+ "s_drewno_zielone": {
+  "kolor": "#56756a",
+  "metalicznosc": 0,
+  "szorstkosc": 0.75,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_drewno_BC",
+   "N": "T_s_drewno_N",
+   "ORM": "T_s_drewno_ORM"
+  },
+  "kafel_cm": [
+   100,
+   100
+  ]
+ },
+ "s_blat": {
+  "kolor": "#ffffff",
+  "metalicznosc": 0,
+  "szorstkosc": 1,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_blat_BC",
+   "N": "T_s_blat_N",
+   "ORM": "T_s_blat_ORM"
+  },
+  "kafel_cm": [
+   100,
+   50
+  ]
+ },
+ "s_deski": {
+  "kolor": "#ffffff",
+  "metalicznosc": 0,
+  "szorstkosc": 0.9,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_deski_BC",
+   "N": "T_s_deski_N",
+   "ORM": "T_s_deski_ORM"
+  },
+  "kafel_cm": [
+   100,
+   100
+  ]
+ },
+ "s_deski_b": {
+  "kolor": "#c9bcb2",
+  "metalicznosc": 0,
+  "szorstkosc": 0.75,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_deski_BC",
+   "N": "T_s_deski_N",
+   "ORM": "T_s_deski_ORM"
+  },
+  "kafel_cm": [
+   100,
+   100
+  ]
+ },
+ "s_skora": {
+  "kolor": "#ffffff",
+  "metalicznosc": 0,
+  "szorstkosc": 0.9,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_skora_BC",
+   "N": "T_s_skora_N",
+   "ORM": "T_s_skora_ORM"
+  },
+  "kafel_cm": [
+   104,
+   64
+  ]
+ },
+ "s_tynk": {
+  "kolor": "#fff6e2",
+  "metalicznosc": 0,
+  "szorstkosc": 1,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_tynk_BC",
+   "N": "T_s_tynk_N",
+   "ORM": "T_s_tynk_ORM"
+  },
+  "kafel_cm": [
+   200,
+   200
+  ]
+ },
+ "s_tynk_zielony": {
+  "kolor": "#8fa595",
+  "metalicznosc": 0,
+  "szorstkosc": 0.9,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_tynk_BC",
+   "N": "T_s_tynk_N",
+   "ORM": "T_s_tynk_ORM"
+  },
+  "kafel_cm": [
+   200,
+   200
+  ]
+ },
+ "s_sufit": {
+  "kolor": "#8d877c",
+  "metalicznosc": 0,
+  "szorstkosc": 1,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_tynk_BC",
+   "N": "T_s_tynk_N",
+   "ORM": "T_s_tynk_ORM"
+  },
+  "kafel_cm": [
+   200,
+   200
+  ]
+ },
+ "s_cegla": {
+  "kolor": "#ffffff",
+  "metalicznosc": 0,
+  "szorstkosc": 1,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_cegla_BC",
+   "N": "T_s_cegla_N",
+   "ORM": "T_s_cegla_ORM"
+  },
+  "kafel_cm": [
+   104,
+   104
+  ]
+ },
+ "s_cegla_mokra": {
+  "kolor": "#8c8a8c",
+  "metalicznosc": 0,
+  "szorstkosc": 0.55,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_cegla_BC",
+   "N": "T_s_cegla_N",
+   "ORM": "T_s_cegla_ORM"
+  },
+  "kafel_cm": [
+   104,
+   104
+  ]
+ },
+ "s_beton": {
+  "kolor": "#ffffff",
+  "metalicznosc": 0,
+  "szorstkosc": 1,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_beton_BC",
+   "N": "T_s_beton_N",
+   "ORM": "T_s_beton_ORM"
+  },
+  "kafel_cm": [
+   200,
+   200
+  ]
+ },
+ "s_chodnik": {
+  "kolor": "#7e8088",
+  "metalicznosc": 0,
+  "szorstkosc": 0.34,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_beton_BC",
+   "N": "T_s_beton_N",
+   "ORM": "T_s_beton_ORM"
+  },
+  "kafel_cm": [
+   200,
+   200
+  ]
+ },
+ "s_fasada_a": {
+  "kolor": "#b7a78d",
+  "metalicznosc": 0,
+  "szorstkosc": 0.8,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_beton_BC",
+   "N": "T_s_beton_N",
+   "ORM": "T_s_beton_ORM"
+  },
+  "kafel_cm": [
+   200,
+   200
+  ]
+ },
+ "s_fasada_b": {
+  "kolor": "#7c8f8c",
+  "metalicznosc": 0,
+  "szorstkosc": 0.8,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_beton_BC",
+   "N": "T_s_beton_N",
+   "ORM": "T_s_beton_ORM"
+  },
+  "kafel_cm": [
+   200,
+   200
+  ]
+ },
+ "s_kamien": {
+  "kolor": "#c9c3b4",
+  "metalicznosc": 0,
+  "szorstkosc": 0.8,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_beton_BC",
+   "N": "T_s_beton_N",
+   "ORM": "T_s_beton_ORM"
+  },
+  "kafel_cm": [
+   200,
+   200
+  ]
+ },
+ "s_bruk": {
+  "kolor": "#ffffff",
+  "metalicznosc": 0,
+  "szorstkosc": 0.7,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_bruk_BC",
+   "N": "T_s_bruk_N",
+   "ORM": "T_s_bruk_ORM"
+  },
+  "kafel_cm": [
+   300,
+   300
+  ]
+ },
+ "s_metal_zielony": {
+  "kolor": "#5d7a66",
+  "metalicznosc": 0,
+  "szorstkosc": 0.9,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_metal_BC",
+   "N": "T_s_metal_N",
+   "ORM": "T_s_metal_ORM"
+  },
+  "kafel_cm": [
+   80,
+   80
+  ]
+ },
+ "s_metal_czarny": {
+  "kolor": "#3b3a3a",
+  "metalicznosc": 0,
+  "szorstkosc": 0.9,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_metal_BC",
+   "N": "T_s_metal_N",
+   "ORM": "T_s_metal_ORM"
+  },
+  "kafel_cm": [
+   80,
+   80
+  ]
+ },
+ "s_metal_szary": {
+  "kolor": "#a3a6a6",
+  "metalicznosc": 0,
+  "szorstkosc": 1.0,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_metal_BC",
+   "N": "T_s_metal_N",
+   "ORM": "T_s_metal_ORM"
+  },
+  "kafel_cm": [
+   80,
+   80
+  ]
+ },
+ "s_metal_czerwony": {
+  "kolor": "#9c3a2c",
+  "metalicznosc": 0,
+  "szorstkosc": 0.8,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_metal_BC",
+   "N": "T_s_metal_N",
+   "ORM": "T_s_metal_ORM"
+  },
+  "kafel_cm": [
+   80,
+   80
+  ]
+ },
+ "s_metal_kremowy": {
+  "kolor": "#e3d7b6",
+  "metalicznosc": 0,
+  "szorstkosc": 0.8,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_metal_BC",
+   "N": "T_s_metal_N",
+   "ORM": "T_s_metal_ORM"
+  },
+  "kafel_cm": [
+   80,
+   80
+  ]
+ },
+ "s_rura": {
+  "kolor": "#6f6a5e",
+  "metalicznosc": 0,
+  "szorstkosc": 1.0,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_metal_BC",
+   "N": "T_s_metal_N",
+   "ORM": "T_s_metal_ORM"
+  },
+  "kafel_cm": [
+   80,
+   80
+  ]
+ },
+ "s_zeliwo": {
+  "kolor": "#6b6660",
+  "metalicznosc": 0.3,
+  "szorstkosc": 1.1,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_metal_BC",
+   "N": "T_s_metal_N",
+   "ORM": "T_s_metal_ORM"
+  },
+  "kafel_cm": [
+   80,
+   80
+  ]
+ },
+ "s_emalia": {
+  "kolor": "#1f4a38",
+  "metalicznosc": 0,
+  "szorstkosc": 0.16,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false
+ },
+ "s_emalia_biala": {
+  "kolor": "#e9e4d6",
+  "metalicznosc": 0,
+  "szorstkosc": 0.2,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false
+ },
+ "s_plandeka": {
+  "kolor": "#ffffff",
+  "metalicznosc": 0,
+  "szorstkosc": 1,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_plandeka_BC",
+   "N": "T_s_plandeka_N",
+   "ORM": "T_s_plandeka_ORM"
+  },
+  "kafel_cm": [
+   100,
+   100
+  ]
+ },
+ "s_brezent": {
+  "kolor": "#4a4a3a",
+  "metalicznosc": 0,
+  "szorstkosc": 0.85,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false
+ },
+ "s_szyba": {
+  "kolor": "#dfe9ec",
+  "metalicznosc": 0,
+  "szorstkosc": 1,
+  "krycie": 0.12,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": true,
+  "tekstury": {
+   "N": "T_s_szyba_N",
+   "ORM": "T_s_szyba_ORM"
+  },
+  "kafel_cm": [
+   80,
+   80
+  ]
+ },
+ "s_szklo": {
+  "kolor": "#e6f0ee",
+  "metalicznosc": 0,
+  "szorstkosc": 0.04,
+  "krycie": 0.1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": true
+ },
+ "s_szklo_rowki": {
+  "kolor": "#cfdcd2",
+  "metalicznosc": 0,
+  "szorstkosc": 0.28,
+  "krycie": 0.45,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": true
+ },
+ "s_szklo_zielone": {
+  "kolor": "#3f7a52",
+  "metalicznosc": 0,
+  "szorstkosc": 0.08,
+  "krycie": 0.55,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": true
+ },
+ "s_szklo_brazowe": {
+  "kolor": "#6b3a14",
+  "metalicznosc": 0,
+  "szorstkosc": 0.08,
+  "krycie": 0.7,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": true
+ },
+ "s_woda": {
+  "kolor": "#dbe8e6",
+  "metalicznosc": 0,
+  "szorstkosc": 0.02,
+  "krycie": 0.2,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": true
+ },
+ "s_kapiel": {
+  "kolor": "#b5571c",
+  "metalicznosc": 0,
+  "szorstkosc": 0.05,
+  "krycie": 0.62,
+  "emisja": "#b5571c",
+  "emisja_nit": 2.5,
+  "szklo": true
+ },
+ "s_druki": {
+  "kolor": "#ffffff",
+  "metalicznosc": 0,
+  "szorstkosc": 0.75,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false,
+  "tekstury": {
+   "BC": "T_s_druki_BC"
+  },
+  "kafel_cm": [
+   0,
+   0
+  ]
+ },
+ "s_zloto": {
+  "kolor": "#d9a441",
+  "metalicznosc": 0.9,
+  "szorstkosc": 0.3,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false
+ },
+ "s_firana": {
+  "kolor": "#b9a988",
+  "metalicznosc": 0,
+  "szorstkosc": 0.95,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false
+ },
+ "s_czerwona_nic": {
+  "kolor": "#a3161a",
+  "metalicznosc": 0,
+  "szorstkosc": 0.8,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false
+ },
+ "s_guma": {
+  "kolor": "#1b1a1b",
+  "metalicznosc": 0,
+  "szorstkosc": 0.7,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false
+ },
+ "s_kabel": {
+  "kolor": "#0c0c0e",
+  "metalicznosc": 0,
+  "szorstkosc": 0.45,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false
+ },
+ "s_okno_cieple": {
+  "kolor": "#17130f",
+  "metalicznosc": 0,
+  "szorstkosc": 0.12,
+  "krycie": 1,
+  "emisja": "#ffb765",
+  "emisja_nit": 10,
+  "szklo": false
+ },
+ "s_okno_blade": {
+  "kolor": "#17130f",
+  "metalicznosc": 0,
+  "szorstkosc": 0.12,
+  "krycie": 1,
+  "emisja": "#ffd9a0",
+  "emisja_nit": 5,
+  "szklo": false
+ },
+ "s_okno_zimne": {
+  "kolor": "#17130f",
+  "metalicznosc": 0,
+  "szorstkosc": 0.12,
+  "krycie": 1,
+  "emisja": "#9fc4ff",
+  "emisja_nit": 6,
+  "szklo": false
+ },
+ "s_witryna": {
+  "kolor": "#17130f",
+  "metalicznosc": 0,
+  "szorstkosc": 0.12,
+  "krycie": 1,
+  "emisja": "#ffb871",
+  "emisja_nit": 4,
+  "szklo": false
+ },
+ "s_witryna_zimna": {
+  "kolor": "#17130f",
+  "metalicznosc": 0,
+  "szorstkosc": 0.12,
+  "krycie": 1,
+  "emisja": "#a8c4e8",
+  "emisja_nit": 2.8,
+  "szklo": false
+ },
+ "s_okno_ciemne": {
+  "kolor": "#0b0f14",
+  "metalicznosc": 0,
+  "szorstkosc": 0.07,
+  "krycie": 1,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false
+ },
+ "s_zarowka": {
+  "kolor": "#ffc27a",
+  "metalicznosc": 0,
+  "szorstkosc": 0.3,
+  "krycie": 1,
+  "emisja": "#ffc27a",
+  "emisja_nit": 900,
+  "szklo": false
+ },
+ "s_latarnia": {
+  "kolor": "#ffb35c",
+  "metalicznosc": 0,
+  "szorstkosc": 0.3,
+  "krycie": 1,
+  "emisja": "#ffb35c",
+  "emisja_nit": 420,
+  "szklo": false
+ },
+ "s_jarzeniowka": {
+  "kolor": "#cfe6ff",
+  "metalicznosc": 0,
+  "szorstkosc": 0.3,
+  "krycie": 1,
+  "emisja": "#cfe6ff",
+  "emisja_nit": 300,
+  "szklo": false
+ },
+ "s_kontrolka": {
+  "kolor": "#ff3b22",
+  "metalicznosc": 0,
+  "szorstkosc": 0.3,
+  "krycie": 1,
+  "emisja": "#ff3b22",
+  "emisja_nit": 160,
+  "szklo": false
+ },
+ "s_neon_rozowy": {
+  "kolor": "#ff2f8e",
+  "metalicznosc": 0,
+  "szorstkosc": 0.3,
+  "krycie": 1,
+  "emisja": "#ff2f8e",
+  "emisja_nit": 260,
+  "szklo": false
+ },
+ "s_neon_blekit": {
+  "kolor": "#39b8ff",
+  "metalicznosc": 0,
+  "szorstkosc": 0.3,
+  "krycie": 1,
+  "emisja": "#39b8ff",
+  "emisja_nit": 230,
+  "szklo": false
+ },
+ "s_neon_bursztyn": {
+  "kolor": "#ff9a2a",
+  "metalicznosc": 0,
+  "szorstkosc": 0.3,
+  "krycie": 1,
+  "emisja": "#ff9a2a",
+  "emisja_nit": 260,
+  "szklo": false
+ },
+ "s_neon_czerwony": {
+  "kolor": "#ff2a1c",
+  "metalicznosc": 0,
+  "szorstkosc": 0.3,
+  "krycie": 1,
+  "emisja": "#ff2a1c",
+  "emisja_nit": 230,
+  "szklo": false
+ },
+ "s_neon_zielony": {
+  "kolor": "#3dffa0",
+  "metalicznosc": 0,
+  "szorstkosc": 0.3,
+  "krycie": 1,
+  "emisja": "#3dffa0",
+  "emisja_nit": 180,
+  "szklo": false
+ },
+ "s_neon_biel": {
+  "kolor": "#ffe6c8",
+  "metalicznosc": 0,
+  "szorstkosc": 0.3,
+  "krycie": 1,
+  "emisja": "#ffe6c8",
+  "emisja_nit": 170,
+  "szklo": false
+ },
+ "s_deszcz": {
+  "kolor": "#a9bccb",
+  "metalicznosc": 0,
+  "szorstkosc": 0.1,
+  "krycie": 0.16,
+  "emisja": null,
+  "emisja_nit": 0,
+  "szklo": false
+ }
+}

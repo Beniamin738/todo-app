@@ -1,0 +1,1101 @@
+{
+ "stmos": {
+  "bc": "T_stmos_BC.png",
+  "n": "T_stmos_N.png",
+  "orm": "T_stmos_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#8c7347"
+ },
+ "perlaz": {
+  "bc": "T_perlaz_BC.png",
+  "n": "T_perlaz_N.png",
+  "orm": "T_perlaz_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ccc4b2"
+ },
+ "podklad": {
+  "bc": "T_podklad_BC.png",
+  "n": "T_podklad_N.png",
+  "orm": "T_podklad_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#54544c"
+ },
+ "mika": {
+  "bc": "T_mika_BC.png",
+  "n": "T_mika_N.png",
+  "orm": "T_mika_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ae9360"
+ },
+ "bakelit": {
+  "bc": "T_bakelit_BC.png",
+  "n": "T_bakelit_N.png",
+  "orm": "T_bakelit_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#311b11"
+ },
+ "drut": {
+  "bc": "T_drut_BC.png",
+  "n": "T_drut_N.png",
+  "orm": "T_drut_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#873e1f"
+ },
+ "papier": {
+  "bc": "T_papier_BC.png",
+  "n": "T_papier_N.png",
+  "orm": "T_papier_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#b59b6a"
+ },
+ "czern": {
+  "bc": "T_czern_BC.png",
+  "n": "T_czern_N.png",
+  "orm": "T_czern_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#1a1b1d"
+ },
+ "plotno": {
+  "bc": "T_plotno_BC.png",
+  "n": "T_plotno_N.png",
+  "orm": "T_plotno_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#232021"
+ },
+ "pom": {
+  "bc": "T_pom_BC.png",
+  "n": "T_pom_N.png",
+  "orm": "T_pom_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#cfc9b6"
+ },
+ "olow": {
+  "bc": "T_olow_BC.png",
+  "n": "T_olow_N.png",
+  "orm": "T_olow_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#707277"
+ },
+ "sciezka": {
+  "bc": "T_sciezka_BC.png",
+  "n": "T_sciezka_N.png",
+  "orm": "T_sciezka_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#2a5647"
+ },
+ "wata": {
+  "bc": "T_wata_BC.png",
+  "n": "T_wata_N.png",
+  "orm": "T_wata_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#d2c9b5"
+ },
+ "silikon": {
+  "bc": "T_silikon_BC.png",
+  "n": "T_silikon_N.png",
+  "orm": "T_silikon_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#7f9a90"
+ },
+ "stbraz": {
+  "bc": "T_stbraz_BC.png",
+  "n": "T_stbraz_N.png",
+  "orm": "T_stbraz_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#59462b"
+ },
+ "glowN": {
+  "bc": "T_glowN_BC.png",
+  "n": "T_glowN_N.png",
+  "orm": "T_glowN_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#857a6c"
+ },
+ "blued": {
+  "bc": "T_blued_BC.png",
+  "n": "T_blued_N.png",
+  "orm": "T_blued_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#3d5ba0"
+ },
+ "nickel": {
+  "bc": "T_nickel_BC.png",
+  "n": "T_nickel_N.png",
+  "orm": "T_nickel_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#c9c2b1"
+ },
+ "blacha": {
+  "bc": "T_blacha_BC.png",
+  "n": "T_blacha_N.png",
+  "orm": "T_blacha_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#9da09e"
+ },
+ "bronze": {
+  "bc": "T_bronze_BC.png",
+  "n": "T_bronze_N.png",
+  "orm": "T_bronze_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#a7865a"
+ },
+ "mosiadz": {
+  "bc": "T_mosiadz_BC.png",
+  "n": "T_mosiadz_N.png",
+  "orm": "T_mosiadz_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#987a45"
+ },
+ "patina": {
+  "bc": "T_patina_BC.png",
+  "n": "T_patina_N.png",
+  "orm": "T_patina_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#667d68"
+ },
+ "stone": {
+  "bc": "T_stone_BC.png",
+  "n": "T_stone_N.png",
+  "orm": "T_stone_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#c9bda4"
+ },
+ "clay": {
+  "bc": "T_clay_BC.png",
+  "n": "T_clay_N.png",
+  "orm": "T_clay_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#6c3d2d"
+ },
+ "oak": {
+  "bc": "T_oak_BC.png",
+  "n": "T_oak_N.png",
+  "orm": "T_oak_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#4e3220"
+ },
+ "water": {
+  "bc": null,
+  "n": null,
+  "orm": null,
+  "rodzaj": "szklo",
+  "emisja": 0,
+  "krycie": 0.5,
+  "kolor": "#7ea3a4"
+ },
+ "rope": {
+  "bc": "T_rope_BC.png",
+  "n": "T_rope_N.png",
+  "orm": "T_rope_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#b79966"
+ },
+ "carbon": {
+  "bc": "T_carbon_BC.png",
+  "n": "T_carbon_N.png",
+  "orm": "T_carbon_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#1b1c20"
+ },
+ "pcb": {
+  "bc": "T_pcb_BC.png",
+  "n": "T_pcb_N.png",
+  "orm": "T_pcb_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#1f392e"
+ },
+ "alu": {
+  "bc": "T_alu_BC.png",
+  "n": "T_alu_N.png",
+  "orm": "T_alu_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#d2d5d9"
+ },
+ "plast": {
+  "bc": "T_plast_BC.png",
+  "n": "T_plast_N.png",
+  "orm": "T_plast_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#bfc0c0"
+ },
+ "neon": {
+  "bc": "T_neon_BC.png",
+  "n": "T_neon_N.png",
+  "orm": "T_neon_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#9c2052"
+ },
+ "lime": {
+  "bc": "T_lime_BC.png",
+  "n": "T_lime_N.png",
+  "orm": "T_lime_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#62792c"
+ },
+ "w_czerwony": {
+  "bc": null,
+  "n": null,
+  "orm": null,
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#7f1d1c"
+ },
+ "w_niebieski": {
+  "bc": null,
+  "n": null,
+  "orm": null,
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#223a66"
+ },
+ "w_żółty": {
+  "bc": null,
+  "n": null,
+  "orm": null,
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#a47a22"
+ },
+ "w_zielony": {
+  "bc": null,
+  "n": null,
+  "orm": null,
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#24523a"
+ },
+ "orange": {
+  "bc": "T_orange_BC.png",
+  "n": "T_orange_N.png",
+  "orm": "T_orange_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#b04e1c"
+ },
+ "glowC": {
+  "bc": null,
+  "n": null,
+  "orm": null,
+  "rodzaj": "swiecacy",
+  "emisja": 4,
+  "krycie": 1,
+  "kolor": "#35e6ff"
+ },
+ "glowM": {
+  "bc": null,
+  "n": null,
+  "orm": null,
+  "rodzaj": "swiecacy",
+  "emisja": 4,
+  "krycie": 1,
+  "kolor": "#ff3fa4"
+ },
+ "holo": {
+  "bc": null,
+  "n": null,
+  "orm": null,
+  "rodzaj": "swiecacy",
+  "emisja": 1.5,
+  "krycie": 0.55,
+  "kolor": "#5df0ff"
+ },
+ "steel": {
+  "bc": "T_steel_BC.png",
+  "n": "T_steel_N.png",
+  "orm": "T_steel_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#babdbe"
+ },
+ "chrome": {
+  "bc": "T_chrome_BC.png",
+  "n": "T_chrome_N.png",
+  "orm": "T_chrome_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#d6d9db"
+ },
+ "iron": {
+  "bc": "T_iron_BC.png",
+  "n": "T_iron_N.png",
+  "orm": "T_iron_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#676664"
+ },
+ "brass": {
+  "bc": "T_brass_BC.png",
+  "n": "T_brass_N.png",
+  "orm": "T_brass_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ceb57b"
+ },
+ "copper": {
+  "bc": "T_copper_BC.png",
+  "n": "T_copper_N.png",
+  "orm": "T_copper_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#d09475"
+ },
+ "gold": {
+  "bc": "T_gold_BC.png",
+  "n": "T_gold_N.png",
+  "orm": "T_gold_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#eac67a"
+ },
+ "wood": {
+  "bc": "T_wood_BC.png",
+  "n": "T_wood_N.png",
+  "orm": "T_wood_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#6f4126"
+ },
+ "walnut": {
+  "bc": "T_walnut_BC.png",
+  "n": "T_walnut_N.png",
+  "orm": "T_walnut_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#482919"
+ },
+ "rubber": {
+  "bc": "T_rubber_BC.png",
+  "n": "T_rubber_N.png",
+  "orm": "T_rubber_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#2b292a"
+ },
+ "black": {
+  "bc": "T_black_BC.png",
+  "n": "T_black_N.png",
+  "orm": "T_black_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#232428"
+ },
+ "cream": {
+  "bc": "T_cream_BC.png",
+  "n": "T_cream_N.png",
+  "orm": "T_cream_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#d9c8a2"
+ },
+ "white": {
+  "bc": "T_white_BC.png",
+  "n": "T_white_N.png",
+  "orm": "T_white_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#d8d1c0"
+ },
+ "red": {
+  "bc": "T_red_BC.png",
+  "n": "T_red_N.png",
+  "orm": "T_red_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#7f1d1c"
+ },
+ "pink": {
+  "bc": "T_pink_BC.png",
+  "n": "T_pink_N.png",
+  "orm": "T_pink_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#a8666c"
+ },
+ "skin": {
+  "bc": "T_skin_BC.png",
+  "n": "T_skin_N.png",
+  "orm": "T_skin_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#f3c9a8"
+ },
+ "hair": {
+  "bc": "T_hair_BC.png",
+  "n": "T_hair_N.png",
+  "orm": "T_hair_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#4d2c1e"
+ },
+ "cloth": {
+  "bc": "T_cloth_BC.png",
+  "n": "T_cloth_N.png",
+  "orm": "T_cloth_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#c9a366"
+ },
+ "velvet": {
+  "bc": "T_velvet_BC.png",
+  "n": "T_velvet_N.png",
+  "orm": "T_velvet_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#4e1826"
+ },
+ "leather": {
+  "bc": "T_leather_BC.png",
+  "n": "T_leather_N.png",
+  "orm": "T_leather_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#3d322d"
+ },
+ "blue": {
+  "bc": "T_blue_BC.png",
+  "n": "T_blue_N.png",
+  "orm": "T_blue_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#23365e"
+ },
+ "ceramic": {
+  "bc": "T_ceramic_BC.png",
+  "n": "T_ceramic_N.png",
+  "orm": "T_ceramic_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#efe9dc"
+ },
+ "bread": {
+  "bc": "T_bread_BC.png",
+  "n": "T_bread_N.png",
+  "orm": "T_bread_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#a97e50"
+ },
+ "coffee": {
+  "bc": "T_coffee_BC.png",
+  "n": "T_coffee_N.png",
+  "orm": "T_coffee_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#321c11"
+ },
+ "ruby": {
+  "bc": null,
+  "n": null,
+  "orm": null,
+  "rodzaj": "szklo",
+  "emisja": 0,
+  "krycie": 0.92,
+  "kolor": "#d1173f"
+ },
+ "board": {
+  "bc": "T_board_BC.png",
+  "n": "T_board_N.png",
+  "orm": "T_board_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#4d6b4a"
+ },
+ "glass": {
+  "bc": "T_glass_BC.png",
+  "n": "T_glass_N.png",
+  "orm": "T_glass_ORM.png",
+  "rodzaj": "szklo",
+  "emisja": 0,
+  "krycie": 0.22,
+  "kolor": "#dff2f5"
+ },
+ "glow": {
+  "bc": null,
+  "n": null,
+  "orm": null,
+  "rodzaj": "swiecacy",
+  "emisja": 2.5,
+  "krycie": 1,
+  "kolor": "#ffb14a"
+ },
+ "window": {
+  "bc": "T_window_BC.png",
+  "n": "T_window_N.png",
+  "orm": "T_window_ORM.png",
+  "rodzaj": "szklo",
+  "emisja": 0,
+  "krycie": 0.8,
+  "kolor": "#23384a"
+ },
+ "paint": {
+  "bc": "T_paint_BC.png",
+  "n": "T_paint_N.png",
+  "orm": "T_paint_ORM.png",
+  "rodzaj": "przedmiot",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "_szum": {
+  "plik": "T_szum.png",
+  "srgb": false,
+  "bok": 256,
+  "rozklad": "każdy kanał równomierny 0..1, kafelkowy: maska = step(t, kanał) pokrywa 1 - t powierzchni",
+  "R": "duże chmury (2 na kafel): gdzie w ogóle leży brud",
+  "G": "plamy średnie (od 6 na kafel): poszarpany brzeg nalotu i rdzy",
+  "B": "drobne ziarno (ok. 62 na kafel): kurz, chropowatość",
+  "A": "wżery i grudki (komórki 22 na kafel, jasny środek): purchle rdzy, odpryski"
+ },
+ "napis_antykythera_decalant1": {
+  "bc": "../../../dane/napisy/antykythera_decalant1.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_antykythera_decalant2": {
+  "bc": "../../../dane/napisy/antykythera_decalant2.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_antykythera_decalant3": {
+  "bc": "../../../dane/napisy/antykythera_decalant3.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_antykythera_decalsaros": {
+  "bc": "../../../dane/napisy/antykythera_decalsaros.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_antykythera_decalzodiak": {
+  "bc": "../../../dane/napisy/antykythera_decalzodiak.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_aparat_decalapar": {
+  "bc": "../../../dane/napisy/aparat_decalapar.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_aparat_decalbat1": {
+  "bc": "../../../dane/napisy/aparat_decalbat1.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_aparat_decalczasy": {
+  "bc": "../../../dane/napisy/aparat_decalczasy.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_aparat_decalgalw": {
+  "bc": "../../../dane/napisy/aparat_decalgalw.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_aparat_decalzorza": {
+  "bc": "../../../dane/napisy/aparat_decalzorza.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_budzik_decalbudz": {
+  "bc": "../../../dane/napisy/budzik_decalbudz.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_budzik_decalbudzik": {
+  "bc": "../../../dane/napisy/budzik_decalbudzik.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_dron_decaladres": {
+  "bc": "../../../dane/napisy/dron_decaladres.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_dron_decallipo": {
+  "bc": "../../../dane/napisy/dron_decallipo.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_dron_decalnr9": {
+  "bc": "../../../dane/napisy/dron_decalnr9.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_foliot_decalwieza": {
+  "bc": "../../../dane/napisy/foliot_decalwieza.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_imadlo_decalrok": {
+  "bc": "../../../dane/napisy/imadlo_decalrok.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_klepsydra_decalgrecki": {
+  "bc": "../../../dane/napisy/klepsydra_decalgrecki.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_klodka_decalkolej": {
+  "bc": "../../../dane/napisy/klodka_decalkolej.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_maszyna_decallist": {
+  "bc": "../../../dane/napisy/maszyna_decallist.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_maszyna_decallit": {
+  "bc": "../../../dane/napisy/maszyna_decallit.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_maszyna_decalzorza2": {
+  "bc": "../../../dane/napisy/maszyna_decalzorza2.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_mikrometr_decalzakres": {
+  "bc": "../../../dane/napisy/mikrometr_decalzakres.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_obieraczka_decalpatent": {
+  "bc": "../../../dane/napisy/obieraczka_decalpatent.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_pozytywka_decalpozy": {
+  "bc": "../../../dane/napisy/pozytywka_decalpozy.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_radio_decalefiltr": {
+  "bc": "../../../dane/napisy/radio_decalefiltr.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_radio_decalekl0": {
+  "bc": "../../../dane/napisy/radio_decalekl0.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_radio_decalekl2": {
+  "bc": "../../../dane/napisy/radio_decalekl2.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_radio_decalpcz": {
+  "bc": "../../../dane/napisy/radio_decalpcz.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_radio_decalskala": {
+  "bc": "../../../dane/napisy/radio_decalskala.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_radio_decalv0": {
+  "bc": "../../../dane/napisy/radio_decalv0.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_radio_decalv1": {
+  "bc": "../../../dane/napisy/radio_decalv1.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_radio_decalv2": {
+  "bc": "../../../dane/napisy/radio_decalv2.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_radio_decalv3": {
+  "bc": "../../../dane/napisy/radio_decalv3.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_reka_decaleog": {
+  "bc": "../../../dane/napisy/reka_decaleog.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_reka_decalnr": {
+  "bc": "../../../dane/napisy/reka_decalnr.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_samochodzik_decalebs": {
+  "bc": "../../../dane/napisy/samochodzik_decalebs.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_samochodzik_decalsiedema": {
+  "bc": "../../../dane/napisy/samochodzik_decalsiedema.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_samochodzik_decalsiedemb": {
+  "bc": "../../../dane/napisy/samochodzik_decalsiedemb.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_scyzoryk_decalscyz": {
+  "bc": "../../../dane/napisy/scyzoryk_decalscyz.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_tasownica_decaldama": {
+  "bc": "../../../dane/napisy/tasownica_decaldama.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_tasownica_decalkasyno": {
+  "bc": "../../../dane/napisy/tasownica_decalkasyno.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_tasownica_decaltasow": {
+  "bc": "../../../dane/napisy/tasownica_decaltasow.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_toster_decaltost": {
+  "bc": "../../../dane/napisy/toster_decaltost.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_waga_decalwaga": {
+  "bc": "../../../dane/napisy/waga_decalwaga.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_waga_decalwagar": {
+  "bc": "../../../dane/napisy/waga_decalwagar.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_wentylator_decalekond": {
+  "bc": "../../../dane/napisy/wentylator_decalekond.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_wentylator_decalwent": {
+  "bc": "../../../dane/napisy/wentylator_decalwent.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_wywrotka_decalebw": {
+  "bc": "../../../dane/napisy/wywrotka_decalebw.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_zegarek_decalzeg": {
+  "bc": "../../../dane/napisy/zegarek_decalzeg.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ },
+ "napis_zegarek_decalzegk": {
+  "bc": "../../../dane/napisy/zegarek_decalzegk.png",
+  "n": null,
+  "orm": null,
+  "rodzaj": "napis",
+  "emisja": 0,
+  "krycie": 1,
+  "kolor": "#ffffff"
+ }
+}
