@@ -1,4 +1,4 @@
-// Mały JSON na potrzeby rdzenia. Obiekt pamięta kolejność kluczy. Bez wyjątków i bez zależności od silnika.
+﻿// Mały JSON na potrzeby rdzenia. Obiekt pamięta kolejność kluczy. Bez wyjątków i bez zależności od silnika.
 #pragma once
 #include <cmath>
 #include <cstdint>

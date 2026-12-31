@@ -191,7 +191,9 @@ void spoil(Json& j, Rng& R) {
 }
 void damaged(const GameData& d) {
 	Rng R(5); std::vector<std::string> good; for (int s = 1; s <= 6; ++s) { Game g(d, static_cast<uint64_t>(s)); g.S.set("coins", 2000); for (int n = 0; n < 5 * s; ++n) night(g, R, true); good.push_back(g.save()); }
-	int loaded = 0, total = 0; Game g(d, 9);
+	int loaded = 0, total = 0; Game g(d, 9); int64_t now = 1798660800000;
+	if (const char* z = std::getenv("DZ_ZIARNO")) R = Rng(static_cast<uint64_t>(std::atoi(z)));
+	g.now = [&] { return now; }; g.today = [&] { return "2027-01-" + std::to_string(10 + now / 86400000 % 20); };
 	for (int t = 0; t < 1200; ++t, ++total) {
 		std::string x = good[static_cast<size_t>(R.below(6))]; const int kind = t % 5;
 		if (kind == 0) x.resize(static_cast<size_t>(R.below(static_cast<int>(x.size()))));

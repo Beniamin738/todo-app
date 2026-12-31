@@ -1,4 +1,4 @@
-#include "DzGracz.h"
+﻿#include "DzGracz.h"
 #include "DzInterfejs.h"
 #include "DzNarzedzie.h"
 #include "DzPrzedmiot.h"

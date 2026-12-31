@@ -12,8 +12,8 @@ TEKST = """DRUGIE ŻYCIE: jak zbudować grę na tym komputerze
    wybierz Local i wskaż folder C:\\Gry\\DrugieZycie.
 4. Wklej polecenie:
 
-   Przeczytaj komputer/PLAN.md i komputer/CZYTAJ.md. Sprawdź, czy mam wszystko, czego trzeba, i powiedz,
-   co doinstalować. Potem uruchom komputer/ZBUDUJ.bat, poprawiaj błędy, aż gra się zbuduje i uruchomi,
+   Przeczytaj komputer/PIERWSZE_BUDOWANIE.md, komputer/PLAN.md i komputer/CZYTAJ.md. Sprawdź, czy mam wszystko, czego trzeba,
+   i powiedz, co doinstalować. Potem uruchom komputer/ZBUDUJ.bat, poprawiaj błędy, aż gra się zbuduje i uruchomi,
    i pokaż mi, jak wygląda. Odpowiadaj po polsku.
 
 Bez Claude: kliknij dwa razy komputer\\ZBUDUJ.bat i postępuj według komunikatów.

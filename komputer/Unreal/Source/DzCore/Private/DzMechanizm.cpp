@@ -1,4 +1,4 @@
-// Mechanizm: próba z przepływem energii, lupa, kolejność wyjmowania i wkładania, tacka i gesty naprawy.
+﻿// Mechanizm: próba z przepływem energii, lupa, kolejność wyjmowania i wkładania, tacka i gesty naprawy.
 #include "DzBenchImpl.h"
 
 namespace dz {

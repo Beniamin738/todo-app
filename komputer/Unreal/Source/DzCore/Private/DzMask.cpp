@@ -1,4 +1,4 @@
-// Maski powierzchni: ścieranie, nakładanie, plamy i zapis. Wczytywanie punktów próbnych.
+﻿// Maski powierzchni: ścieranie, nakładanie, plamy i zapis. Wczytywanie punktów próbnych.
 #include "DzSurf.h"
 #include <cstring>
 

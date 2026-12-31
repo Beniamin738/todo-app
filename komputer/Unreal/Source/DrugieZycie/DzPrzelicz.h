@@ -1,4 +1,4 @@
-// Przeliczanie między rdzeniem (układ przepisu, 1 = 10 cm) a Unrealem (cm, z w górę). Jedyne miejsce, w którym to się dzieje.
+﻿// Przeliczanie między rdzeniem (układ przepisu, 1 = 10 cm) a Unrealem (cm, z w górę). Jedyne miejsce, w którym to się dzieje.
 // Włączaj ten plik ZAMIAST nagłówków rdzenia: Unreal ma makro PI, które psuje dz::PI, więc na czas włączania jest chowane.
 // W warstwie Unreala pisz UE_DOUBLE_PI, nie dz::PI.
 #pragma once

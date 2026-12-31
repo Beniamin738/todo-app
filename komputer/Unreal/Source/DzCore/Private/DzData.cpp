@@ -1,4 +1,4 @@
-// Wczytanie danych gry z tekstu plików JSON. Bez dostępu do dysku i bez wyjątków.
+﻿// Wczytanie danych gry z tekstu plików JSON. Bez dostępu do dysku i bez wyjątków.
 #include "DzData.h"
 
 namespace dz {

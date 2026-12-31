@@ -1,4 +1,4 @@
-// Gesty napraw: każda usterka ma własny ruch. Przepisane z js/gestures.js; rysunki 1,5 raza większe niż na telefonie, celowanie ciaśniejsze, bo mysz jest dokładniejsza od palca.
+﻿// Gesty napraw: każda usterka ma własny ruch. Przepisane z js/gestures.js; rysunki 1,5 raza większe niż na telefonie, celowanie ciaśniejsze, bo mysz jest dokładniejsza od palca.
 #include "DzGestureEnv.h"
 
 namespace dz {

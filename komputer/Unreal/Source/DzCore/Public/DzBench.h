@@ -1,4 +1,4 @@
-// Praca przy stole: etapy, zadania, usterki, gesty i ścieranie warstw. Bez grafiki: warstwa Unreala pyta, gdzie co stoi, i oddaje ruchy myszy.
+﻿// Praca przy stole: etapy, zadania, usterki, gesty i ścieranie warstw. Bez grafiki: warstwa Unreala pyta, gdzie co stoi, i oddaje ruchy myszy.
 // Źródło zachowań: js/workshop.js, js/gestures.js, js/stanowiska.js, js/czesci.js.
 #pragma once
 #include "DzData.h"

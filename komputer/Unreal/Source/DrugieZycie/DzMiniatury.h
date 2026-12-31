@@ -1,4 +1,4 @@
-// Zdjęcia rzeczy do interfejsu: małe studio daleko pod lombardem, jedno zdjęcie naraz.
+﻿// Zdjęcia rzeczy do interfejsu: małe studio daleko pod lombardem, jedno zdjęcie naraz.
 // Obraz ma przezroczyste tło. Tekstura wraca od razu (pusta), a po chwili wypełnia się w miejscu, więc pędzla w Slate nie trzeba odświeżać.
 #pragma once
 #include "CoreMinimal.h"

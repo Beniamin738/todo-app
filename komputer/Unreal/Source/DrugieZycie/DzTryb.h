@@ -1,4 +1,4 @@
-// Tryb gry: wskazuje kontroler i kamerę oraz stawia lombard na pustej mapie.
+﻿// Tryb gry: wskazuje kontroler i kamerę oraz stawia lombard na pustej mapie.
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"

@@ -1,4 +1,4 @@
-// Matematyka rdzenia. Układ jak w przepisach: x w prawo, y w górę, z do patrzącego, prawoskrętny; 1 jednostka przepisu = 10 cm w Unrealu.
+﻿// Matematyka rdzenia. Układ jak w przepisach: x w prawo, y w górę, z do patrzącego, prawoskrętny; 1 jednostka przepisu = 10 cm w Unrealu.
 #pragma once
 #include <algorithm>
 #include <cmath>

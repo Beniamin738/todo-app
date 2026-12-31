@@ -1,4 +1,4 @@
-// Stan gry i ekonomia: przepisane 1:1 z js/state.js. Stan S to JSON o tych samych polach co w wersji na telefon.
+﻿// Stan gry i ekonomia: przepisane 1:1 z js/state.js. Stan S to JSON o tych samych polach co w wersji na telefon.
 #pragma once
 #include "DzData.h"
 #include <functional>

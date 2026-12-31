@@ -1,4 +1,4 @@
-// Stół: etapy pracy, rozbieranie i składanie, blat i praca na powierzchni kawałka trzymanego w ręku.
+﻿// Stół: etapy pracy, rozbieranie i składanie, blat i praca na powierzchni kawałka trzymanego w ręku.
 #include "DzBenchImpl.h"
 
 namespace dz {

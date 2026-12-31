@@ -1,4 +1,4 @@
-// Stanowiska: wanna z prądem na grubą rdzę i kamień do ostrzenia. Przepisane z js/stanowiska.js.
+﻿// Stanowiska: wanna z prądem na grubą rdzę i kamień do ostrzenia. Przepisane z js/stanowiska.js.
 #include "DzBenchImpl.h"
 
 namespace dz {

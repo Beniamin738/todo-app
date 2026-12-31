@@ -1,4 +1,4 @@
-// Szum i plamy na częściach: wspólne dla masek i stanowisk. Prywatne dla rdzenia.
+﻿// Szum i plamy na częściach: wspólne dla masek i stanowisk. Prywatne dla rdzenia.
 #pragma once
 #include "DzBench.h"
 

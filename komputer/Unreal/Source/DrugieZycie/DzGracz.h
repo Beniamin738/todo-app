@@ -1,4 +1,4 @@
-// Mysz i klawisze oraz kamera gracza.
+﻿// Mysz i klawisze oraz kamera gracza.
 #pragma once
 #include "DzGra.h"
 #include "GameFramework/Pawn.h"

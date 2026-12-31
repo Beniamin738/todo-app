@@ -1,4 +1,4 @@
-// Lombard: siatki, światła, deszcz za oknem, kupione ozdoby i rzeczy na półkach. Wszystko z Dane/swiat.json.
+﻿// Lombard: siatki, światła, deszcz za oknem, kupione ozdoby i rzeczy na półkach. Wszystko z Dane/swiat.json.
 #pragma once
 #include "DzGra.h"
 #include "GameFramework/Actor.h"

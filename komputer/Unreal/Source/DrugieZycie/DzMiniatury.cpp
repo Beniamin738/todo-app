@@ -1,4 +1,4 @@
-#include "DzMiniatury.h"
+﻿#include "DzMiniatury.h"
 #include "Components/RectLightComponent.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Components/SceneComponent.h"

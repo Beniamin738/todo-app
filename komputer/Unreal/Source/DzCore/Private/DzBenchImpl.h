@@ -1,4 +1,4 @@
-// Wnętrze stołu: wspólny stan dla DzBench.cpp (etapy, blat, powierzchnie), DzMechanizm.cpp i DzStation.cpp. Prywatne dla rdzenia.
+﻿// Wnętrze stołu: wspólny stan dla DzBench.cpp (etapy, blat, powierzchnie), DzMechanizm.cpp i DzStation.cpp. Prywatne dla rdzenia.
 #pragma once
 #include "DzGestureEnv.h"
 #include "DzSurf.h"

@@ -1,4 +1,4 @@
-// Serce warstwy Unreala: dane, stan gry, zapis, praca przy stole, przejścia między miejscami i dźwięk.
+﻿// Serce warstwy Unreala: dane, stan gry, zapis, praca przy stole, przejścia między miejscami i dźwięk.
 #pragma once
 #include "DzPrzelicz.h"
 #include "Subsystems/GameInstanceSubsystem.h"

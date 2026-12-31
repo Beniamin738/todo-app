@@ -1,4 +1,4 @@
-// Ekonomia gry. Kolejność losowań jest taka sama jak w js/state.js, więc przy tym samym losie obie wersje dają ten sam stan (testy/porownaj.mjs).
+﻿// Ekonomia gry. Kolejność losowań jest taka sama jak w js/state.js, więc przy tym samym losie obie wersje dają ten sam stan (testy/porownaj.mjs).
 #include "DzGame.h"
 #include <chrono>
 #include <ctime>
@@ -188,7 +188,7 @@ void repairSave(Game& g) {
 	fixCount(S, "coins", 0, 160); fixCount(S, "day", 1, 1); fixNumber(S, "shelves", 0, len(gra["SHELF"]["costs"]), 0); fixNumber(S, "paints", 0, len(gra["PAINTS"]["costs"]), 0);
 	fixNumber(S, "last", 0, 9e15, static_cast<double>(g.now()));
 	for (const Json& t : gra["TOOLS"].items()) fixNumber(S.set("tools"), t["id"].str().c_str(), 0, len(t["costs"]), 0);
-	for (Json::Member& m : S.set("stats").members()) if (!m.second.isNumber() || !(m.second.num() >= 0)) m.second = Json(0);
+	for (Json::Member& m : S.set("stats").members()) if (!m.second.isNumber() || !(m.second.num() >= 0 && m.second.num() < 1e9)) m.second = Json(0); // zepsuty licznik zaczyna od zera
 	keepKnown(S, "cats", [&](const std::string& s) { return byId(gra["CATEGORIES"], s) != nullptr; }, true); if (!includes(S["cats"], gra["CATEGORIES"][0]["id"].str())) list(S, "cats").insert(list(S, "cats").begin(), gra["CATEGORIES"][0]["id"]);
 	keepKnown(S, "decor", [&](const std::string& s) { return byId(gra["DECOR"], s) != nullptr; }, true); keepKnown(S, "sets", [&](const std::string& s) { return byId(gra["COLLECTIONS"], s) != nullptr; }, true);
 	keepKnown(S, "recent", item, true); keepKnown(S, "lastSold", item, false); keepKnown(S, "odds", item, true);
@@ -201,6 +201,8 @@ void repairSave(Game& g) {
 	S.set("story", std::move(story));
 
 	keepItems(g, S, "stock", false); keepItems(g, S, "market", false); keepItems(g, S, "shelf", true);
+	bool debt = false; // na kreskę można mieć jedną rzecz naraz
+	for (const char* k : {"stock", "shelf"}) for (Json& i : list(S, k)) if (i["owed"].truthy()) { if (debt) i.erase("owed"); debt = true; }
 	Json album = Json::object();
 	for (Json::Member& m : S.set("album").members()) {
 		if (!item(m.first) || !m.second.isObject()) continue;

@@ -1,4 +1,4 @@
-// Narzędzie w dłoni oraz lekkie cząstki: pula małych siatek zamiast Niagary.
+﻿// Narzędzie w dłoni oraz lekkie cząstki: pula małych siatek zamiast Niagary.
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"

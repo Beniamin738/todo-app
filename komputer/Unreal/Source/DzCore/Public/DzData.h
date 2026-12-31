@@ -1,4 +1,4 @@
-// Opis przedmiotów wczytany z dane/przepisy/*.json i dane/gra.json. Rdzeń dostaje gotowy tekst plików, sam nie czyta dysku.
+﻿// Opis przedmiotów wczytany z dane/przepisy/*.json i dane/gra.json. Rdzeń dostaje gotowy tekst plików, sam nie czyta dysku.
 #pragma once
 #include "DzJson.h"
 #include "DzMath.h"

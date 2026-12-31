@@ -1,4 +1,4 @@
-// Otoczenie gestu: gdzie na ekranie jest część i co się dzieje po udanym ruchu. Prywatne dla rdzenia.
+﻿// Otoczenie gestu: gdzie na ekranie jest część i co się dzieje po udanym ruchu. Prywatne dla rdzenia.
 #pragma once
 #include "DzBench.h"
 

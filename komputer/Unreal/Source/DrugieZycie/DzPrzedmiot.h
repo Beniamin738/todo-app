@@ -1,4 +1,4 @@
-// Przedmiot na stole: jedna siatka na część, farba, brud i rdza w atlasie wokseli, trafianie promieniem.
+﻿// Przedmiot na stole: jedna siatka na część, farba, brud i rdza w atlasie wokseli, trafianie promieniem.
 //
 // OSIE MASKI (wspólne z M_Przedmiot). Przepis: x w prawo, y w górę, z do patrzącego. Unreal: X = x, Y = z, Z = y.
 //   dz::Mask leży w osiach przepisu; atlas i wszystkie parametry są już w osiach Unreala:
