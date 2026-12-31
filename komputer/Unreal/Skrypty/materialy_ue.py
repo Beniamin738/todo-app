@@ -324,7 +324,7 @@ def przepisy_instancji():
             t = {p: nt[r] for p, r in (('Faktura', 'BC'), ('FakturaN', 'N'), ('FakturaORM', 'ORM')) if r in nt and E().does_asset_exist(f'{TEX}/{nt[r]}')}
             if 'FakturaORM' in t and not met: met = 1.  # metaliczność daje wtedy sama faktura
         else:
-            z = zestaw(k); t = tekstury(z); wlasny = z == k and k in T; kol, met, szor, kr, em, nit, szklo = m['kolor'][:3], m['metal'], m['szorstkosc'], m['kolor'][3], m['emisja'], m['sila'] if m['rodzaj'] == 'swiecacy' else 0, m['rodzaj'] == 'szklo'
+            z = zestaw(k); t = tekstury(z); wlasny = z == k and 'Faktura' in t; kol, met, szor, kr, em, nit, szklo = m['kolor'][:3], m['metal'], m['szorstkosc'], m['kolor'][3], m['emisja'], m['sila'] if m['rodzaj'] == 'swiecacy' else 0, m['rodzaj'] == 'szklo'
             if wlasny: kol = [1., 1., 1.]; met = szor = 1.   # faktura klucza ma już swoją barwę
         s.update(MetalK=float(met), SzorstkoscK=float(szor)); v = {'Odcien': kol}; rodzic = 'M_Swiat'
         if nit: v['Kolor'] = em; s['Moc'] = float(nit)

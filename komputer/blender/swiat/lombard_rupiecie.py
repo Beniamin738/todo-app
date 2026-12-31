@@ -33,7 +33,6 @@ def modele():
     m = Model('szpula'); [m.d('s_drewno_szare', wal(1.1, .15, 18), (0, y, 0)) for y in (.08, 1.4)]; m.d('copper', wal(.82, 1.15, 16), (0, .74, 0)); m.d('copper', rura([(.8, .8, 0), (1.4, .5, .4), (1.6, .05, .9), (2.4, .04, .7)], .04, .3, 5))
     m = Model('wiadro'); m.d('s_metal_szary', lathe([[0, 0], [.95, 0], [1.3, 2.5], [1.36, 2.55], [1.28, 2.55], [.93, .08], [0, .08]], 20)); m.d('steel', przeciagnij(np.array([(1.32 * math.cos(a), 2.4 - .9 * math.sin(a) * .3, 1.32 * math.sin(a)) for a in np.linspace(0, math.pi, 14)]), kolo(.04, 5)))
     m = Model('butelka'); m.d('s_szklo_brazowe', lathe([[0, 0], [.42, 0], [.45, .06], [.45, 1.5], [.36, 1.85], [.16, 2.05], [.16, 2.4], [.2, 2.42], [.2, 2.55], [0, 2.55]], 16)); m.d('czern', wal(.2, .3, 10), (0, 2.6, 0)); m.d('s_druki', druk_walec('et2', .456, .34, -70, 140), (0, 1.0, 0))
-    m = Model('butla'); m.d('s_metal_czerwony', lathe([[0, 0], [1.15, 0], [1.2, .1], [1.2, 9], [1.0, 9.8], [.5, 10.2], [.3, 10.3], [.3, 10.7], [0, 10.7]], 24)); m.d('brass', bx(.5, .7, .5, .08), (0, 11, 0)); m.d('brass', wal(.45, .2, 10), (0, 11.5, 0)); m.d('s_guma', rura([(.3, 11, 0), (1.5, 10.6, .3), (1.6, 4, .6), (1.3, 1.5, 1.4), (2.4, .15, 2.2)], .13, 1, 7)); m.d('brass', wal(.45, .2, 14), (.75, 11.3, .4), (90, 0, 0)); m.d('s_druki', _tarcza(.38), (.75, 11.3, .51))
 
 
 def _tarcza(R):
@@ -55,4 +54,3 @@ def zbuduj():
             if zam: x = -x - (4 if n == 'ksiazki' else 0); p = (p + 2) % 4 if n not in ('walizka', 'telewizor') else p
             if zam and n in ('karton', 'zegar_kominkowy', 'telewizor'): continue
             postaw(n, (x0 + x * math.cos(a), WYS[p], z0 - x * math.sin(a)), (0, ry + o, 0), cien=False)
-    postaw('zegar_scienny', (0, 0, 0)) if False else None

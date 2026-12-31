@@ -99,7 +99,7 @@ private:
 		if (*p == '"') { o = Json(std::string()); return string(p, e, o.str_); }
 		if (lit(p, e, "true")) { o = Json(true); return true; } if (lit(p, e, "false")) { o = Json(false); return true; } if (lit(p, e, "null")) { o = Json(); return true; }
 		if (*p != '-' && (*p < '0' || *p > '9')) return false;
-		char* end = nullptr; const double v = std::strtod(p, &end); if (end == p || end > e) return false; p = end; o = Json(v); return true;
+		char* end = nullptr; const double v = std::strtod(p, &end); if (end == p || end > e) return false; p = end; o = std::isfinite(v) ? Json(v) : Json(); return true;
 	}
 	static void quote(std::string& o, const std::string& s) { o += '"'; for (const char c : s) { if (c == '"' || c == '\\') { o += '\\'; o += c; } else if (c == '\n') o += "\\n"; else if (c == '\r') o += "\\r"; else if (c == '\t') o += "\\t"; else if (static_cast<unsigned char>(c) < 0x20) { char b[8]; std::snprintf(b, sizeof b, "\\u%04x", c); o += b; } else o += c; } o += '"'; }
 	void write(std::string& o) const {

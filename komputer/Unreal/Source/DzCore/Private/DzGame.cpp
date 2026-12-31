@@ -143,6 +143,8 @@ void keepKnown(Json& S, const char* k, const std::function<bool(const std::strin
 	Json o = Json::array(); for (const Json& x : S[k].items()) if (x.isString() && known(x.str()) && !(once && includes(o, x.str()))) o.push(x);
 	S.set(k, std::move(o));
 }
+// Kwota do wypłaty: cała, dodatnia i w granicach rozsądku
+bool goodPay(const Json& j) { return j.isNumber() && j.num() >= 1 && j.num() <= 1e6 && j.num() == std::floor(j.num()); }
 bool sameList(const Json& a, const Texts& b) { if (a.size() != b.size()) return false; for (size_t k = 0; k < b.size(); ++k) if (a[k].str() != b[k]) return false; return true; }
 bool fixItem(const Game& g, Json& i) {
 	const ItemDef* d = i.isObject() ? g.data.item(i["type"].str()) : nullptr; if (!d) return false;
@@ -152,20 +154,20 @@ bool fixItem(const Game& g, Json& i) {
 	if (i.has("colors")) { bool ok = i["colors"].isObject(); for (const Json::Member& m : i["colors"].members()) ok = ok && m.second.isNumber() && m.second.num() >= 0 && m.second.num() < colors; if (!ok) i.erase("colors"); }
 	bool ok = i["stages"].size() > 0; for (const Json& s : i["stages"].items()) ok = ok && includes(Texts{"wash", "strip", "rust", "bath", "open", "parts", "repair", "close", "sharp", "paint", "polish"}, s.str());
 	if (!ok) { i.set("stages", texts(g.stagesOf(*d))); i.set("at", 0); i.set("prog", Json()); }
-	fixNumber(i, "at", 0, len(i["stages"]), done ? len(i["stages"]) : 0);
+	fixNumber(i, "at", done ? len(i["stages"]) : 0, len(i["stages"]), done ? len(i["stages"]) : 0);
 	if (i.has("prog") && !i["prog"].isObject() && !i["prog"].isNull()) i.set("prog", Json());
 	if (i.has("pre") && !i["pre"].isObject()) i.erase("pre");
 	Json sc = Json::array(); for (const Json& s : i["scores"].items()) if (s.isNumber() && s.num() == s.num()) sc.push(clamp(s.num(), 0, 1));
 	i.set("scores", std::move(sc));
 	if (i.has("faults")) {
 		if (!i["faults"].isArray()) i.erase("faults");
-		else { Json f = Json::array(); for (const Json& x : i["faults"].items()) if (x["p"].isString() && gra["FAULTS"].has(x["k"].str())) f.push(x); i.set("faults", std::move(f)); }
+		else { Json f = Json::array(); for (const Json& x : i["faults"].items()) if (x["p"].isString() && gra["FAULTS"].has(x["k"].str())) f.push(x); if (f.size() > 5 || (!f.size() && !done && !i["at"].integer())) i.erase("faults"); else i.set("faults", std::move(f)); }
 	}
 	for (const char* k : {"rust", "hidden"}) if (const Json& r = i[k]; !r.isNull() && r.str() != "rust" && r.str() != "bath") i.set(k, Json());
 	if (done) fixNumber(i, "stars", 1, 3, 1);
 	for (const char* k : {"owed", "night"}) maybeNumber(i, k, 0, 1e6);
 	maybeNumber(i, "letter", 0, len(gra["LETTERS"]) - 1);
-	if (const Json& j = i["job"]; !j.isNull()) { const Json* c = byId(gra["CUSTOMERS"], j["who"].str()); const Json& ch = j["ch"]; if (!c || !j["pay"].isNumber() || !(ch.isNull() || (ch.isNumber() && ch.num() >= 0 && ch.num() < len((*c)["story"])))) i.erase("job"); }
+	if (const Json& j = i["job"]; !j.isNull()) { const Json* c = byId(gra["CUSTOMERS"], j["who"].str()); const Json& ch = j["ch"]; if (!c || !goodPay(j["pay"]) || !(ch.isNull() || (ch.isNumber() && ch.num() >= 0 && ch.num() < len((*c)["story"])))) i.erase("job"); }
 	if (const Json& c = i["clue"]; !c.isNull()) { if (!gra["TRAITS"].has(c["who"].str())) i.erase("clue"); else fixNumber(i.set("clue"), "got", 0, 3, 0); }
 	return true;
 }
@@ -213,11 +215,11 @@ void repairSave(Game& g) {
 	}
 	S.set("album", std::move(album));
 	if (const Json& p = S["parcel"]; !p.isNull() && (!letter(p["l"]) || !fixItem(g, S.set("parcel").set("item")))) S.set("parcel", Json());
-	if (const Json& o = S["order"]; !o.isNull()) { if (!item(o["type"].str()) || !o["pay"].isNumber()) S.set("order", Json()); else maybeColor(S.set("order"), "color", len(gra["COLORS"])); }
-	if (const Json& n = S["night"]; !n.isNull() && (!item(n["type"].str()) || !n["pay"].isNumber() || !n["d"].isString())) S.set("night", Json());
+	if (const Json& o = S["order"]; !o.isNull()) { if (!item(o["type"].str()) || !goodPay(o["pay"])) S.set("order", Json()); else maybeColor(S.set("order"), "color", len(gra["COLORS"])); }
+	if (const Json& n = S["night"]; !n.isNull() && (!item(n["type"].str()) || !goodPay(n["pay"]) || !n["d"].isString())) S.set("night", Json());
 	if (!byId(gra["CUSTOMERS"], S["lastWho"].str())) S.set("lastWho", Json());
 	if (const Json& c = S["customer"]; !c.isNull()) {
-		bool ok = byId(gra["CUSTOMERS"], c["type"].str()) != nullptr && c["offer"].isNumber();
+		bool ok = byId(gra["CUSTOMERS"], c["type"].str()) != nullptr && (goodPay(c["offer"]) || (c["job"].truthy() && c["offer"].isNumber()));
 		if (ok && !c["job"].isNull()) { Json& j = S.set("customer").set("job"); ok = fixItem(g, j) && j["job"].isObject(); }
 		else if (ok) { ok = false; for (const Json& i : S["shelf"].items()) ok = ok || (i.isObject() && c["item"].isNumber() && sameId(i, c["item"].integer())); }
 		if (!ok) S.set("customer", Json());
@@ -457,7 +459,7 @@ bool Game::keepVise(int uid) {
 void Game::setFinish(Json& i, const std::string& how) { i.set("finish", how); if (how == "patyna") { const Json strip = i["strip"]; i.set("chip", strip); i.set("strip", false); i.set("rust", Json()); i.set("hidden", Json()); } }
 Json Game::finishItem(Json& i) {
 	const ItemDef* d = data.item(i["type"].str()); if (!d || i["done"].truthy()) return Json::array();
-	double sum = 0; for (const Json& s : i["scores"].items()) sum += s.num();
+	double sum = 0; for (Json& s : i.set("scores").items()) { if (!(s.num() >= 0 && s.num() <= 1)) s = Json(s.num() > 1 ? 1 : 0); sum += s.num(); }
 	const double avg = sum / std::max(1, len(i["scores"])); const int stars = avg >= .93 ? 3 : avg >= .8 ? 2 : 1;
 	i.set("stars", stars); i.set("done", true); i.set("prog", Json()); i.set("at", len(i["stages"])); add(S, "worked", 1); add(S.set("stats"), "restored", 1);
 	Json& a = S.set("album").set(d->id); if (!a.isObject()) a = object({{"n", 0}, {"best", 0}, {"top", 0}});

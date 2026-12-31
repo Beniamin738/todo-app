@@ -33,4 +33,4 @@ def zbuduj():
     for n, p, r in (('roslina', (24.6, 9.5, -24.6), (0, 20, 0)), ('makatka', (-9, 16.4, -25.6), (0, 180, 0)), ('lampki', (-16.2, 24.6, -3.5), (0, 0, 0)), ('plakat', (29.7, 17.4, -17.5), (0, -90, 0)), ('gramofon', (-25.6, 10.25, 5.6), (0, 150, 0)), ('kot', (25.6, 8.1, -22.3), (0, -35, 0))): postaw('ozdoba_' + n, p, r, ozdoba=n)
     L('makatka', (-9, 16.4, -23), RO, 160, 30, ozdoba='makatka', miga=.3, waga=8); L('lampki', (-16, 22.4, -3.5), CI, 220, 40, ozdoba='lampki', waga=8)
     for n, p, r in (('tacka', (22.8, 8, -18.2), 12), ('filizanka', (9.1, 8, -17.0), -35), ('szmatka', (24.6, 8, -22.7), 20), ('olowek', (12.0, 8.1, -22.2), 24)): postaw('drobiazg_' + n, p, (0, r, 0), cien=n != 'olowek')
-    postaw('drobiazg_popielniczka', (-25.0, 12.32, 22.0), cien=False); postaw('drobiazg_kabel', (3.0, 8.8, 21.4), (0, 40, 0), cien=False); postaw('drobiazg_puszka_zolta', (19.7, 8.8, 23.8), cien=False)
+    postaw('drobiazg_popielniczka', (-25.0, 12.32, 22.0), cien=False)
