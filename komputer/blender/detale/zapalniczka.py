@@ -25,7 +25,7 @@ def _obudowa(P):
         x = -1.08 + i * .135; r = .017 if i % 2 == 0 else .009; k = [(-1.71, .29)] if abs(x) > R + .02 else [(-1.71, -.7 - math.sqrt(max(0, R * R - x * x))), (-.7 + math.sqrt(max(0, R * R - x * x)), .29)]
         for a, b in k: q = przeciagnij([(x, a, .481), (x, (a + b) / 2, .481), (x, b, .481)], kolo(r, 10)); c.dodaj(G, polacz([q, sph(r).przesun(x, a, .481), sph(r).przesun(x, b, .481)]))
     # medalion: monetowy rant, emaliowane pole z promieniami
-    M = (YZ, T(0, -.7, .47)); c.dodaj(G, karby([[.4, 0], [.5, 0], [.5, .05], [.49, .062], [.47, .066], [.455, .06], [.445, .07], [.42, .07], [.405, .058], [.4, .05], [.4, 0]], 96, .008, 0, .05, .99), *M); c.dodaj('black', lathe([[0, 0], [.41, 0], [.41, .046], [.2, .052], [0, .053]]), *M)
+    M = (YZ, T(0, -.7, .47)); c.dodaj(G, karby([[.4, 0], [.5, 0], [.5, .05], [.49, .062], [.47, .066], [.455, .06], [.445, .07], [.42, .07], [.405, .058], [.4, .05], [.4, 0]], 72, .008, 0, .05, .99), *M); c.dodaj('black', lathe([[0, 0], [.41, 0], [.41, .046], [.2, .052], [0, .053]]), *M)
     c.dodaj(G, polacz([box(.16 if i % 2 else .1, .006 if i % 2 else .009, .008, .001).przesun(.31 if i % 2 else .345, 0, .05).obroc('z', i / 48 * PI2) for i in range(48)]), T(0, -.7, .47)); c.dodaj(G, ks.przesun(0, 0, -.022))
     gw = [(r * math.cos(a), r * math.sin(a)) for i in range(10) for r, a in [((.034 if i % 2 == 0 else .014), i / 10 * PI2 + math.pi / 2)]]
     for x, y, s in ((.12, .08, 1), (.17, -.05, .7), (.08, -.12, .55)): c.dodaj(G, extr([(p * s, q * s) for p, q in gw], .016, {'bevel': .003}), T(x, -.7 + y, .526))
@@ -59,8 +59,8 @@ def _odl(p, a, b): a, b, p = map(np.array, (a, b, p)); t = np.clip(np.dot(p - a,
 
 
 def _kolko(P):
-    c = P['kolko']; c.b = []; c.dodaj('iron', krata(.192, .13, 34, .02), YZ)
-    for s in (-1, 1): c.dodaj('steel', karby([[.03, 0], [.2, 0], [.21, .008], [.21, .05], [.2, .058], [.13, .058], [.115, .042], [.07, .042], [.06, .06], [.03, .06], [.03, 0]], 44, .016, prog=.93, ostre=1), O('x', 90 * s), T(0, 0, .064 * s))
+    c = P['kolko']; c.b = []; c.dodaj('iron', krata(.192, .13, 26, .022), YZ)
+    for s in (-1, 1): c.dodaj('steel', karby([[.03, 0], [.2, 0], [.21, .008], [.21, .05], [.2, .058], [.13, .058], [.115, .042], [.07, .042], [.06, .06], [.03, .06], [.03, 0]], 36, .018, prog=.93, ostre=1), O('x', 90 * s), T(0, 0, .064 * s))
     c.dodaj('steel', cyl(.024, .27), YZ)
 
 
@@ -90,8 +90,9 @@ def _plecy(P):
 
 
 def popraw(P):
-    wkrety(P); _obudowa(P); _kominek(P); _kolko(P); _wieko(P); _plecy(P)
-    c = P['plomien']; c.b = []; c.dodaj('glow', lathe([[.13 * math.sin(math.pi * t ** .62) ** .9 * (1 - t * .25) if 0 < t < 1 else 0, -.06 + .9 * t] for t in np.linspace(0, 1, 26)], 32))
-    # walec: łożyska i kółko napędowe, żeby nie wisiał
-    c = P['dno']
-    for x in (-.93, .03): c.dodaj('nickel', extr([(-.07, -.28), (.07, -.28), (.05, -.02)] + [(.05 * math.cos(a), .05 * math.sin(a)) for a in np.linspace(0, math.pi, 9)] + [(-.05, -.02)], .025, {'bevel': .005}).m(O('y', 90)).m(O('x', 90)), T(x, .28, .2))
+    with lekko(P, 0.75):
+        wkrety(P); _obudowa(P); _kominek(P); _kolko(P); _wieko(P); _plecy(P)
+        c = P['plomien']; c.b = []; c.dodaj('glow', lathe([[.13 * math.sin(math.pi * t ** .62) ** .9 * (1 - t * .25) if 0 < t < 1 else 0, -.06 + .9 * t] for t in np.linspace(0, 1, 26)], 32))
+        # walec: łożyska i kółko napędowe, żeby nie wisiał
+        c = P['dno']
+        for x in (-.93, .03): c.dodaj('nickel', extr([(-.07, -.28), (.07, -.28), (.05, -.02)] + [(.05 * math.cos(a), .05 * math.sin(a)) for a in np.linspace(0, math.pi, 9)] + [(-.05, -.02)], .025, {'bevel': .005}).m(O('y', 90)).m(O('x', 90)), T(x, .28, .2))

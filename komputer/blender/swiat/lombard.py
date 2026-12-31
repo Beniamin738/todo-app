@@ -36,8 +36,9 @@ def scena(ozdoby=True):
         if os.path.exists(p):
             with bpy.data.libraries.load(p) as (a, b): b.meshes = [x for x in a.meshes if x.startswith('SM_')]
             for me in b.meshes: mes[me.name.split('.')[0]] = me
+    for x in bpy.data.materials: x.name = 'z_' + x.name  # puste materiały z zapisów roboczych
     for me in mes.values():
-        for i, m in enumerate(list(me.materials)): me.materials[i] = material(m.name.split('.')[0])
+        for i, m in enumerate(list(me.materials)): me.materials[i] = material(m.name[2:].split('.')[0])
     R = P0.ZUP; ob = []
     for o in q['obiekty']:
         me = mes.get(o['siatka'])

@@ -4,7 +4,7 @@ from lombard_wspolne import *
 
 def zbuduj():
     M = MIEJSCA; STOL = [15.5, 9.7, -19.2]; DODATKI.update(stol=dict(pos=STOL, blat=8.06, mata=[10.4, 6.4]), tacka=[22.6, 8.12, -18.4], ekspozycja=-4.4)
-    M['Stol'] = dict(pos=[15.5, 14.6, -10.6], cel=STOL, fov=50, spokoj='dol')
+    M['Stol'] = dict(pos=[15.5, 12.5, -9.6], cel=STOL, fov=50, spokoj='dol')
     M['Warsztat'] = dict(pos=[4.5, 16.2, -1.5], cel=[14.5, 11.6, -22], fov=58, spokoj='prawo')
     M['Lombard'] = dict(pos=[-12.5, 16.2, 16], cel=[-16.0, 12.4, -20], fov=62, spokoj='prawo')
     M['Zaplecze'] = dict(pos=[4, 15.8, 1], cel=[9, 10.8, 25], fov=60, spokoj='prawo')

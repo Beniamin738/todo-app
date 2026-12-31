@@ -154,3 +154,48 @@ def napis_walec(t, R, wys, gl=.006, kat=0, y=0, gest=2):
 def soczewka(R, prz, tyl, gr, n=9):
     """Soczewka o osi y: strzałki krzywizny z przodu (góra) i z tyłu, grubość na brzegu gr"""
     k = np.linspace(0, 1, n); return lathe([[R * t, -gr / 2 - tyl * (1 - t * t)] for t in k] + [[R * t, gr / 2 + prz * (1 - t * t)] for t in k[::-1]], faza=.0005)
+
+
+def zaokr(P, R, n=5):
+    """Wielobok z łukami w narożnikach, R: promień wspólny albo lista"""
+    k = len(P); o = []
+    for i in range(k):
+        r = R[i] if isinstance(R, (list, tuple)) else R; a, b, c = (np.array(P[(i + q) % k], float) for q in (-1, 0, 1)); u, w = a - b, c - b; lu, lw = np.hypot(*u), np.hypot(*w); r = min(r, lu * .45, lw * .45)
+        if r < 1e-5: o.append(tuple(b)); continue
+        A, C = b + u / lu * r, b + w / lw * r; o += [tuple((1 - t) ** 2 * A + 2 * t * (1 - t) * b + t * t * C) for t in np.linspace(0, 1, n + 1)]
+    return o
+
+
+def _uprosc(P, tol):
+    """Douglas-Peucker na zamkniętym obrysie"""
+    p = np.array(P, float); n = len(p); zost = np.zeros(n + 1, bool); zost[[0, n // 2, n]] = True; q = np.vstack([p, p[:1]]); st = [(0, n // 2), (n // 2, n)]
+    while st:
+        a, b = st.pop()
+        if b - a < 2: continue
+        d = q[b] - q[a]; l = np.hypot(*d) + 1e-12; w = q[a + 1:b] - q[a]; e = np.abs(w[:, 0] * d[1] - w[:, 1] * d[0]) / l; i = int(np.argmax(e))
+        if e[i] > tol: zost[a + 1 + i] = True; st += [(a, a + 1 + i), (a + 1 + i, b)]
+    return [tuple(x) for x in p[zost[:n]]]
+
+
+class lekko:
+    """Na czas budowy przedmiotu: mniej odcinków na małych kołach i zębach, bryły z przepisu zbudowane na nowo"""
+    def __init__(s, P, q=.8, tol=.0014): s.P, s.q, s.tol = P, q, tol
+
+    def __enter__(s):
+        s.stare = B.JAKOSC, B.zarys, B._zaokraglij_profil; B.JAKOSC = s.q; z, f = s.stare[1:]
+
+        def zarys(*a): o, ri, rp = z(*a); return _uprosc(o, s.tol), ri, rp
+
+        def profil(p, r=.012):
+            if r > .0065: return f(p, r)
+            p = [np.array(q[:2], float) for q in p]; p = [q for i, q in enumerate(p) if not i or np.hypot(*(q - p[i - 1])) > 1e-6]; o = [p[0]]
+            for a, b, c in zip(p, p[1:], p[2:]):
+                u, w = a - b, c - b; lu, lw = np.hypot(*u), np.hypot(*w)
+                if np.dot(u, w) / (lu * lw) < -.883 or r < .0008: o.append(b); continue
+                o += [b + u / lu * min(r, lu * .3), b + w / lw * min(r, lw * .3)]
+            return o + p[-1:]
+        B.zarys, B._zaokraglij_profil = zarys, profil
+        for c in s.P.c.values():
+            if 'fix' not in c.d: c.b = [[q['mat'], B.z_przepisu(q['f'], q['a']).m(np.array(q['m']).reshape(4, 4).T), q['f']] for q in c.d['bryly']]
+
+    def __exit__(s, *a): B.JAKOSC, B.zarys, B._zaokraglij_profil = s.stare

@@ -96,6 +96,7 @@ def _rolka(c, r, z, n):
 
 
 def popraw(P):
-    wkrety(P); _skrzynia(P); _tacki(P); _talia(P); _korba(P); _front(P); _rolka(P['prawy'], .143, .2, 22); _rolka(P['lewy'], .163, .3, 26)
-    c = P['tyl']  # prowadnice kart i żebra płyty
-    for y in (-.69, .69): c.dodaj('blacha', box(3.1, .035, .1, .008), T(0, y, -.01))
+    with lekko(P, 0.8):
+        wkrety(P); _skrzynia(P); _tacki(P); _talia(P); _korba(P); _front(P); _rolka(P['prawy'], .143, .2, 22); _rolka(P['lewy'], .163, .3, 26)
+        c = P['tyl']  # prowadnice kart i żebra płyty
+        for y in (-.69, .69): c.dodaj('blacha', box(3.1, .035, .1, .008), T(0, y, -.01))

@@ -2,7 +2,7 @@
 Wnętrze: x -30..30, z -25..25, y 0..28. Ściana z z = -25 wychodzi na ulicę; lewa część (x < -3) to sklep, prawa to warsztat."""
 from lombard_wspolne import *
 
-OKNO_W = (9.5, 27, 10.6, 22.6)   # okno warsztatu: x0, x1, y0, y1
+OKNO_W = (9.5, 27, 9.4, 22.6)   # okno warsztatu: x0, x1, y0, y1
 OKNO_S = (-13.6, -4.4, 7.2, 22.6)  # witryna sklepu
 DRZWI = (-24.6, -16.0, 0, 24.4)
 

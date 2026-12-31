@@ -12,12 +12,12 @@ def popraw(P):
     c = P['wiadro']; c.usun(); n = 18; w = math.pi / n - .0035; ob = [(1.24 * math.sin(a), 1.24 * math.cos(a)) for a in np.linspace(-w, w, 7)] + [(1.115 * math.sin(a), 1.115 * math.cos(a)) for a in np.linspace(w, -w, 5)]; kl = []
     for i in range(n):
         d = .012 * math.sin(i * 2.4); g = plyta(ob, 2.2 - abs(d), .016).m(OZT).przesun(0, -.95 - abs(d) / 2, .006 * math.sin(i * 5.1))
-        g.v[:, 1] = np.where(np.abs(g.v[:, 0]) < .19, g.v[:, 1], g.v[:, 1]); kl.append(g.obroc('y', i / n * PI2))
+        kl.append(g.obroc('y', i / n * PI2))
     c.dodaj('paint', zbiez(polacz(kl))); c.dodaj('oak', lathe([[0, -2.0], [1.075, -2.0], [1.085, -1.93], [0, -1.93]]))
     for x in (-.55, 0, .55): c.dodaj('oak', box(.02, .012, 1.8 if not x else 1.5, .004), T(x, -1.927, 0))
     for y in (-1.75, -.3):
         r = 1.246 * ZB(y); dr = .0014 / .065; pas = lambda a, b, h: lathe([[r + a - h * dr, y - h], [r + b - h * dr, y - h], [r + b + h * dr, y + h], [r + a + h * dr, y + h], [r + a - h * dr, y - h]], faza=.006)
-        c.dodaj('iron', pas(-.006, .018, .07)); q = -.9 if y < -1 else 2.2; c.dodaj('iron', zawin(plyta(prost(.36, .138, .012), .014, .004), r + .022).obroc('y', q))
+        c.dodaj('iron', pas(-.006, .018, .07)); q = -.9 if y < -1 else 2.2; c.dodaj('iron', zawin(plyta(prost(.36, .138, .012), .014, .004), r + .022).przesun(0, y, 0).obroc('y', q))
         for dx in (-.11, .11):
             for dy in (-.032, .032): c.dodaj('iron', nit(.021, .014), OZ, T(dx * .9, y + dy, r + .028 - .01 * abs(dx)), RY(q))
     # pałąk z drewnianym uchwytem, odłożony na bok, i jego uszy

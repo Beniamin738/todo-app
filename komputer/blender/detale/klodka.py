@@ -86,13 +86,14 @@ def _zapadki(P):
 
 
 def popraw(P):
-    wkrety(P); _korpus(P); _palak(P); _plyta(P); _zapadki(P)
-    c = P['tuleja']; c.usun('bronze', 'ring'); c.dodaj('bronze', karby([[.16, -.03], [.24, -.03], [.24, .012], [.225, .03], [.18, .03], [.16, .02], [.16, -.03]], 48, .012, prog=.99, ostre=1).m(YZ))
-    c = P['rygiel']; c.usun('steel', gdzie=lambda s, r: r[0] > 1); c.usun('iron')
-    c.dodaj('steel', przytnij(box(1.7, .16, .16, .03), 'x', -.66, .66)); 
-    for s in (-1, 1):  # ścięte języki ze skosem
-        p = [(.6, -.1), (.8, -.1), (.8, .06), (.74, .14), (.6, .14)]; g = extr(p, .14, {'bevel': .012}); c.dodaj('iron', g if s > 0 else g.m(S(-1, 1, 1)))
-    for x in (-.42, -.36, -.3, .3, .36, .42): c.dodaj('czern', box(.012, .162, .162, .002), T(x))
-    c = P['spr']; c.usun('iron'); c.dodaj('iron', extr(prost(.13, .11, .02), .24, {'bevel': .008}), T(-.34, .09))
-    c = P['dno']; c.dodaj('steel', lathe([[.05, -.02], [.09, -.02], [.09, .0], [.075, .012], [.05, .012]]).m(YZ), T(-.72, .3)); c.dodaj('iron', lathe([[.17, -.02], [.27, -.02], [.27, .004], [.255, .014], [.17, .014]]).m(YZ), T(-.06, -.62))
-    for x, y in ((-.95, .5), (.95, .5), (.5, -.75), (-.6, -.75)): dodaj(c, sruba(.045, x * 70 + y * 30), T(x, y, -.006))
+    with lekko(P, 1):
+        wkrety(P); _korpus(P); _palak(P); _plyta(P); _zapadki(P)
+        c = P['tuleja']; c.usun('bronze', 'ring'); c.dodaj('bronze', karby([[.16, -.03], [.24, -.03], [.24, .012], [.225, .03], [.18, .03], [.16, .02], [.16, -.03]], 48, .012, prog=.99, ostre=1).m(YZ))
+        c = P['rygiel']; c.usun('steel', gdzie=lambda s, r: r[0] > 1); c.usun('iron')
+        c.dodaj('steel', przytnij(box(1.7, .16, .16, .03), 'x', -.66, .66)); 
+        for s in (-1, 1):  # ścięte języki ze skosem
+            p = [(.6, -.1), (.8, -.1), (.8, .06), (.74, .14), (.6, .14)]; g = extr(p, .14, {'bevel': .012}); c.dodaj('iron', g if s > 0 else g.m(S(-1, 1, 1)))
+        for x in (-.42, -.36, -.3, .3, .36, .42): c.dodaj('czern', box(.012, .162, .162, .002), T(x))
+        c = P['spr']; c.usun('iron'); c.dodaj('iron', extr(prost(.13, .11, .02), .24, {'bevel': .008}), T(-.34, .09))
+        c = P['dno']; c.dodaj('steel', lathe([[.05, -.02], [.09, -.02], [.09, .0], [.075, .012], [.05, .012]]).m(YZ), T(-.72, .3)); c.dodaj('iron', lathe([[.17, -.02], [.27, -.02], [.27, .004], [.255, .014], [.17, .014]]).m(YZ), T(-.06, -.62))
+        for x, y in ((-.95, .5), (.95, .5), (.5, -.75), (-.6, -.75)): dodaj(c, sruba(.045, x * 70 + y * 30), T(x, y, -.006))

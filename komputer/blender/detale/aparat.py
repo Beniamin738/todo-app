@@ -89,5 +89,6 @@ def _tyl(P):
 
 
 def popraw(P):
-    wkrety(P); _korpus(P); _pokretla(P); _obiektyw(P); _tyl(P)
-    c = P['rolka']; c.usun('steel', 'cyl'); c.dodaj('steel', lathe([[0, -.2], [.05, -.2], [.05, -.175], [.1, -.17], [.1, -.09], [.085, -.08], [.06, -.06], [.06, .06], [.085, .08], [.1, .09], [.1, .17], [.05, .175], [.05, .2], [0, .2]]), YX)
+    with lekko(P, 0.85):
+        wkrety(P); _korpus(P); _pokretla(P); _obiektyw(P); _tyl(P)
+        c = P['rolka']; c.usun('steel', 'cyl'); c.dodaj('steel', lathe([[0, -.2], [.05, -.2], [.05, -.175], [.1, -.17], [.1, -.09], [.085, -.08], [.06, -.06], [.06, .06], [.085, .08], [.1, .09], [.1, .17], [.05, .175], [.05, .2], [0, .2]]), YX)
