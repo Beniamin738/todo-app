@@ -58,12 +58,12 @@ def imadlo():
     m.d(K, extr([(-1.3, .8), (1.0, .8), (1.15, 1.5), (.5, 1.9), (.5, 2.9), (-.35, 2.9), (-.5, 2.2), (-1.7, 1.9), (-1.7, 1.5)], 1.3, {'bevel': .1}), r=(0, -90, 0)); m.d(K, bx(1.5, .9, 1.2, .1, 2), (0, 2.5, .15)); m.d('steel', bx(1.7, .55, .16, .03), (0, 2.72, .82))
     m.d(K, bx(.75, .72, 3.2, .08, 2), (0, 1.65, 1.6)); m.d(K, bx(1.4, 1.75, .8, .12, 2), (0, 2.1, 1.7)); m.d('steel', bx(1.7, .55, .16, .03), (0, 2.72, 1.22))
     m.d('steel', wal(.2, 2.2, 12), (0, 1.2, 3.0), (90, 0, 0)); m.d('steel', B.thread(.2, .26, .12, 1.0), (0, 1.2, 2.6), (0, 90, 0)); m.d('steel', wal(.36, .5, 14), (0, 1.2, 4.0), (90, 0, 0)); m.d('steel', pret((-1.5, 1.75, 4.0), (1.3, .6, 4.0), .1, 8)); [m.d('steel', sph(.17), p) for p in ((-1.5, 1.75, 4.0), (1.3, .6, 4.0))]
-    m.d('iron', bx(1.5, .3, .9, .06), (0, 2.75, -.9)); postaw('imadlo', (25.0, Y, -18.4), (0, 0, 0), ozdoba='imadlo')
+    m.d('iron', bx(1.5, .3, .9, .06), (0, 2.75, -.9)); postaw('imadlo', (26.3, Y, -18.4), (0, 0, 0), ozdoba='imadlo')
 
 
 def drobne():
     m = Model('tacka')  # emaliowana miseczka na części
-    m.d('s_emalia_biala', lathe([[0, .0], [1.15, .0], [1.45, .1], [1.72, .42], [1.8, .46], [1.8, .5], [1.7, .49], [1.42, .18], [1.12, .08], [0, .08]], 36)); m.d('w_niebieski', tor(1.79, .035).obroc('x', math.pi / 2), (0, .48, 0)); postaw('tacka', (22.6, Y, -18.4))
+    m.d('s_emalia_biala', lathe([[0, .0], [1.15, .0], [1.45, .1], [1.72, .42], [1.8, .46], [1.8, .5], [1.7, .49], [1.42, .18], [1.12, .08], [0, .08]], 36)); m.d('w_niebieski', tor(1.79, .035).obroc('x', math.pi / 2), (0, .48, 0)); del SIATKI['tacka']
     m = Model('szklanka'); m.d('s_szklo', lathe([[0, 0], [.36, 0], [.38, .06], [.45, 1.35], [.43, 1.35], [.36, .16], [0, .14]], 20)); m.d('s_woda', lathe([[0, .15], [.355, .17], [.415, 1.0], [0, 1.0]], 20)); m.d('s_drewno_ciemne', lathe([[0, -.1], [.62, -.1], [.64, -.05], [.6, -.005], [0, -.005]], 20)); postaw('szklanka', (21.9, Y + .1, -21.9), cien=False)
     m = Model('oselka'); m.d('s_drewno', bx(3.0, .5, 1.3, .08), (0, .25, 0)); m.d('stone', bx(2.2, .35, .85, .03), (0, .62, 0)); m.d('clay', bx(2.2, .16, .85, .02), (0, .46, 0)); [m.d('s_drewno', bx(.3, .3, 1.3, .06), (s * 1.3, .6, 0)) for s in (-1, 1)]; postaw('oselka', (6.0, Y, -17.2), (0, 14, 0))
     m = Model('organizer')  # szafka z małymi szufladkami
@@ -73,15 +73,15 @@ def drobne():
     postaw('organizer', (2.6, Y, -23.3), (0, 6, 0))
     m = Model('sloik'); m.d('s_szklo', lathe([[0, 0], [.52, 0], [.56, .08], [.56, 1.1], [.42, 1.3], [.42, 1.45], [.39, 1.45], [.39, 1.28], [.52, 1.08], [.52, .1], [0, .08]], 16)); m.d('iron', wal(.45, .22, 16), (0, 1.5, 0)); r = np.random.default_rng(5)
     for _ in range(16): m.d('steel' if r.random() < .6 else 'brass', bx(.1, .1, .42, .02, 0), (*(r.uniform(-.3, .3, 1)), .16 + r.uniform(0, .6), r.uniform(-.3, .3)), tuple(r.uniform(0, 180, 3)))
-    for p in ((6.9, Y, -23.6), (6.0, Y, -22.4), (23.6, Y, -23.4)): postaw('sloik', p, (0, 40 * p[0], 0), cien=False)
+    for p in ((6.9, Y, -23.6), (6.0, Y, -22.4), (10.9, Y, -23.7)): postaw('sloik', p, (0, 40 * p[0], 0), cien=False)
     m = Model('kubek_pedzli'); m.d('s_metal_kremowy', lathe([[0, 0], [.55, 0], [.58, .05], [.58, 1.3], [.62, 1.35], [.55, 1.35], [.54, .1], [0, .08]], 18))
     for i in range(7): a = i * .9; x, z = .28 * math.cos(a), .28 * math.sin(a); d = np.array((x * 1.5, 2.6 + .2 * (i % 3), z * 1.5)); m.d(['wood', 'red', 'black', 'steel', 's_drewno_ciemne'][i % 5], pret((x * .6, .1, z * .6), d, .07, 7)); m.d(['hair', 'cream', 'hair', 'steel', 'hair'][i % 5], lathe([[0, 0], [.09, 0], [.13, .25], [.04, .6], [0, .62]], 8), d)
     postaw('kubek_pedzli', (8.0, Y, -21.0))
     m = Model('zeszyt'); m.d('leather', bx(3.0, .08, 2.1, .02), (0, .04, 0)); m.d('papier', bx(2.8, .16, 1.95, .02), (0, .15, 0)); m.d('s_druki', druk('kartka', 1.36, 1.9), (-.7, .235, 0), (-90, 0, 0)); m.d('s_druki', druk('rysunek', 1.36, 1.9), (.7, .235, 0), (-90, 0, 0)); m.d('w_żółty', wal(.055, 1.6, 6), (.9, .3, .3), (0, 0, 78)); m.d('wood', wal(.0, .16, 6, .055), (1.75, .47, .3), (0, 0, 78)); postaw('zeszyt', (7.8, Y, -18.4), (0, 22, 0))
     B.JAKOSC = .3; m = Model('czesci_zegara'); r = np.random.default_rng(9)
-    for i, (t, x, z) in enumerate(((28, 0, 0), (20, .9, .5), (32, -1.1, .45), (14, .3, .95))): m.d('brass' if i % 3 else 'steel', cog(t, .03 + .004 * (i % 2), .04, {'spokes': 5 if t > 24 else 0, 'hole': .04}), (x, .03 + .01 * i, z), (-90, 0, 0))
-    m.d('steel', B.spiral(.12, .55, .05, 3), (1.7, .06, -.4)); [m.d('steel', bx(.06, .05, .5, .01, 0), (r.uniform(-1.6, 1.8), .03, r.uniform(-1.2, 1.2)), (0, r.uniform(0, 180), 0)) for _ in range(6)]; B.JAKOSC = .55; postaw('czesci_zegara', (19.9, Y + .01, -23.0), cien=False)
-    m = Model('kubek'); m.d('s_emalia_biala', lathe([[0, 0], [.42, 0], [.46, .05], [.46, .98], [.43, .98], [.42, .1], [0, .08]], 20)); m.d('coffee', wal(.42, .03, 16), (0, .75, 0)); m.d('s_emalia_biala', tor(.27, .06, math.pi).obroc('z', -math.pi / 2), (.43, .5, 0)); postaw('kubek', (9.2, Y, -16.9), (0, -35, 0))
+    for i, (t, x, z) in enumerate(((20, 0, 0), (16, .9, .5), (24, -1.1, .45))): m.d('brass' if i % 3 else 'steel', cog(t, .04 + .004 * (i % 2), .04, {'spokes': 5 if t > 24 else 0, 'hole': .04}), (x, .03 + .01 * i, z), (-90, 0, 0))
+    m.d('steel', B.spiral(.12, .5, .05, 1.6), (1.7, .06, -.4)); [m.d('steel', bx(.06, .05, .5, .01, 0), (r.uniform(-1.6, 1.8), .03, r.uniform(-1.2, 1.2)), (0, r.uniform(0, 180), 0)) for _ in range(6)]; B.JAKOSC = .55; postaw('czesci_zegara', (19.9, Y + .01, -23.0), cien=False)
+    m = Model('kubek'); m.d('s_emalia_biala', lathe([[0, 0], [.42, 0], [.46, .05], [.46, .98], [.43, .98], [.42, .1], [0, .08]], 20)); m.d('coffee', wal(.42, .03, 16), (0, .75, 0)); m.d('s_emalia_biala', tor(.27, .06, math.pi).obroc('z', -math.pi / 2), (.43, .5, 0)); del SIATKI['kubek']
     m = Model('stojak_lutownicy'); m.d('iron', bx(1.6, .2, 1.0, .05), (0, .1, 0)); m.d('steel', B.coil(.24, .035, 1.7, 8), (-.1, 1.0, 0), (0, 0, 40)); m.d('w_czerwony', wal(.17, 1.5, 10), (.95, 1.95, 0), (0, 0, -50)); m.d('steel', wal(.1, 1.0, 8), (.1, 1.2, 0), (0, 0, -50)); m.d('s_kabel', rura([(1.5, 2.4, 0), (2.3, 2.6, .1), (2.6, .3, .4), (3.2, .06, .2)], .06, .5, 6)); m.d('wata', bx(.6, .25, .6, .08), (-.4, .3, .1)); postaw('stojak_lutownicy', (4.6, Y, -20.3), (0, 25, 0))
 
 

@@ -99,7 +99,7 @@ def t_deski():
 def t_tynk():
     """Stary malowany tynk z pęknięciami i zaciekami. 1 kafel = 200 cm"""
     n = (1024, 1024); m = szum(n, 3, 71, 1.7); g = szum(n, 40, 72, 1.2); d = szum(n, 9, 73, 1.5); d1, d2, _ = komorki(n, 26, 74); j = szum(n, 8, 75, 1.6); d1 = nd.map_coordinates(d2 - d1, np.mgrid[0:1024, 0:1024] + np.stack([szum(n, 10, 76, 1.4), szum(n, 10, 77, 1.4)]) * 9, order=1, mode='wrap'); pek = (1 - krok(.3, 2.6, d1)) * krok(.1, .9, j)
-    odp = krok(1.75, 1.92, d + .2 * g + .4 * m); c = mix(kol('#6f6a58'), kol('#4e4d43'), g01(m + .25 * d)); c *= (1 + .035 * g)[..., None]; c = mix(c, kol('#8d8069'), odp); c = mix(c, kol('#2a2620'), pek * .8); brud = krok(.2, 2.3, szum(n, 4, 78, 1.6, (.8, .3))); c = mix(c, kol('#3a3225'), brud * .55)
+    odp = krok(1.75, 1.92, d + .2 * g + .4 * m); c = mix(kol('#6f6a58'), kol('#4e4d43'), g01(m + .25 * d)); c *= (1 + .035 * g)[..., None]; c = mix(c, kol('#777060'), odp); c = mix(c, kol('#2a2620'), pek * .8); brud = krok(.2, 2.3, szum(n, 4, 78, 1.6, (.8, .3))); c = mix(c, kol('#3a3225'), brud * .55)
     h = g * .35 + m * 1.2 - odp * 2.6 - pek * 3 + d * .3; zapisz('tynk', c, h, .9, np.clip(.78 + .08 * odp - .13 * brud + .03 * g, 0, 1), ao=1 - .5 * pek)
 
 

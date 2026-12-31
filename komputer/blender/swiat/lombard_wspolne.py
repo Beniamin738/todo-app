@@ -21,19 +21,22 @@ _me = lambda c, sz=1.0: _m(c, 0, sz, 'metal', (80, 80))
 S = {
     's_drewno': _dr('#e6d6c8'), 's_drewno_ciemne': _dr('#7d6a62', .85), 's_mahon': _dr('#a8604a', .62), 's_boazeria': _dr('#76695a', .7), 's_drewno_szare': _dr('#8f8d88', 1.25), 's_drewno_zielone': _dr('#56756a', .75),
     's_blat': _m('#ffffff', 0, 1, 'blat', (100, 50), True), 's_deski': _m('#ffffff', 0, .9, 'deski', (100, 100), True), 's_deski_b': _m('#c9bcb2', 0, .75, 'deski', (100, 100), True),
-    's_skora': _m('#ffffff', 0, .9, 'skora', (104, 64)), 's_tynk': _m('#cfc8b8', 0, 1, 'tynk', (200, 200)), 's_tynk_zielony': _m('#8fa595', 0, .9, 'tynk', (200, 200)), 's_sufit': _m('#8d877c', 0, 1, 'tynk', (200, 200)),
+    's_skora': _m('#ffffff', 0, .9, 'skora', (104, 64)), 's_tynk': _m('#fff6e2', 0, 1, 'tynk', (200, 200)), 's_tynk_zielony': _m('#8fa595', 0, .9, 'tynk', (200, 200)), 's_sufit': _m('#8d877c', 0, 1, 'tynk', (200, 200)),
     's_cegla': _m('#ffffff', 0, 1, 'cegla', (104, 104)), 's_cegla_mokra': _m('#8c8a8c', 0, .55, 'cegla', (104, 104)), 's_beton': _m('#ffffff', 0, 1, 'beton', (200, 200)), 's_chodnik': _m('#7e8088', 0, .34, 'beton', (200, 200)),
-    's_fasada_a': _m('#b7a78d', 0, .8, 'beton', (200, 200)), 's_fasada_b': _m('#7c8f8c', 0, .8, 'beton', (200, 200)), 's_kamien': _m('#c9c3b4', 0, .8, 'beton', (200, 200)), 's_bruk': _m('#ffffff', 0, 1, 'bruk', (300, 300)),
+    's_fasada_a': _m('#b7a78d', 0, .8, 'beton', (200, 200)), 's_fasada_b': _m('#7c8f8c', 0, .8, 'beton', (200, 200)), 's_kamien': _m('#c9c3b4', 0, .8, 'beton', (200, 200)), 's_bruk': _m('#ffffff', 0, .7, 'bruk', (300, 300)),
     's_metal_zielony': _me('#5d7a66', .9), 's_metal_czarny': _me('#3b3a3a', .9), 's_metal_szary': _me('#a3a6a6'), 's_metal_czerwony': _me('#9c3a2c', .8), 's_metal_kremowy': _me('#e3d7b6', .8), 's_rura': _me('#6f6a5e'), 's_zeliwo': _m('#6b6660', .3, 1.1, 'metal', (80, 80)),
-    's_emalia': _m('#1f4a38', 0, .16), 's_emalia_biala': _m('#e9e4d6', 0, .2), 's_plandeka': _m('#ffffff', 0, 1, 'plandeka', (100, 100)), 's_brezent': _m('#5a5f4e', 0, .9, 'metal', (80, 80)),
+    's_emalia': _m('#1f4a38', 0, .16), 's_emalia_biala': _m('#e9e4d6', 0, .2), 's_plandeka': _m('#ffffff', 0, 1, 'plandeka', (100, 100)), 's_brezent': _m('#4a4a3a', 0, .85),
     's_szyba': _m('#dfe9ec', 0, 1, 'szyba', (80, 80), krycie=.12, szklo=1), 's_szklo': _m('#e6f0ee', 0, .04, krycie=.1, szklo=1), 's_szklo_rowki': _m('#cfdcd2', 0, .28, krycie=.45, szklo=1), 's_szklo_zielone': _m('#3f7a52', 0, .08, krycie=.55, szklo=1), 's_szklo_brazowe': _m('#6b3a14', 0, .08, krycie=.7, szklo=1),
-    's_woda': _m('#dbe8e6', 0, .02, krycie=.2, szklo=1), 's_kapiel': _m('#b5571c', 0, .05, krycie=.62, szklo=1),
+    's_woda': _m('#dbe8e6', 0, .02, krycie=.2, szklo=1), 's_kapiel': _m('#b5571c', 0, .05, krycie=.62, nit=2.5, szklo=1),
     's_druki': _m('#ffffff', 0, .75, 'druki', (0, 0)), 's_zloto': _m('#d9a441', .9, .3), 's_firana': _m('#b9a988', 0, .95), 's_czerwona_nic': _m('#a3161a', 0, .8), 's_guma': _m('#1b1a1b', 0, .7), 's_kabel': _m('#0c0c0e', 0, .45),
-    's_okno_cieple': _m('#ffb765', 0, .4, nit=26), 's_okno_blade': _m('#ffd9a0', 0, .4, nit=11), 's_okno_zimne': _m('#9fc4ff', 0, .4, nit=13), 's_okno_ciemne': _m('#0b0f14', 0, .07),
+    's_okno_cieple': _m('#ffb765', 0, .4, nit=10), 's_okno_blade': _m('#ffd9a0', 0, .4, nit=5), 's_okno_zimne': _m('#9fc4ff', 0, .4, nit=6), 's_witryna': _m('#ffb871', 0, .3, nit=4), 's_witryna_zimna': _m('#a8c4e8', 0, .3, nit=2.8), 's_okno_ciemne': _m('#0b0f14', 0, .07),
     's_zarowka': _m('#ffc27a', 0, .3, nit=900), 's_latarnia': _m('#ffb35c', 0, .3, nit=420), 's_jarzeniowka': _m('#cfe6ff', 0, .3, nit=300), 's_kontrolka': _m('#ff3b22', 0, .3, nit=160),
-    's_neon_rozowy': _m('#ff2f8e', 0, .3, nit=150), 's_neon_blekit': _m('#39b8ff', 0, .3, nit=130), 's_neon_bursztyn': _m('#ff9a2a', 0, .3, nit=170), 's_neon_czerwony': _m('#ff2a1c', 0, .3, nit=130), 's_neon_zielony': _m('#3dffa0', 0, .3, nit=100), 's_neon_biel': _m('#ffe6c8', 0, .3, nit=170),
+    's_neon_rozowy': _m('#ff2f8e', 0, .3, nit=260), 's_neon_blekit': _m('#39b8ff', 0, .3, nit=230), 's_neon_bursztyn': _m('#ff9a2a', 0, .3, nit=260), 's_neon_czerwony': _m('#ff2a1c', 0, .3, nit=230), 's_neon_zielony': _m('#3dffa0', 0, .3, nit=180), 's_neon_biel': _m('#ffe6c8', 0, .3, nit=170),
     's_deszcz': _m('#a9bccb', 0, .1, krycie=.16),
 }
+
+for _k, _d in S.items():  # świecąca szyba ma ciemną powierzchnię, inaczej latarnie robią z niej białą planszę
+    if _k.startswith(('s_okno_', 's_witryna')) and _d['nit']: _d['em'] = _d['kolor']; _d['kolor'] = '#17130f'; _d['sz'] = .12
 
 # pola atlasu druki (kolumna, wiersz od góry, szerokość, wysokość) w ósmych częściach
 DRUKI = {n: (i % 4 * 2, i // 4 * 2, 2, 2) for i, n in enumerate(['zaginal', 'jazz', 'skup', 'gazeta', 'kartka', 'rysunek', 'foto1', 'foto2', 'naprawa', 'tarcza', 'skala', 'ksiazki', '_', 'plan', 'etykiety', 'otwarte'])}
@@ -145,7 +148,7 @@ def neon(tekst, h, r=None, odst=.42, pion=False):
 def napis(tekst, h, gl=.05, czcionka='grenze.ttf'):
     """Litery z kroju pisma jako bryła, wyśrodkowane w xy"""
     p = next((q for q in (os.environ.get('DZ_CZCIONKI', '') + '/' + czcionka, '/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf', 'C:/Windows/Fonts/georgiab.ttf') if os.path.exists(q)), None)
-    cu = bpy.data.curves.new('t', 'FONT'); cu.body = tekst; cu.size = h * 1.45; cu.extrude = gl / 2; cu.resolution_u = 4
+    cu = bpy.data.curves.new('t', 'FONT'); cu.body = tekst; cu.size = h * 1.45; cu.extrude = gl / 2; cu.resolution_u = 2
     if p: cu.font = bpy.data.fonts.load(p, check_existing=True)
     ob = bpy.data.objects.new('t', cu); bpy.context.scene.collection.objects.link(ob); bpy.context.view_layer.update(); me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); s = B._z_bmesh(bm, 30); bpy.data.objects.remove(ob); bpy.data.curves.remove(cu); lo, hi = s.v.min(0), s.v.max(0); return s.przesun(*(-(lo + hi) / 2 * (1, 1, 0)))
 
@@ -198,7 +201,7 @@ def material(k):
     if m: return m
     d = S[k]; m = bpy.data.materials.new('p_' + k); m.use_nodes = True; nt = m.node_tree; N, L = nt.nodes, nt.links; b = N['Principled BSDF']; I = b.inputs; kol = [*materialy.rgb(d['kolor']), 1]; wy = N['Material Output']
     I['Base Color'].default_value = kol; I['Metallic'].default_value = d['met']; I['Roughness'].default_value = d['sz']
-    if d['nit']: I['Emission Color'].default_value = kol; I['Emission Strength'].default_value = d['nit'] / 683
+    if d['nit']: I['Emission Color'].default_value = [*materialy.rgb(d.get('em', d['kolor'])), 1]; I['Emission Strength'].default_value = d['nit'] / 683
     nm = None
     def tex(q, dane): t = N.new('ShaderNodeTexImage'); t.image = materialy._obraz(f'{TEX}/T_s_{d["tex"]}_{q}.png', dane); return t.outputs['Color']
     if d['tex']:
@@ -213,7 +216,9 @@ def material(k):
         if d['tex'] or k == 's_szklo_rowki':
             rf = N.new('ShaderNodeBsdfRefraction'); rf.inputs['IOR'].default_value = 1.22 if d['tex'] else 1.3; rf.inputs['Roughness'].default_value = .0 if d['tex'] else .12; rf.inputs['Color'].default_value = tr.inputs[0].default_value; lp = N.new('ShaderNodeLightPath'); m2 = N.new('ShaderNodeMixShader'); L.new(lp.outputs['Is Camera Ray'], m2.inputs[0]); L.new(tr.outputs[0], m2.inputs[1]); L.new(rf.outputs[0], m2.inputs[2]); dno = m2
             if nm: nm.inputs['Strength'].default_value = 1.0; [L.new(nm.outputs[0], q.inputs['Normal']) for q in (rf, gl, fr)]
-        L.new(fr.outputs[0], mx.inputs[0]); L.new(dno.outputs[0], mx.inputs[1]); L.new(gl.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], wy.inputs[0])
+        L.new(fr.outputs[0], mx.inputs[0]); L.new(dno.outputs[0], mx.inputs[1]); L.new(gl.outputs[0], mx.inputs[2]); os2 = mx
+        if d['nit']: em = N.new('ShaderNodeEmission'); em.inputs[0].default_value = kol; em.inputs[1].default_value = d['nit'] / 683; os2 = N.new('ShaderNodeAddShader'); L.new(mx.outputs[0], os2.inputs[0]); L.new(em.outputs[0], os2.inputs[1])
+        L.new(os2.outputs[0], wy.inputs[0])
     elif d['krycie'] < 1: I['Alpha'].default_value = d['krycie']
     return m
 
@@ -221,7 +226,7 @@ def material(k):
 def zapisz_materialy():
     o = {'_opis': 'kolor (sRGB) mnoży teksturę BC, szorstkosc mnoży kanał G z ORM (gdy są tekstury); bez tekstur to zwykłe wartości. emisja: kolor świecenia, emisja_nit: jasność w cd/m2. krycie < 1: przezroczyste (M_Szklo). UV w siatkach mają już skalę kafla, nic nie trzeba mnożyć. T_*_N w zapisie OpenGL, jak pozostałe.'}
     for k, d in S.items():
-        q = dict(kolor=d['kolor'], metalicznosc=d['met'], szorstkosc=d['sz'], krycie=d['krycie'], emisja=d['kolor'] if d['nit'] else None, emisja_nit=d['nit'], szklo=bool(d.get('szklo')))
+        q = dict(kolor=d['kolor'], metalicznosc=d['met'], szorstkosc=d['sz'], krycie=d['krycie'], emisja=d.get('em', d['kolor']) if d['nit'] else None, emisja_nit=d['nit'], szklo=bool(d.get('szklo')))
         if d['tex']: q['tekstury'] = {t: f'T_s_{d["tex"]}_{t}' for t in ('BC', 'N', 'ORM') if os.path.exists(f'{TEX}/T_s_{d["tex"]}_{t}.png')}; q['kafel_cm'] = list(d['cm'])
         o[k] = q
     os.makedirs(WY, exist_ok=True); json.dump(o, open(WY + '/materialy_swiata.json', 'w'), ensure_ascii=False, indent=1)

@@ -17,7 +17,7 @@ def podloga():
             if b - a < .5: continue
             m.d('s_deski' if r.random() < .7 else 's_deski_b', bx(w - .045, .3, b - a - .04, .035), (x + w / 2, -.15 + r.normal(0, .012), (a + b) / 2), (r.normal(0, .02), 0, r.normal(0, .22)), os_=2)
             for q in (a + .35, b - .35):
-                for e in (-.45, .45): m.d('iron', wal(.05, .03, 6), (x + w / 2 + e, .005, q))
+                for e in (-.45, .45): m.d('iron', plane(.09, .09), (x + w / 2 + e, .004, q), (-90, 45, 0))
         x += 1.52
 
 

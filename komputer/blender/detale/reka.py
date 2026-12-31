@@ -178,7 +178,10 @@ def panel(P):
 def slupki(P, *ids, dl=.047):
     """Słupki dystansowe i wkręty w otworach montażowych płytki drukowanej"""
     for id in ids:
-        p = P[id]; o = [b[1].v.mean(0) for b in p.b if b[0] == 'gold' and b[2] == 'ring']
+        p = P[id]
+        for b in p.b:  # punkty lutownicze i szpilki złącza: lekkie stożki
+            if b[0] == 'gold' and b[2] == 'cyl': c, w = (b[1].v.max(0) + b[1].v.min(0)) / 2, b[1].v.max(0) - b[1].v.min(0); r, h = w[0] / 2, w[2]; b[1] = tocz([(r, -h / 2), (r * .7, h / 2), (0, h / 2)], 8).m(NAZ).przesun(*c)
+        o = [b[1].v.mean(0) for b in p.b if b[0] == 'gold' and b[2] == 'ring']
         for x, y, _ in o: p.dodaj('brass', B.cyl(.020, dl, None, 6).m(NAZ), T(x, y, -.0175 - dl / 2)); p.dodaj('nickel', tocz([[0, 0], [.018, 0], [.018, .008], [.012, .013], [0, .014]], 12).m(NAZ), T(x, y, .021)); p.dodaj('czern', B.polacz([B.box(.022, .004, .002, .0005, 1), B.box(.004, .022, .002, .0005, 1)]), T(x, y, .0352))
 
 
@@ -195,16 +198,16 @@ from mathutils import Vector
 
 
 def popraw(P):
-    for f, q in ((przedramie, .75), (panel, .5), (nadgarstek, .7), (dlon, .5), (palce, .5), (wneka, .6)): B.JAKOSC = q; f(P)
+    for f, q in ((przedramie, .6), (panel, .5), (nadgarstek, .55), (dlon, .5), (palce, .5), (wneka, .6)): B.JAKOSC = q; f(P)
     B.JAKOSC = 1.0; lzej(P)
 
 
-def lzej(P):
+def lzej(P, *wiecej):
     """Drobne części mechanizmu z biblioteki: ten sam kształt, mniej boków"""
     B.JAKOSC = .55
     for id, c in P.c.items():
         if 'bryly' not in c.d or not c.d.get('in'): continue
-        maly = [q for q in c.d['bryly'] if q['f'] in ('lathe', 'ring', 'cyl', 'tube', 'zwoje', 'sph', 'tor') and not q['mat'].startswith('decal')]
+        maly = [q for q in c.d['bryly'] if q['f'] in ('lathe', 'ring', 'cyl', 'tube', 'zwoje', 'sph', 'tor', *wiecej) and not q['mat'].startswith('decal')]
         for q in maly:
             g = B.z_przepisu(q['f'], q['a']).m(np.array(q['m']).reshape(4, 4).T); w = g.v.max(0) - g.v.min(0); s0 = (g.v.max(0) + g.v.min(0)) / 2
             for b in c.b:

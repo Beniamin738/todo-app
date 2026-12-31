@@ -79,7 +79,7 @@ def bool_(a, b, op='DIFFERENCE', faza=0, seg=2, kat=30):
     s = B._z_bmesh(bm, a.kat); return B.fazuj(s, faza, seg, kat) if faza else s
 
 
-def wytnij(a, *b, faza=0, seg=2, kat=30): return bool_(a, B.polacz(list(b)), 'DIFFERENCE', faza, seg, kat)
+def wytnij(a, *b, faza=0, seg=2, kat=30): return wycinaj(a, *b, faza=faza, seg=seg, kat=kat)  # po kolei: zachodzące na siebie wycięcia dawały pustą bryłę
 
 
 def imbus(r, h=None):
@@ -207,3 +207,8 @@ def wycinaj(a, *b, faza=0, seg=1, kat=30):
         g = bool_(a, x)
         if len(g.f) > 3: a = g
     return B.fazuj(a, faza, seg, kat) if faza else a
+
+
+def bez_denek(g):
+    """Sama pobocznica (np. radełko na pierścieniu z otwartym środkiem), oś y"""
+    r = np.hypot(g.v[:, 0], g.v[:, 2]); return B.Siatka(g.v, [f for f in g.f if len(f) <= 4 and min(r[list(f)]) > .5 * r.max()], None, g.kat)

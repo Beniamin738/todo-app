@@ -40,17 +40,17 @@ def kasa():
     for i in range(7):  # klawisze w czterech rzędach
         for j in range(4): x = -1.35 + i * .45; z = 1.5 - j * .28; y = 1.95 + j * .24; m.d('steel', pret((x, y - .3, z - .1), (x, y + .1, z + .1), .035, 5)); m.d(['cream', 'cream', 'cream', 'w_czerwony'][int(i == 6) * 3], wal(.15, .06, 10), (x, y + .14, z + .12), (35, 0, 0))
     m.d(K, bx(3.6, 1.2, .9, .12, 2), (0, 4.9, -.8)); m.d('s_szklo', bx(3.1, .8, .05, .02, 0), (0, 4.9, -.33)); [m.d('cream', bx(.6, .66, .05, .02, 0), (-1.0 + i * .68, 4.9, -.42)) for i in range(4)]; [m.d('czern', napis(c, .42, .02), (-1.0 + i * .68, 4.9, -.385)) for i, c in enumerate('0750')]
-    m.d('brass', bx(3.8, .14, 1.05, .05), (0, 5.55, -.8)); m.d('steel', wal(.12, .9, 8), (2.4, 2.6, .2), (0, 0, 90)); m.d('steel', pret((2.8, 2.6, .2), (2.8, 3.8, 1.0), .09, 8)); m.d('wood', lathe([[0, -.45], [.16, -.4], [.2, 0], [.14, .4], [0, .45]], 12), (3.1, 3.85, 1.03), (0, 0, 90)); postaw('kasa', (-7.6, YL, 5.0), (0, -8, 0))
+    m.d('brass', bx(3.8, .14, 1.05, .05), (0, 5.55, -.8)); m.d('steel', wal(.12, .9, 8), (2.4, 2.6, .2), (0, 0, 90)); m.d('steel', pret((2.8, 2.6, .2), (2.8, 3.8, 1.0), .09, 8)); m.d('wood', lathe([[0, -.45], [.16, -.4], [.2, 0], [.14, .4], [0, .45]], 12), (3.1, 3.85, 1.03), (0, 0, 90)); postaw('kasa', (-6.6, YL, 5.0), (0, -8, 0))
 
 
 def na_ladzie():
     m = Model('lampka_lada')  # biurowa lampka z zielonym kloszem, łańcuszek
     m.d('brass', lathe([[0, 0], [.95, 0], [1.0, .08], [.9, .2], [.35, .35], [.16, .6], [.12, 1.6], [.2, 1.8], [.12, 2.0], [.12, 3.2], [0, 3.2]], 22)); m.d('brass', rura([(0, 3.1, 0), (0, 3.6, 0), (0, 3.6, .3)], .1, .3, 8)); n = 16
-    sk = lambda R: pow(lambda u, v: ((v - .5) * 3.0, 3.25 + R * math.sin(u * math.pi) * .75, .3 + R * math.cos(u * math.pi)), n, 1); m.d('s_szklo_zielone', B.napraw(sk(.75))); m.d('s_emalia_biala', sk(.71)); [m.d('brass', ring(.2, .05, .06), (s * 1.5, 3.5, .3), (0, 0, 90)) for s in (-1, 1)]; m.d('s_zarowka', wal(.13, 1.8, 10), (0, 3.42, .3), (0, 0, 90)); m.d('brass', pret((.8, 3.3, .55), (.8, 2.4, .56), .02, 4)); m.d('brass', sph(.06), (.8, 2.38, .56)); postaw('lampka_lada', (-13.6, YL, 3.9), (0, 14, 0), cien=False)
+    sk = lambda R: pow(lambda u, v: ((v - .5) * 3.0, 3.25 + R * math.sin(u * math.pi) * .75, .3 + R * math.cos(u * math.pi)), n, 1); m.d('s_szklo_zielone', B.napraw(sk(.75))); m.d('s_emalia_biala', sk(.71)); [m.d('brass', ring(.2, .05, .06), (s * 1.5, 3.5, .3), (0, 0, 90)) for s in (-1, 1)]; m.d('s_zarowka', wal(.13, 1.8, 10), (0, 3.42, .3), (0, 0, 90)); m.d('brass', pret((.8, 3.3, .55), (.8, 2.4, .56), .02, 4)); m.d('brass', sph(.06), (.8, 2.38, .56)); postaw('lampka_lada', (-10.9, YL, 3.6), (0, 10, 0), cien=False)
     m = Model('ksiega'); r = np.random.default_rng(2)
     for s in (-1, 1): m.d('papier', B.napraw(pow(lambda u, v, s=s: (s * u * 2.0, .12 + .22 * math.sin(min(1, u * 1.15) * math.pi) ** .6 * (1 - .4 * u), (v - .5) * 2.8), 8, 1)) if False else bx(2.0, .24, 2.8, .06), (s * 1.02, .18, 0), (0, 0, s * -2)); m.d('s_druki', druk('kartka', 1.85, 2.6), (s * 1.02, .315, 0), (-90, 0, 0))
     m.d('leather', bx(4.4, .06, 3.0, .02), (0, .03, 0)); m.d('black', lathe([[0, 0], [.03, .02], [.08, .5], [.09, 1.3], [.05, 1.6], [0, 1.62]], 8), (.5, .4, .9), (0, 30, 80)); postaw('ksiega', (-12.0, YL, 6.4), (0, 6, 0))
-    m = Model('dzwonek_lada'); m.d('s_drewno_ciemne', wal(.75, .2, 20), (0, .1, 0)); m.d('brass', B.dome(.62, .5), (0, .3, 0)); m.d('brass', wal(.06, .3, 8), (0, .9, 0)); m.d('brass', wal(.14, .06, 10), (0, 1.05, 0)); postaw('dzwonek_lada', (-10.4, YL, 3.7))
+    m = Model('dzwonek_lada'); m.d('s_drewno_ciemne', wal(.75, .2, 20), (0, .1, 0)); m.d('brass', B.dome(.62, .5), (0, .3, 0)); m.d('brass', wal(.06, .3, 8), (0, .9, 0)); m.d('brass', wal(.14, .06, 10), (0, 1.05, 0)); postaw('dzwonek_lada', (-14.4, YL, 3.8))
     m = Model('szpikulec'); m.d('iron', wal(.55, .12, 16), (0, .06, 0)); m.d('steel', pret((0, .1, 0), (0, 2.2, 0), .03, 5)); [m.d('s_druki', druk('kartka', 1.0, .7), (0, .3 + i * .09, 0), (-90 + (i % 3 - 1) * 5, 0, i * 37)) for i in range(7)]; postaw('szpikulec', (-15.2, YL, 6.9), cien=False)
 
 

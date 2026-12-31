@@ -36,7 +36,7 @@ def scena(ozdoby=True):
         if os.path.exists(p):
             with bpy.data.libraries.load(p) as (a, b): b.meshes = [x for x in a.meshes if x.startswith('SM_')]
             for me in b.meshes: mes[me.name.split('.')[0]] = me
-    for x in bpy.data.materials: x.name = 'z_' + x.name  # puste materiały z zapisów roboczych
+    for x in list(bpy.data.materials): x.name = 'z_' + x.name  # puste materiały z zapisów roboczych
     for me in mes.values():
         for i, m in enumerate(list(me.materials)): me.materials[i] = material(m.name[2:].split('.')[0])
     R = P0.ZUP; ob = []
@@ -60,9 +60,20 @@ def scena(ozdoby=True):
     return q
 
 
+def ekspozycja(q, nazwa):
+    """To samo liczenie co w grze (DzLombard::UstalEkspozycje, ADzOko::Miejsce)"""
+    st = np.array(q['dodatki']['stol']['pos']); nat = 0
+    for o in q['swiatla']:
+        if o.get('ozdoba'): continue
+        d = st - o['pos']; r2 = max(.01, float(d @ d) / 100); cd = o['sila'] / (4 * math.pi)
+        if o['typ'] == 'stozek': k = np.array(o['cel'], float) - o['pos']; kat = math.radians(o['kat']); cd = o['sila'] / (2 * math.pi * (1 - math.cos(kat))) if k @ d / np.linalg.norm(k) / np.linalg.norm(d) >= math.cos(kat) else 0
+        nat += cd / r2
+    lum = max(.05, nat * .3 / math.pi); E = q['dodatki'].get('ekspozycja', -4.4); S = min(E, max(E - 4, math.log2(.45 / lum))); return (S if nazwa == 'Stol' else E + (S - E) * .35 if nazwa == 'Warsztat' else E) + q['miejsca'][nazwa].get('dekspozycja', 0)
+
+
 def render(q, nazwa, szer, probki, odbicia, plik, deszcz=True):
     s = bpy.context.scene; m = q['miejsca'][nazwa]; s.render.engine = 'CYCLES'; c = s.cycles; c.samples = probki; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.device = 'CPU'; c.max_bounces = 10; c.diffuse_bounces = odbicia; c.glossy_bounces = 3; c.transmission_bounces = 6; c.transparent_max_bounces = 24; c.sample_clamp_indirect = 4; c.sample_clamp_direct = 30; c.use_light_tree = True; s.render.threads_mode = 'FIXED'; s.render.threads = 4
-    s.render.resolution_x = szer; s.render.resolution_y = round(szer * 9 / 16); s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.view_settings.exposure = q['dodatki'].get('ekspozycja', -4.4) + 9.42 + m.get('dekspozycja', 0)
+    s.render.resolution_x = szer; s.render.resolution_y = round(szer * 9 / 16); s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'None'; s.view_settings.exposure = ekspozycja(q, nazwa) + 9.42
     if not s.world: s.world = bpy.data.worlds.new('w')
     s.world.use_nodes = True; bg = s.world.node_tree.nodes['Background']; bg.inputs[0].default_value = (.35, .42, .62, 1); bg.inputs[1].default_value = float(os.environ.get('DZ_NIEBO', .06)) / 683
     cam = bpy.data.cameras.new('k'); cam.sensor_fit = 'HORIZONTAL'; cam.angle = math.radians(m['fov']); cam.clip_start = .01; cam.clip_end = 200; b = bpy.data.objects.new('_kam', cam); P, C = (Vector((v[0], -v[2], v[1])) * SK for v in (m['pos'], m['cel'])); b.location = P; b.rotation_euler = (C - P).to_track_quat('-Z', 'Y').to_euler(); s.collection.objects.link(b); s.camera = b
@@ -73,7 +84,7 @@ def render(q, nazwa, szer, probki, odbicia, plik, deszcz=True):
         for o in q['dodatki']['deszcz']:
             for _ in range(180): p = np.array(o['pos']) + (r.random(3) - .5) * o['rozmiar']; h = r.uniform(.6, 1.6); D.d('s_deszcz', Siatka([(-.008, -h, 0), (.008, -h, 0), (.008, h, 0), (-.008, h, 0), (0, -h, -.008), (0, -h, .008), (0, h, .008), (0, h, -.008)], [(0, 1, 2, 3), (4, 5, 6, 7)]), p)
         me = do_blendera(D); me.materials[0] = material('s_deszcz'); w = bpy.data.objects.new('_deszcz', me); s.collection.objects.link(w); w.visible_shadow = False; krople.append(w)
-    s.render.filepath = plik; s.render.image_settings.file_format = 'PNG'; t = time.time(); bpy.ops.render.render(write_still=True); [bpy.data.objects.remove(w) for w in krople]; print(nazwa, f'{time.time() - t:.0f} s', flush=True)
+    s.render.filepath = plik; s.render.image_settings.file_format = 'PNG'; t = time.time(); bpy.ops.render.render(write_still=True); [bpy.data.objects.remove(w) for w in krople]; print(nazwa, f'{time.time() - t:.0f} s, ekspozycja {ekspozycja(q, nazwa):.2f}', flush=True)
 
 
 if __name__ == '__main__':
