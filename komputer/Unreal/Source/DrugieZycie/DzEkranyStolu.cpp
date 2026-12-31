@@ -150,7 +150,7 @@ TSharedRef<SWidget> SDzInterfejs::Stol()
 		const TSharedRef<SHorizontalBox> R = Poziom(); int32 Nr = 0;
 		for (const std::string& Id : Narz)
 		{
-			++Nr; const auto Wziete = [this, Id] { return Gra.IsValid() && Gra->Stol && Gra->Stol->tool() == Id; }; const auto Kolor = [this, Id, Wziete] { return FSlateColor(Wziete() ? Czern() : Zawiera(Potrzebne, Id) ? Bursztyn() : Kosc()); };
+			++Nr; const auto Wziete = [this, Id] { return Gra.IsValid() && Gra->Stol && Gra->Stol->tool() == Id; }; auto Kolor = [this, Id, Wziete] { return FSlateColor(Wziete() ? Czern() : Zawiera(Potrzebne, Id) ? Bursztyn() : Kosc()); };
 			const TSharedRef<SVerticalBox> V = Pion(); V->AddSlot().AutoHeight().HAlign(HAlign_Center)[SNew(SBox).WidthOverride(50.f).HeightOverride(50.f)[SNew(SImage).Image(S.Obraz(FT("i_") + DzS(Id))).ColorAndOpacity_Lambda(Kolor)]];
 			V->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 0.f)[SNew(STextBlock).Text(FText::FromString(NazwaNarzedzia(Id))).Font(S.Font(EDzKroj::Gruby, 18.f)).ColorAndOpacity_Lambda(Kolor)];
 			const TSharedRef<SOverlay> K = Warstwy(); K->AddSlot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(0.f, 8.f, 0.f, 0.f)[V];

@@ -72,10 +72,12 @@ public:
 	bool PelnyEkran() const; void UstawPelnyEkran(bool bPelny);
 	double Jasnosc() const;                           // -1..1 działki przysłony („jasnosc”); po zmianie ZastosujUstawienia()
 	FString KartaGraficzna() const;                   // karta, na której gra naprawdę działa
-	double Ekspozycja = -5;                           // liczy ADzLombard z natężenia światła na stole
+	double Ekspozycja = -5;                           // w pokoju, z Dane/swiat.json albo z natężenia światła; ustawia ADzLombard
+	double EkspozycjaStolu = -7;                      // z bliska pod lampą; ustawia ADzLombard
 
 	dz::Json Swiat;                                   // Dane/swiat.json
 	FVector PunktStolu() const;                       // środek przedmiotu na stole, świat
+	double BlatPodStolem(double Brak) const;          // ile cm pod tym punktem leży blat
 	FVector ZPrzedmiotu(const dz::Vec3& P) const;     // punkt w układzie przedmiotu -> świat (z bieżącym obrotem)
 	bool NaEkran(const FVector& Punkt, FVector2D& Piksele) const; // piksele okna gry; false: za kamerą
 	FVector2D RozmiarOkna() const;
@@ -100,7 +102,7 @@ private:
 	FString Blad; dz::Json PusteUstawienia;
 	EDzMiejsce Teraz = EDzMiejsce::Menu;
 	int32 StolUid = -1; dz::Json Robocza;             // Bench trzyma do niej referencję: nie podmieniaj, póki Stol żyje
-	FVector2D ObrotKamery = FVector2D::ZeroVector, RozmiarStolu = FVector2D::ZeroVector;
+	FVector2D ObrotKamery = FVector2D::ZeroVector, RozmiarStolu = FVector2D::ZeroVector; mutable FVector2D Okno = FVector2D(1920, 1080);
 	int32 ObrazJakosc = -1, ObrazSkala = -1, ObrazKlatki = -1; double SyczyDo = 0, ZmianaOkna = 0, OdKopii = 0, DoZapisu = -1, OdZapisu = 0, DoKlienta = 5; int64 OstatniaChwila = 0;
 	bool bZmiana = false, bKoniecPracy = false, bUkonczono = false, bWStole = false, bStolZmieniony = false;
 };

@@ -1,6 +1,7 @@
 #include "DzGra.h"
 #include "DzGracz.h"
 #include "DzPrzedmiot.h"
+#include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -10,6 +11,7 @@
 #include "HAL/FileManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/DateTime.h"
+#include "Misc/EngineVersionComparison.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "RHI.h"
@@ -37,6 +39,15 @@ namespace
 	{
 		static const TSet<FString> P = { TEXT("wash"), TEXT("rust"), TEXT("strip"), TEXT("spray"), TEXT("air"), TEXT("lut"), TEXT("paint"), TEXT("polish"), TEXT("screw"), TEXT("power"), TEXT("hum") };
 		return P.Contains(N);
+	}
+	// Nazwa karty z RHI. Nowszy silnik trzyma ją w GRHIGlobals, a stara nazwa bywa tylko makrem
+	FString KartaRHI()
+	{
+#if defined(GRHIAdapterName) || UE_VERSION_OLDER_THAN(5, 4, 0)
+		return GRHIAdapterName;
+#else
+		return GRHIGlobals.GpuInfo.AdapterName;
+#endif
 	}
 	int32 SkalaDla(int32 Jakosc) { return Jakosc == 0 ? 67 : Jakosc == 1 ? 80 : 100; }
 	constexpr double AUTOZAPIS = 60, PO_ZMIANIE = 1.0, NIEOBECNY_MS = 20 * 60 * 1000;
@@ -79,8 +90,8 @@ bool UDzGra::WczytajDane()
 	std::vector<std::string> Przepisy;
 	for (const dz::Json& Id : G["PRZEDMIOTY"].items())
 	{
-		std::string P; const FString Plik = Kat / TEXT("przepisy") / (DzS(Id.str()) + TEXT(".json"));
-		if (!Czytaj(Plik, P)) { Blad = FString(TEXT("Brak pliku ")) + Plik; return false; }
+		std::string P; const FString Sciezka = Kat / TEXT("przepisy") / (DzS(Id.str()) + TEXT(".json"));
+		if (!Czytaj(Sciezka, P)) { Blad = FString(TEXT("Brak pliku ")) + Sciezka; return false; }
 		Przepisy.push_back(std::move(P));
 	}
 	if (!dz::loadGameData(T, Przepisy, Dane, B)) { Blad = DzS(B); return false; }
@@ -90,10 +101,10 @@ bool UDzGra::WczytajDane()
 	for (const dz::ItemDef& D : Dane.items)
 	{
 		dz::SurfaceData& S = Powierzchnie.FindOrAdd(DzS(D.id));
-		TArray<uint8> Bajty; const FString Plik = Kat / TEXT("powierzchnie") / (DzS(D.id) + TEXT(".dzs"));
-		if (!FFileHelper::LoadFileToArray(Bajty, *Plik, FILEREAD_Silent)) { UE_LOG(LogDz, Warning, TEXT("Brak powierzchni: %s"), *Plik); continue; }
+		TArray<uint8> Bajty; const FString Sciezka = Kat / TEXT("powierzchnie") / (DzS(D.id) + TEXT(".dzs"));
+		if (!FFileHelper::LoadFileToArray(Bajty, *Sciezka, FILEREAD_Silent)) { UE_LOG(LogDz, Warning, TEXT("Brak powierzchni: %s"), *Sciezka); continue; }
 		std::string E;
-		if (!dz::loadSurface(Bajty.GetData(), static_cast<size_t>(Bajty.Num()), S, E)) UE_LOG(LogDz, Warning, TEXT("%s: %s"), *Plik, *DzS(E));
+		if (!dz::loadSurface(Bajty.GetData(), static_cast<size_t>(Bajty.Num()), S, E)) UE_LOG(LogDz, Warning, TEXT("%s: %s"), *Sciezka, *DzS(E));
 	}
 
 	if (!Czytaj(Kat / TEXT("swiat.json"), T) || !dz::Json::parse(T, Swiat, &B)) { Swiat = dz::Json::object(); UE_LOG(LogDz, Warning, TEXT("Brak albo błąd w Content/Dane/swiat.json, scena będzie pusta")); }
@@ -143,6 +154,7 @@ void UDzGra::Zapisz()
 void UDzGra::NowaGra()
 {
 	if (!Gra) return;
+	if (Teraz == EDzMiejsce::Stol) IdzDo(EDzMiejsce::Warsztat);
 	ZwolnijStol(); Gra->reset(); // zostawia ustawienia
 	bWczytano = true; Nowosci = Nieobecnosc = dz::Json(); Info.Empty(); DoKlienta = 5;
 	Zapisz(); bZmiana = true;
@@ -161,7 +173,7 @@ double UDzGra::Glowna() const { return Suwak("sound", 1) > 0 ? Suwak("glosnosc",
 void UDzGra::ZastosujUstawienia()
 {
 	DobierzJakosc(); UstawObraz();
-	if (ADzGracz* G = Gracz.Get()) if (ADzOko* O = G->Oko()) O->Jakosc(Jakosc(), Suwak("fx", 1) > 0, Ekspozycja + Jasnosc());
+	if (ADzGracz* G = Gracz.Get()) if (ADzOko* O = G->Oko()) O->Jakosc(Jakosc(), Suwak("fx", 1) > 0, Jasnosc());
 	bZmiana = true;
 }
 
@@ -173,7 +185,7 @@ int32 UDzGra::LimitKlatek() const { return FMath::Clamp(static_cast<int32>(Liczb
 double UDzGra::Jasnosc() const { return FMath::Clamp(Liczba("jasnosc", 0), -1.0, 1.0); }
 
 // Laptop z dwiema kartami: o tym, na której gra działa, mówi RHI, a nie karta podłączona do ekranu
-FString UDzGra::KartaGraficzna() const { const FString K = GRHIAdapterName; return K.IsEmpty() ? FPlatformMisc::GetPrimaryGPUBrand() : K; }
+FString UDzGra::KartaGraficzna() const { const FString K = KartaRHI(); return K.IsEmpty() ? FPlatformMisc::GetPrimaryGPUBrand() : K; }
 
 // Pierwsze uruchomienie i każda zmiana karty. Tylko karta na pewno osobna dostaje więcej niż Niską.
 // Samą kartę wybiera silnik: przy dwóch pomija zintegrowaną, a plik gry prosi sterownik o szybszą
@@ -216,9 +228,10 @@ void UDzGra::UstawObraz()
 	if (Q == ObrazJakosc && Sk == ObrazSkala && Kl == ObrazKlatki) return;
 	UGameUserSettings* U = GEngine ? GEngine->GetGameUserSettings() : nullptr; if (!U || GIsEditor) return; // w edytorze rządzą ustawienia edytora
 	ObrazJakosc = Q; ObrazSkala = Sk; ObrazKlatki = Kl;
-	const int32 Tanie = Q == 0 ? 0 : Q + 1; // to, co na zintegrowanej karcie wyłączamy całkiem
-	U->SetGlobalIlluminationQuality(Tanie); U->SetReflectionQuality(Tanie); U->SetVisualEffectQuality(Tanie); U->SetFoliageQuality(Tanie);
-	U->SetShadowQuality(Q + 1); U->SetPostProcessingQuality(Q + 1); U->SetAntiAliasingQuality(Q + 1); U->SetTextureQuality(Q + 1); U->SetViewDistanceQuality(Q + 1); U->SetShadingQuality(Q + 1);
+	// Poziomy 0..2 są opisane w DefaultScalability.ini, więc numer jakości to wprost numer poziomu
+	U->SetShadowQuality(Q); U->SetReflectionQuality(Q); U->SetPostProcessingQuality(Q); U->SetTextureQuality(Q); U->SetViewDistanceQuality(Q);
+	U->SetGlobalIlluminationQuality(Q); U->SetVisualEffectQuality(Q); U->SetFoliageQuality(Q); U->SetShadingQuality(Q);
+	U->SetAntiAliasingQuality(Q == 0 ? 1 : 2); // silnikowe 0 oszczędza na TAA, a ono podnosi nam rozdzielczość
 	U->SetResolutionScaleValueEx(static_cast<float>(Sk)); U->SetFrameRateLimit(static_cast<float>(Kl)); // 0: bez limitu
 	U->ApplyNonResolutionSettings(); U->SaveSettings();
 	// TSR tylko w najwyższej jakości, poza tym TAA; oba podnoszą rozdzielczość
@@ -238,6 +251,7 @@ void UDzGra::IdzDo(EDzMiejsce Nowe)
 	if (Nowe == EDzMiejsce::Stol && !Stol) { UE_LOG(LogDz, Warning, TEXT("Przy stole nic nie leży: użyj ZacznijPrace")); return; }
 	bMenu = bSchemat = false; bZmiana = true;
 	if (Nowe == Teraz) return;
+	if (Nowe == EDzMiejsce::Stol) bKoniecPracy = false; // wrócił, zanim stół został sprzątnięty
 	const bool bOdStolu = Teraz == EDzMiejsce::Stol; Teraz = Nowe;
 	if (bOdStolu) bKoniecPracy = true; // stół zwalniamy w Takt, bo wołać nas może interfejs, który właśnie czyta Bench
 	if (ADzGracz* G = Gracz.Get()) if (ADzOko* O = G->Oko()) O->Ustaw(Nowe);
@@ -265,6 +279,7 @@ void UDzGra::ZacznijPrace(int32 Uid)
 	FActorSpawnParameters P; P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn; P.ObjectFlags |= RF_Transient;
 	Przedmiot = W->SpawnActor<ADzPrzedmiot>(ADzPrzedmiot::StaticClass(), FTransform(PunktStolu()), P);
 	if (!Przedmiot) { StolUid = -1; UE_LOG(LogDz, Error, TEXT("Nie udało się postawić przedmiotu na stole")); return; }
+	Przedmiot->Naswietlenie = static_cast<float>(FMath::Pow(2.0, -EkspozycjaStolu)); // przy stole ekspozycja jest niższa niż w pokoju
 	Przedmiot->Zbuduj(*D, Robocza, true);
 	UtworzStol();
 	if (!Stol) { ZwolnijStol(); return; }
@@ -394,7 +409,15 @@ void UDzGra::TaktStolu(float Dt)
 }
 
 /* ---------- widok ---------- */
-FVector UDzGra::PunktStolu() const { return DzToUE(DzVec(Swiat["stol"].isObject() ? Swiat["stol"]["pos"] : Swiat["stol"], dz::Vec3{0, 11, 0})); }
+// Duża rzecz wisi wyżej, żeby przy obracaniu nie wchodziła w blat
+FVector UDzGra::PunktStolu() const
+{
+	dz::Vec3 P = DzVec(Swiat["stol"].isObject() ? Swiat["stol"]["pos"] : Swiat["stol"], dz::Vec3{0, 11, 0});
+	const dz::Json& B = Swiat["stol"]["blat"]; const dz::ItemDef* D = DefNaStole();
+	if (D && B.isNumber()) P.y = FMath::Max(P.y, B.num() + D->radius * 1.02 + .1);
+	return DzToUE(P);
+}
+double UDzGra::BlatPodStolem(double Brak) const { const dz::Json& B = Swiat["stol"]["blat"]; return B.isNumber() ? FMath::Max(1.0, PunktStolu().Z - B.num() * DZ_CM) : Brak; }
 
 FVector UDzGra::ZPrzedmiotu(const dz::Vec3& P) const { return IsValid(Przedmiot) ? Przedmiot->PunktWSwiecie(P) : PunktStolu() + DzToUE(P); }
 
@@ -407,7 +430,8 @@ bool UDzGra::NaEkran(const FVector& Punkt, FVector2D& Piksele) const
 FVector2D UDzGra::RozmiarOkna() const
 {
 	int32 X = 0, Y = 0; if (const ADzGracz* G = Gracz.Get()) G->GetViewportSize(X, Y);
-	return X > 0 && Y > 0 ? FVector2D(X, Y) : FVector2D(1920, 1080);
+	if (X > 0 && Y > 0) Okno = FVector2D(X, Y); // zwinięte okno ma zero: zostaje ostatni rozmiar
+	return Okno;
 }
 
 // W przepisach kamera patrzy poziomo, tu patrzy na stół z góry, więc jej pochylenie odejmujemy od obrotu wokół osi x

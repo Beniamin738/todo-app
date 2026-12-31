@@ -160,8 +160,10 @@ void ADzLombard::UstalCienie()
 void ADzLombard::UstalEkspozycje()
 {
 	UDzGra* G = Gra(); if (!G) return; const dz::Json& Reczna = G->Swiat["ekspozycja"];
+	// Luminancja (cd/m2) szarej rzeczy na stole; jasność na ekranie = luminancja * 2^ekspozycja, a biel zaczyna się w okolicach 2
 	const double Luminancja = FMath::Max(.05, Natezenie * .3 / UE_DOUBLE_PI);
-	G->Ekspozycja = Reczna.isNumber() ? Reczna.num() : FMath::Clamp(FMath::Log2(.24 / Luminancja), -12.0, 4.0);
+	G->Ekspozycja = Reczna.isNumber() ? Reczna.num() : FMath::Clamp(FMath::Log2(2.4 / Luminancja), -10.0, 4.0);
+	G->EkspozycjaStolu = FMath::Clamp(FMath::Log2(.45 / Luminancja), G->Ekspozycja - 4.0, G->Ekspozycja);
 	G->ZastosujUstawienia();
 }
 

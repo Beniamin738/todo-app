@@ -17,17 +17,17 @@ public:
 	void Ustaw(EDzMiejsce Nowe, bool bOdRazu = false);   // zaczyna przejazd
 	void Takt(float Dt, const UDzGra& Gra);
 	void Przybliz(float Kroki); void Przesun(const FVector2D& Piksele); void Wyzeruj();
-	void Jakosc(int32 Poziom, bool bEfekty, double Ekspozycja); // 0..2; efekty: ziarno i głębia ostrości, ekspozycja w działkach przysłony
+	void Jakosc(int32 Poziom, bool bEfekty, double Jasnosc); // 0..2; efekty: ziarno i głębia ostrości, jasność w działkach przysłony
 	bool WDrodze() const { return T < 1.0; }
 	double Pochylenie() const;                           // o ile kamera przy stole patrzy w dół, radiany
 	double Zblizenie() const { return Zoom; }
 	UPROPERTY(VisibleAnywhere, Category = "Drugie Zycie") TObjectPtr<UCameraComponent> Kamera;
 private:
-	struct FUjecie { FVector Poz = FVector::ZeroVector; FQuat Obrot = FQuat::Identity; double Fov = 55, Ostrosc = 200; };
+	struct FUjecie { FVector Poz = FVector::ZeroVector; FQuat Obrot = FQuat::Identity; double Fov = 55, Ostrosc = 200, Ekspozycja = -5; };
 	FUjecie Miejsce(EDzMiejsce M, const UDzGra& Gra) const;
 	void Kadruj(float Dt, const UDzGra& Gra);
 	FUjecie Od, Biezace; EDzMiejsce Cel = EDzMiejsce::Menu;
-	double T = 1, Czas = 1.5, Zoom = 1, Uz = 1, Chwila = 0, Ostrosc = 200, Pochyl = .56, PromienRzeczy = 20; FVector2D Pan = FVector2D::ZeroVector, CelPan = FVector2D::ZeroVector; FVector Srodek = FVector::ZeroVector; bool bGlebia = false, bPierwszy = true;
+	double Rozjasnienie = 0, T = 1, Czas = 1.5, Zoom = 1, Uz = 1, Chwila = 0, Ostrosc = 200, Pochyl = .56, PromienRzeczy = 20; FVector2D Pan = FVector2D::ZeroVector, CelPan = FVector2D::ZeroVector; FVector Srodek = FVector::ZeroVector; bool bGlebia = false, bPierwszy = true;
 };
 
 UCLASS()

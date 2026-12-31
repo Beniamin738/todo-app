@@ -95,6 +95,7 @@ public:
 	bool SrodekCzesci(const FString& Id, FVector& Swiat, float& PromienCzesci) const;
 
 	void Wyczysc();
+	float Naswietlenie = 0.f;                                    // ustaw przed Zbuduj: mnożnik świecenia dla ekspozycji widoku, 0 zostawia wartość z materiału
 
 protected:
 	virtual void EndPlay(const EEndPlayReason::Type Powod) override;

@@ -9,6 +9,7 @@
 #include "Engine/Texture2D.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
+#include "Math/Float16Color.h"
 #include "Scalability.h"
 #include "Stats/Stats.h"
 #include "TextureResource.h"
@@ -146,6 +147,7 @@ bool UDzMiniatury::Rozstaw(const dz::Json& Inst)
 		Klisza->InitAutoFormat(KLISZA, KLISZA); Klisza->UpdateResourceImmediate(true);
 	}
 	if (!Studio || !Model) return false;
+	Model->Naswietlenie = 1.5f;                                  // studio ma kilka luksów, nie jasność lampy
 	Model->Zbuduj(*Def, Inst, false);
 	Model->UstawObrot(FVector2D(Def->view.x, Def->view.y));
 	Model->SetActorHiddenInGame(false);

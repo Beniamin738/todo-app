@@ -2,7 +2,9 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "DzPrzelicz.h"
+#include "Engine/Texture2D.h" // TStrongObjectPtr musi znać pełny typ
 #include "Fonts/SlateFontInfo.h"
+#include "Framework/Text/TextLayout.h"
 #include "Styling/SlateBrush.h"
 #include "Styling/SlateTypes.h"
 #include "UObject/StrongObjectPtr.h"
@@ -11,8 +13,6 @@
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/SCompoundWidget.h"
-
-class UTexture; class UTexture2D;
 
 namespace DzBarwa
 {

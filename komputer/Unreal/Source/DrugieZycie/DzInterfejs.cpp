@@ -33,6 +33,9 @@ private:
 };
 
 /* ---------- budowa ---------- */
+// Pusta warstwa: zwinięta, więc na pewno nie zabiera myszy scenie
+static TSharedRef<SWidget> Pusto() { return SNew(SBox).Visibility(EVisibility::Collapsed); }
+
 void SDzTlo::Construct(const FArguments& A)
 {
 	OnObok = A._OnObok;
@@ -53,7 +56,7 @@ void SDzInterfejs::Construct(const FArguments& A, UDzGra* InGra)
 	O->AddSlot().VAlign(VAlign_Top)[SAssignNew(HostPaska, SBox).HeightOverride(88.f).Visibility(EVisibility::SelfHitTestInvisible)];
 	O->AddSlot()[SAssignNew(HostOkna, SBox).Visibility(EVisibility::SelfHitTestInvisible)];
 	// Krótki komunikat u góry, nad wszystkim
-	const auto Widac = [this] { return FSlateApplication::Get().GetCurrentTime() < TostDo ? EVisibility::HitTestInvisible : EVisibility::Collapsed; };
+	auto Widac = [this] { return FSlateApplication::Get().GetCurrentTime() < TostDo ? EVisibility::HitTestInvisible : EVisibility::Collapsed; };
 	const TSharedRef<SOverlay> To = SNew(SOverlay).Visibility_Lambda(Widac); To->AddSlot()[SNew(SImage).Image(S.Blok()).ColorAndOpacity(FSlateColor(FLinearColor::White))];
 	To->AddSlot().Padding(30.f, 14.f)[SNew(STextBlock).Font(S.Font(EDzKroj::Gruby, 23.f)).ColorAndOpacity(FSlateColor(Czern())).Text_Lambda([this] { return FText::FromString(TekstTostu); })];
 	O->AddSlot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0.f, 112.f, 0.f, 0.f)[To];
@@ -105,13 +108,13 @@ void SDzInterfejs::Takt(float Dt)
 	if (WejscieOkna < 1.f)
 	{
 		WejscieOkna = FMath::Min(1.f, WejscieOkna + Dt / .18f); HostOkna->SetRenderOpacity(WejscieOkna); const float Y = (1.f - WejscieOkna) * 18.f;
-		HostOkna->SetRenderTransform(FSlateRenderTransform(FVector2f(0.f, Y)));
+		HostOkna->SetRenderTransform(FSlateRenderTransform(FVector2D(0., Y)));
 	}
 	if (Gotowa()) { const double Cel = St()["coins"].num(); Sakiewka = Sakiewka < 0. || FMath::Abs(Cel - Sakiewka) < .6 ? Cel : FMath::Lerp(Sakiewka, Cel, 1. - FMath::Exp(-double(Dt) * 5.)); }
 	if (const TSharedPtr<SWidget> P = PasekNarzedzi.Pin())
 	{
 		const double Od = FPlatformTime::Seconds() - Gra->ZlyRuch; const float X = Od < .24 ? float(FMath::Sin(Od * 52.) * 7. * (1. - Od / .24)) : 0.f; // złe narzędzie wzdryga się na pasku
-		P->SetRenderTransform(FSlateRenderTransform(FVector2f(X, 0.f)));
+		P->SetRenderTransform(FSlateRenderTransform(FVector2D(X, 0.)));
 	}
 }
 
@@ -124,7 +127,7 @@ void SDzInterfejs::Buduj()
 		const FString K = KluczStolu(); if (K == KluczEkranu) return; KluczEkranu = K;
 	}
 	for (const TPair<FString, TWeakPtr<SScrollBox>>& P : Przewijki) if (const TSharedPtr<SScrollBox> B = P.Value.Pin()) Przesuniecia.Add(P.Key, B->GetScrollOffset());
-	NawEkranu.Reset(); Zbieram = &NawEkranu; W Ekran = SNullWidget::NullWidget;
+	NawEkranu.Reset(); Zbieram = &NawEkranu; W Ekran = Pusto();
 	if (!Gotowa() || M == EDzMiejsce::Menu) Ekran = Menu();
 	else switch (M)
 	{
@@ -135,13 +138,13 @@ void SDzInterfejs::Buduj()
 	case EDzMiejsce::Kartoteka: Ekran = Kartoteka(); break;
 	default: Ekran = !Gra->Stol ? Ekran : Gra->bSkonczone ? Odslona() : Stol(); break;
 	}
-	const bool bPasek = Gotowa() && M != EDzMiejsce::Menu && M != EDzMiejsce::Stol; HostPaska->SetContent(bPasek ? Pasek() : SNullWidget::NullWidget);
+	const bool bPasek = Gotowa() && M != EDzMiejsce::Menu && M != EDzMiejsce::Stol; HostPaska->SetContent(bPasek ? Pasek() : Pusto());
 	HostEkranu->SetContent(Ekran); Zbieram = nullptr; if (!JestOkno() && !NawEkranu.IsValidIndex(Wybrany)) Wybrany = -1;
 }
 
 void SDzInterfejs::BudujOkno()
 {
-	NawOkna.Reset(); Zbieram = &NawOkna; W Co = SNullWidget::NullWidget;
+	NawOkna.Reset(); Zbieram = &NawOkna; W Co = Pusto();
 	if (Okna.Num())
 	{
 		const FDzOkno O = Okna.Last(); Co = SNew(SDzTlo).Styl(&S).OnObok(O.bZamykalne ? TFunction<void()>([this] { Klik(); Zamknij(); }) : TFunction<void()>())

@@ -171,3 +171,39 @@ def napis(txt, h, gr=.11, odst=.86):
                 a = P[j] - P[j - 1] if j else P[1] - P[0]; b = P[j + 1] - P[j] if j < len(P) - 1 else a; a, b = a / (np.hypot(*a) + 1e-9), b / (np.hypot(*b) + 1e-9); m = a + b; m = np.array([-m[1], m[0]]); l2 = np.hypot(*m); m = m / l2 if l2 > .2 else np.array([-a[1], a[0]]); q = min(2.2, 1 / max(.3, abs(float(np.dot(m, (-a[1], a[0])))))); v += [(cx + p[0] + m[0] * g * q, p[1] + m[1] * g * q, 0), (cx + p[0] - m[0] * g * q, p[1] - m[1] * g * q, 0)]
             f += [(k + 2 * j, k + 2 * j + 1, k + 2 * j + 3, k + 2 * j + 2) for j in range(len(P) - 1)]
     s = B.Siatka(v, f); return s
+
+
+def tocz(pts, n=16):
+    """Lekka bryła obrotowa wokół y: dokładnie podany profil i liczba boków, bez dodatkowych zaokrągleń"""
+    v, f, I = [], [], []; zam = math.dist(pts[0], pts[-1]) < 1e-6
+    for r, y in (pts[:-1] if zam else pts):
+        if r < 1e-5: I.append([len(v)] * n); v.append((0, y, 0))
+        else: k = len(v); I.append([k + j for j in range(n)]); v += [(r * math.sin(j / n * 2 * PI), y, r * math.cos(j / n * 2 * PI)) for j in range(n)]
+    if zam: I.append(I[0])
+    for a, b in zip(I, I[1:]):
+        for j in range(n):
+            q = [a[j], a[(j + 1) % n], b[(j + 1) % n], b[j]]; q = [x for i, x in enumerate(q) if x != q[i - 1]]
+            if len(set(q)) > 2: f.append(tuple(q))
+    return B.Siatka(v, f)
+
+
+def sruba(r, h=None, n=12):
+    """Lekki łeb z gniazdem sześciokątnym (ok. 80 trójkątów), oś z"""
+    h = h or r * .6; v, f = [], []
+    for q, z in ((r, 0), (r, h * .8), (r * .86, h)): v += [(q * math.cos(i / n * 2 * PI), q * math.sin(i / n * 2 * PI), z) for i in range(n)]
+    f += [(k * n + i, k * n + (i + 1) % n, k * n + n + (i + 1) % n, k * n + n + i) for k in (0, 1) for i in range(n)]; s, d = 3 * n, 3 * n + 6; hx = [(r * .5 * math.cos(i * PI / 3), r * .5 * math.sin(i * PI / 3)) for i in range(6)]; v += [(x, y, h) for x, y in hx] + [(x, y, h * .35) for x, y in hx]
+    for i in range(6): a, b, c = 2 * n + 2 * i, 2 * n + 2 * i + 1, 2 * n + (2 * i + 2) % n; f += [(a, b, s + i), (b, c, s + (i + 1) % 6, s + i), (s + i, s + (i + 1) % 6, d + (i + 1) % 6, d + i)]
+    return [('steel', B.Siatka(v, f)), ('czern', B.Siatka(v[d:], [tuple(range(6))]))]
+
+
+def nitek(r, h=None, n=12):
+    """Lekki nit, oś z"""
+    h = h or r * .5; return tocz([(r, 0), (r * .92, h * .5), (r * .6, h * .9), (0, h)], n).m(NAZ)
+
+
+def wycinaj(a, *b, faza=0, seg=1, kat=30):
+    """Jak wytnij, ale po kolei: bezpieczne, gdy wycięcia zachodzą na siebie"""
+    for x in b:
+        g = bool_(a, x)
+        if len(g.f) > 3: a = g
+    return B.fazuj(a, faza, seg, kat) if faza else a

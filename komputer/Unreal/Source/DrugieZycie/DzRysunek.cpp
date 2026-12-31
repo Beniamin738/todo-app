@@ -16,7 +16,7 @@ FDzPisak::FDzPisak(FDzStyl& InStyl, const FGeometry& InGeo, FSlateWindowElementL
 FPaintGeometry FDzPisak::Geo(FVector2f Od, FVector2f Rozmiar) const
 {
 	const float S = FMath::Max(.001f, G.GetAccumulatedLayoutTransform().GetScale());
-	return G.ToPaintGeometry(Rozmiar, FSlateLayoutTransform(1.f / S, Od / S));
+	return G.ToPaintGeometry(FVector2D(Rozmiar), FSlateLayoutTransform(1.f / S, FVector2D(Od / S)));
 }
 
 void FDzPisak::Kreski(TArray<FVector2f> P, const FLinearColor& K, float Gr)
@@ -56,7 +56,8 @@ void FDzPisak::Luk(FVector2f C, float R, float A0, float A1, const FLinearColor&
 
 void FDzPisak::Obraz(FVector2f Od, FVector2f Rozmiar, const FSlateBrush* B, const FLinearColor& K)
 {
-	FSlateDrawElement::MakeBox(Lista, Warstwa++, Geo(Od * Do, Rozmiar * Do), B, ESlateDrawEffect::None, K);
+	const int32 Na = Warstwa++; if (!B || B->DrawAs == ESlateBrushDrawType::NoDrawType) return; // brak pliku obrazu
+	FSlateDrawElement::MakeBox(Lista, Na, Geo(Od * Do, Rozmiar * Do), B, ESlateDrawEffect::None, K);
 }
 void FDzPisak::Kolo(FVector2f C, float R, const FLinearColor& K)
 {
@@ -187,7 +188,7 @@ void SDzObwod::Construct(const FArguments& A)
 }
 int32 SDzObwod::Pod(const FGeometry& G, const FVector2D& Ekran) const
 {
-	const FVector2D P(G.AbsoluteToLocal(Ekran)); const int32 X = FMath::FloorToInt((P.X - BRZEG) / BOK), Y = FMath::FloorToInt(P.Y / BOK); return X >= 0 && X < 4 && Y >= 0 && Y < 4 ? Y * 4 + X : -1;
+	const FVector2D P(G.AbsoluteToLocal(Ekran)); const int32 X = int32(FMath::FloorToInt((P.X - BRZEG) / BOK)), Y = int32(FMath::FloorToInt(P.Y / BOK)); return X >= 0 && X < 4 && Y >= 0 && Y < 4 ? Y * 4 + X : -1;
 }
 FReply SDzObwod::OnMouseButtonDown(const FGeometry& G, const FPointerEvent& Z)
 {
@@ -233,7 +234,7 @@ void SDzZamek::Construct(const FArguments& A) { Styl = A._Styl; Dane = A._Dane; 
 int32 SDzZamek::Pod(const FGeometry& G, const FVector2D& Ekran) const
 {
 	const FVector2D P = FVector2D(G.AbsoluteToLocal(Ekran)) / double(U); if (P.Y < 126.) return -1;
-	const int32 I = FMath::FloorToInt((P.X - 55.) / 46.); return I >= 0 && I < 5 ? I : -1;
+	const int32 I = int32(FMath::FloorToInt((P.X - 55.) / 46.)); return I >= 0 && I < 5 ? I : -1;
 }
 FReply SDzZamek::OnMouseButtonDown(const FGeometry& G, const FPointerEvent& Z)
 {
@@ -293,7 +294,7 @@ int32 SDzZamek::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FSlate
 int32 SDzWskaznik::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FSlateRect& Obszar, FSlateWindowElementList& Lista, int32 Warstwa, const FWidgetStyle& W, bool bWlaczony) const
 {
 	const TSharedPtr<SWidget> C = Cel ? Cel() : nullptr; if (!C.IsValid()) return Warstwa;
-	const FGeometry& P = C->GetPaintSpaceGeometry(); const FVector2D Od(G.AbsoluteToLocal(P.LocalToAbsolute(FVector2D(-5., -5.)))), Do(G.AbsoluteToLocal(P.LocalToAbsolute(FVector2D(P.GetLocalSize()) + FVector2D(5., 5.))));
+	const FGeometry& P = C->GetPaintSpaceGeometry(); const FVector2D Od(G.AbsoluteToLocal(FVector2D(P.LocalToAbsolute(FVector2D(-5., -5.))))), Do(G.AbsoluteToLocal(FVector2D(P.LocalToAbsolute(FVector2D(P.GetLocalSize()) + FVector2D(5., 5.)))));
 	const FVector2f A(float(Od.X), float(Od.Y)), B(float(Do.X), float(Do.Y)); if (B.X - A.X < 12.f) return Warstwa;
 	const FLinearColor K = DzBarwa::Bursztyn(); TArray<FVector2f> L = { A, FVector2f(B.X, A.Y), B, FVector2f(A.X, B.Y), A };
 	FSlateDrawElement::MakeLines(Lista, Warstwa + 1, G.ToPaintGeometry(), MoveTemp(L), ESlateDrawEffect::None, K, true, 3.f); return Warstwa + 1;

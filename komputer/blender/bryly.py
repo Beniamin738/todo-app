@@ -115,6 +115,7 @@ def tor(R, r, arc=PI2):
 
 def krzywa(pts, zam=False, krok=.03):
     """Catmull-Rom dośrodkowy, równe odstępy. Zwraca tablicę punktów"""
+    pts = [tuple(q) + (0,) * (3 - len(q)) for q in pts]  # punkty mogą być płaskie (x, y)
     P = np.asarray(pts, float); n = len(P)
     if n == 2 and not zam: return np.linspace(P[0], P[1], 3)
     ext = np.vstack([P[-1], P, P[0], P[1]]) if zam else np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]]); o = []

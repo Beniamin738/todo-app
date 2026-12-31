@@ -4,7 +4,6 @@
 #include "Components/StaticMeshComponent.h"
 #include "DzGra.h"
 #include "Engine/GameInstance.h"
-#include "CollisionQueryParams.h"
 #include "Engine/HitResult.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
@@ -14,6 +13,7 @@
 #include "Materials/MaterialInterface.h"
 #include "PhysicsEngine/BodySetup.h"
 #include "Scalability.h"
+#include "RHI.h"
 #include "TextureResource.h"
 #include "UObject/ConstructorHelpers.h"
 #include <algorithm>
@@ -25,7 +25,7 @@ namespace
 	const FName P_Stara(TEXT("StaraFarba")), P_Nowa(TEXT("NowaFarba")), P_Podswietlenie(TEXT("Podswietlenie"));
 	const FName P_Kurz(TEXT("Kurz")), P_Rdza(TEXT("Rdza")), P_Mat(TEXT("Mat")), P_Blysk(TEXT("Blysk"));
 	// Nieobowiązkowe: brak parametru w materiale nic nie psuje
-	const FName P_Podklad(TEXT("Podklad")), P_PodkladMetal(TEXT("PodkladMetal")), P_Wylom(TEXT("Wylom")), P_Moc(TEXT("Moc")), P_Zakres(TEXT("Zakres")), P_Napis(TEXT("Napis"));
+	const FName P_Podklad(TEXT("Podklad")), P_PodkladMetal(TEXT("PodkladMetal")), P_Wylom(TEXT("Wylom")), P_Moc(TEXT("Moc")), P_Zakres(TEXT("Zakres")), P_Napis(TEXT("Napis")), P_Naswietlenie(TEXT("Naswietlenie"));
 
 	template <class T> T* Wczytaj(const FString& Katalog, const FString& Nazwa)
 	{
@@ -256,6 +256,7 @@ void ADzPrzedmiot::UstawMaterialy(FDzCzesc& C)
 		UMaterialInstanceDynamic* D = C.Siatka->CreateDynamicMaterialInstance(I, M);
 		if (!D) continue;
 		if (bNapis) { if (bPusty) if (UTexture2D* T = Wczytaj<UTexture2D>(TEXT("/Game/Tekstury"), TEXT("T_napis_") + Typ + TEXT("_") + DzAscii(Klucz))) D->SetTextureParameterValue(P_Napis, T); }
+		if (Naswietlenie > 0.f) D->SetScalarParameterValue(P_Naswietlenie, Naswietlenie);
 		C.Mat.Add(D); // także napisy: brud kładzie się i na nich
 		if (Klucz.StartsWith(TEXT("glow")) || Klucz == TEXT("holo")) C.Swiatla.Add(D);
 		D->SetVectorParameterValue(P_Stara, Stara); D->SetVectorParameterValue(P_Nowa, Nowa); D->SetVectorParameterValue(P_Podswietlenie, FLinearColor::Black);
@@ -370,10 +371,10 @@ void ADzPrzedmiot::UstawCienie()
 
 void ADzPrzedmiot::ZnajdzBlat()
 {
-	// Wysokość blatu z prawdziwej siatki stołu; bez kolizji zostaje odległość z promienia przedmiotu
+	// Siatki lombardu nie mają kolizji, więc wysokość blatu podają dane świata; bez nich zostaje odległość z promienia przedmiotu
 	Blat = Promien * 1.02f + 1.f;
-	FCollisionQueryParams Q(FName(TEXT("DzBlat")), true, this); FHitResult H; const FVector A = GetActorLocation();
-	if (GetWorld() && GetWorld()->LineTraceSingleByChannel(H, A, A - FVector(0., 0., 150.), ECC_Visibility, Q) && H.Distance > 1.f) Blat = H.Distance;
+	const UGameInstance* GI = GetGameInstance();
+	if (const UDzGra* Gra = GI ? GI->GetSubsystem<UDzGra>() : nullptr) Blat = float(Gra->BlatPodStolem(Blat));
 }
 
 FTransform ADzPrzedmiot::CelWezla(const FDzKawalek& K) const
@@ -536,7 +537,7 @@ void ADzPrzedmiot::Odswiez(float Dt)
 
 int32 ADzPrzedmiot::Indeks(const UPrimitiveComponent* Komponent) const
 {
-	return Komponent ? Czesci.IndexOfByPredicate([Komponent](const FDzCzesc& C) { return C.Siatka == Komponent; }) : INDEX_NONE;
+	return Komponent ? Czesci.IndexOfByPredicate([Komponent](const FDzCzesc& C) { return C.Siatka.Get() == Komponent; }) : INDEX_NONE;
 }
 
 bool ADzPrzedmiot::CzescPod(const FHitResult& Trafienie, FString& Id) const

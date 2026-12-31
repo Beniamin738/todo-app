@@ -1,6 +1,5 @@
 ﻿#include "DzStyl.h"
 #include "Brushes/SlateColorBrush.h"
-#include "Engine/Texture2D.h"
 #include "ImageUtils.h"
 #include "Misc/Paths.h"
 #include "Widgets/Layout/SBox.h"
@@ -10,6 +9,7 @@
 #include "Widgets/SNullWidget.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
+#include <cstdlib>
 
 FLinearColor DzBarwa::ZNazwy(const std::string& N)
 {
@@ -89,7 +89,7 @@ const FSlateBrush* FDzStyl::Obraz(const FString& Nazwa)
 /* ---------- widżety ---------- */
 void SDzObraz::Ustaw(UTexture* Tekstura, float Bok)
 {
-	Trzyma.Reset(Tekstura); Pedzel = FSlateBrush();
+	Trzyma = TStrongObjectPtr<UTexture>(Tekstura); Pedzel = FSlateBrush();
 	if (Tekstura) { Pedzel.SetResourceObject(Tekstura); Pedzel.DrawAs = ESlateBrushDrawType::Image; } else Pedzel.DrawAs = ESlateBrushDrawType::NoDrawType;
 	Pedzel.SetImageSize(FVector2f(Bok, Bok)); SetImage(static_cast<const FSlateBrush*>(&Pedzel));
 }

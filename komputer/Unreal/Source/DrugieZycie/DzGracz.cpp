@@ -8,6 +8,7 @@
 #include "Components/PrimitiveComponent.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/HitResult.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
 #include "InputCoreTypes.h"
@@ -36,16 +37,16 @@ ADzOko::ADzOko()
 	bUseControllerRotationPitch = bUseControllerRotationYaw = bUseControllerRotationRoll = false;
 	Kamera = CreateDefaultSubobject<UCameraComponent>(TEXT("Kamera")); RootComponent = Kamera;
 	Kamera->bUsePawnControlRotation = false; Kamera->bConstrainAspectRatio = false;
-	Jakosc(0, true, -5);
+	Jakosc(0, true, 0);
 }
 
-void ADzOko::Jakosc(int32 Poziom, bool bEfekty, double Ekspozycja)
+void ADzOko::Jakosc(int32 Poziom, bool bEfekty, double Jasnosc)
 {
 	if (!Kamera) return; FPostProcessSettings& P = Kamera->PostProcessSettings; Kamera->PostProcessBlendWeight = 1.f; bGlebia = Poziom > 0 && bEfekty;
 	// Ekspozycja ręczna: noc zostaje nocą, a silnik nie liczy histogramu
 	P.bOverride_AutoExposureMethod = true; P.AutoExposureMethod = AEM_Manual;
 	P.bOverride_AutoExposureApplyPhysicalCameraExposure = true; P.AutoExposureApplyPhysicalCameraExposure = false;
-	P.bOverride_AutoExposureBias = true; P.AutoExposureBias = static_cast<float>(Ekspozycja);
+	P.bOverride_AutoExposureBias = true; Rozjasnienie = Jasnosc; P.AutoExposureBias = static_cast<float>(Biezace.Ekspozycja + Rozjasnienie);
 	P.bOverride_VignetteIntensity = true; P.VignetteIntensity = .5f;
 	P.bOverride_BloomIntensity = true; P.BloomIntensity = Poziom > 0 ? .5f : .35f;
 	P.bOverride_MotionBlurAmount = true; P.MotionBlurAmount = 0.f;
@@ -69,11 +70,13 @@ ADzOko::FUjecie ADzOko::Miejsce(EDzMiejsce M, const UDzGra& Gra) const
 	FVector Kier = (Na - U.Poz).GetSafeNormal(); if (Kier.IsNearlyZero()) Kier = FVector(0, -1, 0);
 	U.Obrot = FRotationMatrix::MakeFromXZ(Kier, FVector::UpVector).ToQuat();
 	U.Fov = FMath::Clamp(J["fov"].num(50), 10.0, 110.0);
+	// Lampa daje na stole kilkadziesiąt razy więcej światła niż reszta pokoju, a w warsztacie widać i stół, i pokój
+	U.Ekspozycja = (M == EDzMiejsce::Stol ? Gra.EkspozycjaStolu : M == EDzMiejsce::Warsztat ? FMath::Lerp(Gra.Ekspozycja, Gra.EkspozycjaStolu, .35) : Gra.Ekspozycja) + J["dekspozycja"].num(0);
 	if (M != EDzMiejsce::Stol) { U.Ostrosc = FVector::Dist(Na, U.Poz); return U; }
 
 	// Przy stole kamera zostaje na swojej osi, a odległość wynika z wielkości rzeczy, miejsca między paskami interfejsu i przybliżenia
 	const FVector2D Okno = Gra.RozmiarOkna(); const double S = Skala(Okno), Gora = 90 * S, Dol = 220 * S;
-	const double TanV = FMath::Tan(FMath::DegreesToRadians(U.Fov / 2)) / FMath::Max(Okno.X / Okno.Y, 16.0 / 9.0);
+	const double TanV = FMath::Tan(FMath::DegreesToRadians(U.Fov / 2)) / FMath::Max(Okno.X / Okno.Y, .5);
 	const double Pole = FMath::Min(Okno.X - 40 * S, FMath::Max(200 * S, Okno.Y - Gora - Dol));
 	const double Dal = PromienRzeczy * .95 / FMath::Sin(FMath::Atan(TanV * Pole / Okno.Y)) / FMath::Max(.2, Zoom);
 	const double NaPiksel = 2 * Dal * TanV / Okno.Y;
@@ -120,6 +123,7 @@ void ADzOko::Takt(float Dt, const UDzGra& Gra)
 	{
 		T = FMath::Min(1.0, T + Dt / Czas); const double S = Plynnie(T);
 		Biezace.Poz = FMath::Lerp(Od.Poz, C.Poz, S); Biezace.Obrot = FQuat::Slerp(Od.Obrot, C.Obrot, S); Biezace.Fov = FMath::Lerp(Od.Fov, C.Fov, S); Biezace.Ostrosc = FMath::Lerp(Od.Ostrosc, C.Ostrosc, S);
+		Biezace.Ekspozycja = FMath::Lerp(Od.Ekspozycja, C.Ekspozycja, S);
 	}
 	else Biezace = C;
 	// Oddech: poza stołem kadr nie stoi zupełnie nieruchomo
@@ -128,6 +132,7 @@ void ADzOko::Takt(float Dt, const UDzGra& Gra)
 	SetActorLocationAndRotation(Biezace.Poz + Ruch, Biezace.Obrot);
 	Kamera->SetFieldOfView(static_cast<float>(Biezace.Fov));
 	Ostrosc = Biezace.Ostrosc;
+	Kamera->PostProcessSettings.AutoExposureBias = static_cast<float>(Biezace.Ekspozycja + Rozjasnienie);
 	// Głębia ostrości tylko przy stole; przy zbliżeniu cały mechanizm ma pozostać czytelny
 	Kamera->PostProcessSettings.DepthOfFieldFocalDistance = bGlebia && Cel == EDzMiejsce::Stol ? static_cast<float>(FMath::Max(5.0, Ostrosc)) : 0.f;
 	Kamera->PostProcessSettings.DepthOfFieldFstop = static_cast<float>(8 * FMath::Max(1.0, Zoom));
@@ -212,8 +217,9 @@ bool ADzGracz::Pod(const FVector2D& P, FHitResult& H, FString& Id) const
 	for (int32 I = 0; I < 12; ++I) // pomijamy to, czego nie widać, i to, co nie należy do przedmiotu
 	{
 		if (!W->LineTraceSingleByChannel(H, A, A + K * 3000, ECC_Visibility, Q)) return false;
-		if (H.GetActor() == G->Przedmiot && G->Przedmiot->CzescPod(H, Id) && G->Stol && G->Stol->part(DzS(Id)).visible) return true;
-		Id.Empty(); if (H.GetActor() != G->Przedmiot) return false; // blat albo ściana zasłania resztę
+		const AActor* Trafiony = H.GetActor();
+		if (Trafiony == G->Przedmiot.Get() && G->Przedmiot->CzescPod(H, Id) && G->Stol && G->Stol->part(DzS(Id)).visible) return true;
+		Id.Empty(); if (Trafiony != G->Przedmiot.Get()) return false; // blat albo ściana zasłania resztę
 		UPrimitiveComponent* C = H.GetComponent(); if (!C) return false; Q.AddIgnoredComponent(C);
 	}
 	return false;

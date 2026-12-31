@@ -11,7 +11,7 @@ public class DrugieZycie : ModuleRules
 		bUseUnity = false; // pliki rdzenia mają własne nazwy lokalne, nie wolno ich sklejać
 
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "DzCore" });
-		PrivateDependencyModuleNames.AddRange(new string[] { "ApplicationCore", "Slate", "SlateCore", "RHI", "RenderCore", "ImageWrapper" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "ApplicationCore", "Slate", "SlateCore", "RHI", "RenderCore", "PhysicsCore", "ImageWrapper" });
 
 		// Każdy plik rdzenia potrzebuje małego pliku Rdzen_<nazwa>.cpp w tym katalogu. Gdy rdzeń urośnie, brakujący powstanie tutaj.
 		string Rdzen = Path.Combine(ModuleDirectory, "..", "DzCore", "Private");
